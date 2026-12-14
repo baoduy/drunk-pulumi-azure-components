@@ -319,11 +319,11 @@ export class ApimPolicyBuilder {
   }
 
   private buildCors() {
-    const cors = !this._cors?.origins
-      ? ['<origin>*</origin>']
-      : this._cors!.origins.map((o) => pulumi.interpolate`<origin>${o}</origin>`);
+    //No CORS unless the caller asked for it: a default <origin>*</origin> would let any site's JS read the responses.
+    if (!this._cors?.origins?.length) return;
+    const cors = this._cors.origins.map((o) => pulumi.interpolate`<origin>${o}</origin>`);
 
-    this._inboundPolicies.push(pulumi.interpolate`<cors allow-credentials="${Array.isArray(this._cors?.origins)}">
+    this._inboundPolicies.push(pulumi.interpolate`<cors allow-credentials="true">
     <allowed-origins>
         ${pulumi.output(cors).apply((cs) => cs.join('\n'))}
     </allowed-origins>

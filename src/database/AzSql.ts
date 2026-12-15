@@ -86,9 +86,9 @@ export interface AzSqlArgs
     subnets?: pulumi.Input<Array<{ id: string }>>;
   };
   /**
-   * Microsoft-managed (express) SQL vulnerability assessment plus the server security alert policy.
-   * Express results appear in Microsoft Defender for Cloud and need Microsoft Defender for Azure SQL
-   * enabled on the subscription. Express replaces (switches off) any classic, storage-backed assessment.
+   * The server security alert policy, which turns on Microsoft Defender for Azure SQL for the server.
+   * Defender then runs the Microsoft-managed (express) vulnerability assessment itself and its results appear
+   * in Microsoft Defender for Cloud; the subscription needs the Defender for Azure SQL plan.
    * On by default in PRD; outside PRD it is on only when this block is supplied.
    */
   vulnerabilityAssessment?: {
@@ -393,17 +393,10 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
       { dependsOn: server, parent: this },
     );
 
-    //Microsoft-managed (express) vulnerability assessment, no storage account needed.
-    new sql.SqlVulnerabilityAssessmentsSetting(
-      `${this.name}-sqlVa`,
-      {
-        resourceGroupName: rsGroup.resourceGroupName,
-        serverName: server.name,
-        vulnerabilityAssessmentName: 'default',
-        state: 'Enabled',
-      },
-      { dependsOn: alert, parent: this },
-    );
+    // No `SqlVulnerabilityAssessmentsSetting` here: Defender for Azure SQL creates
+    // `sqlVulnerabilityAssessments/default` itself, already Enabled, and Azure then rejects our create with
+    // "cannot create already existing subresource". Express VA needs that Defender plan anyway, so the alert
+    // policy above is all this component has to set.
 
     return { alert, storage: stgEndpoints ? { endpoint: stgEndpoints.blob, key: storageKey } : undefined };
   }

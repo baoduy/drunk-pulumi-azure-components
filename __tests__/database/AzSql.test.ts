@@ -2,9 +2,9 @@ import { withStack, restoreStack } from '../testUtils/pulumiMocks';
 import { captureResourceParents } from '../testUtils/pulumiParentSpy';
 
 // DRK-1816 — AzSql vulnerability assessment defaults and retention (spec §5, scenarios S1–S7).
-// Contract: PRD servers get Microsoft-managed (express) SQL vulnerability assessment plus an enabled
-// server security alert policy with no storage account, unless the caller opts out; a caller's
-// `vulnerabilityAssessment.retentionDays` reaches both policies unchanged.
+// Contract: PRD servers get an enabled server security alert policy with no storage account, unless the
+// caller opts out; a caller's `vulnerabilityAssessment.retentionDays` reaches both policies unchanged.
+// The express vulnerability assessment itself is Defender's to create, so this component never declares it.
 
 const VA_SETTING = 'azure-native:sql:SqlVulnerabilityAssessmentsSetting';
 const ALERT_POLICY = 'azure-native:sql:ServerSecurityAlertPolicy';
@@ -61,16 +61,13 @@ describe('AzSql — vulnerability assessment defaults and retention', () => {
     return { server, registered, inputsOf };
   }
 
-  test('S1 PRD default turns on express VA and alerts, no storage', async () => {
+  test('S1 PRD default turns on alerts, no storage and no VA setting', async () => {
     const { server, registered, inputsOf } = await build('prd');
 
-    expect(registered(VA_SETTING)).toHaveLength(1);
-    expect(registered(VA_SETTING)[0].parent).toBe(server);
-    const [va] = inputsOf(VA_SETTING);
-    expect(va.vulnerabilityAssessmentName).toBe('default');
-    expect(va.state).toBe('Enabled');
+    expect(registered(VA_SETTING)).toHaveLength(0);
 
     expect(registered(ALERT_POLICY)).toHaveLength(1);
+    expect(registered(ALERT_POLICY)[0].parent).toBe(server);
     const [alert] = inputsOf(ALERT_POLICY);
     expect(alert.state).toBe('Enabled');
     expect(alert.retentionDays).toBe(30);
@@ -102,8 +99,7 @@ describe('AzSql — vulnerability assessment defaults and retention', () => {
   test('S4 non-PRD block without storage', async () => {
     const { registered, inputsOf } = await build('dev', { alertEmails: ['sec@example.com'] });
 
-    expect(registered(VA_SETTING)).toHaveLength(1);
-    expect(inputsOf(VA_SETTING)[0].state).toBe('Enabled');
+    expect(registered(VA_SETTING)).toHaveLength(0);
 
     expect(registered(ALERT_POLICY)).toHaveLength(1);
     const [alert] = inputsOf(ALERT_POLICY);

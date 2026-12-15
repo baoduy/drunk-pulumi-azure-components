@@ -107,6 +107,8 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
     );
   }
 
+  // Azure treats an assignment's objectId as immutable: an in-place change comes back as
+  // "InvalidAccessPolicyAssignment ... duplicate entries", so it must be replaced instead.
   private AccessPolicyAssignments(server: redis.Redis) {
     const { rsGroup, defaultUAssignedId, additionalUserAssignedIds } = this.args;
     if (defaultUAssignedId)
@@ -119,7 +121,7 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
           objectId: defaultUAssignedId.principalId,
           objectIdAlias: defaultUAssignedId.resourceName,
         },
-        { dependsOn: server, deletedWith: server, parent: this },
+        { dependsOn: server, deletedWith: server, parent: this, replaceOnChanges: ['objectId'], deleteBeforeReplace: true },
       );
 
     if (additionalUserAssignedIds) {
@@ -133,7 +135,7 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
             objectId: u.principalId,
             objectIdAlias: u.name,
           },
-          { dependsOn: server, deletedWith: server, parent: this },
+          { dependsOn: server, deletedWith: server, parent: this, replaceOnChanges: ['objectId'], deleteBeforeReplace: true },
         );
       });
     }

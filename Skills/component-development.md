@@ -263,7 +263,7 @@ pnpm run build
 ### Storage Components
 - Support CMK encryption via getEncryptionKey
 - Network rules: flip to Deny when rules present
-- Export keys to Key Vault using listStorageAccountKeysOutput
+- Shared-key access is off by default; export keys to Key Vault using listStorageAccountKeysOutput only when allowSharedKeyAccess is on
 - Sub-resources get lowercase names and deletedWith parent
 
 ### VNet Components

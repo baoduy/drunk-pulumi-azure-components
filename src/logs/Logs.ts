@@ -2,7 +2,7 @@ import * as az from '@pulumi/azure-native';
 import * as pulumi from '@pulumi/pulumi';
 import { BaseArgs, BaseResourceComponent } from '../base';
 import { azureEnv } from '../helpers';
-import { StorageAccount } from '../storage';
+import { StorageAccount, StorageAccountArgs } from '../storage';
 import * as types from '../types';
 
 export interface LogsArgs extends BaseArgs, types.WithResourceGroupInputs {
@@ -30,6 +30,20 @@ export interface LogsArgs extends BaseArgs, types.WithResourceGroupInputs {
      * Omit to keep the documented default (see the call-site comment in `createStorage()`).
      */
     allowSharedKeyAccess?: pulumi.Input<boolean>;
+    /** Microsoft Defender for Storage on the log-archive account. Off by default; a prd stack without it warns. */
+    defender?: StorageAccountArgs['defender'];
+    /**
+     * Firewall for the log-archive account. Omit to leave it open to any network.
+     * A writer that reaches the account as a trusted Azure service rather than from an IP
+     * (Network Watcher's flow logs, for one) needs `bypass: 'AzureServices'` here.
+     */
+    network?: StorageAccountArgs['network'];
+    /**
+     * Days the archived blobs are kept before the lifecycle rule deletes them.
+     * Defaults to the component's `retentionInDays`, so the archive can outlive the
+     * workspace without paying workspace retention for the longer window.
+     */
+    retentionInDays?: pulumi.Input<number>;
   };
 }
 
@@ -149,6 +163,7 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
   private createStorage() {
     const { storage, rsGroup, retentionInDays, vaultInfo } = this.args;
     if (!storage?.enabled) return undefined;
+    const archiveDays = storage.retentionInDays ?? retentionInDays ?? 30;
 
     return new StorageAccount(
       this.name,
@@ -165,6 +180,10 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
         // breaking diagnostic settings for callers whose log source can't yet use
         // managed identity, so it stays caller-controlled instead.
         allowSharedKeyAccess: storage?.allowSharedKeyAccess ?? true,
+        defender: storage.defender,
+        network: storage.network,
+        // A log archive never serves anonymous readers, and nothing here opts in.
+        allowBlobPublicAccess: false,
         policies: {
           defaultManagementPolicyRules: [
             {
@@ -175,9 +194,15 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
                 actions: {
                   baseBlob: {
                     delete: {
-                      daysAfterCreationGreaterThan: retentionInDays ?? 30,
-                      //daysAfterModificationGreaterThan: retentionInDays ?? 30,
+                      daysAfterCreationGreaterThan: archiveDays,
+                      //daysAfterModificationGreaterThan: archiveDays,
                     },
+                  },
+                  // Versioning is on in prd, and an append-style writer (VNet flow logs commit
+                  // a block blob every minute) makes a version per commit. Without this the
+                  // archive keeps every one of them forever and the bill grows without bound.
+                  version: {
+                    delete: { daysAfterCreationGreaterThan: archiveDays },
                   },
                 },
                 filters: { blobTypes: ['blockBlob'] },

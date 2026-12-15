@@ -20,13 +20,14 @@ export interface StorageAccountArgs
         | 'accessTier'
         | 'allowBlobPublicAccess'
         | 'isHnsEnabled'
-        | 'allowSharedKeyAccess'
         | 'isSftpEnabled'
         | 'largeFileSharesState'
         | 'routingPreference'
       >
     > {
   sku?: storage.SkuName | string;
+  /** Allow shared-key (account key) access. Off by default; the account keys are in Key Vault only while this is on. */
+  allowSharedKeyAccess?: pulumi.Input<boolean>;
   network?: types.NetworkArgs & {
     storageEndpointTypes?: vnet.StorageEndpointTypes[];
   };
@@ -89,6 +90,8 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
     } = args;
 
     const encryptionKey = enableEncryption ? this.getEncryptionKey() : undefined;
+    // Azure reads an unset value as enabled, so always send it.
+    const allowSharedKeyAccess = pulumi.output(props.allowSharedKeyAccess ?? false);
 
     const stg = new storage.StorageAccount(
       name,
@@ -104,7 +107,8 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
         enableHttpsTrafficOnly: true,
         allowCrossTenantReplication: false,
         minimumTlsVersion: 'TLS1_2',
-        defaultToOAuthAuthentication: !props.allowSharedKeyAccess,
+        allowSharedKeyAccess,
+        defaultToOAuthAuthentication: allowSharedKeyAccess.apply((allowed) => !allowed),
 
         identity: enableResourceIdentity
           ? {
@@ -214,7 +218,7 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
     this.createDefender(stg);
     this.createDiagnosticSettings(stg);
 
-    this.addSecretsToVault(stg);
+    this.addSecretsToVault(stg, allowSharedKeyAccess);
 
     this.id = stg.id;
     this.resourceName = stg.name;
@@ -356,12 +360,13 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
     }
   }
 
-  private addSecretsToVault(stg: storage.StorageAccount) {
+  /** Account keys to Key Vault, only when shared-key access is on. */
+  private addSecretsToVault(stg: storage.StorageAccount, allowSharedKeyAccess: pulumi.Output<boolean>) {
     const { rsGroup, vaultInfo } = this.args;
     if (!vaultInfo) return;
 
-    return stg.name.apply((n) => {
-      if (!n) return;
+    return pulumi.all([stg.name, allowSharedKeyAccess]).apply(([n, allowed]) => {
+      if (!n || !allowed) return;
 
       return storage
         .listStorageAccountKeysOutput({
@@ -384,7 +389,8 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
               vaultInfo,
               secrets,
             },
-            { dependsOn: stg, deletedWith: stg, parent: this },
+            // Not retained, so turning shared keys off deletes them from the vault.
+            { dependsOn: stg, deletedWith: stg, parent: this, retainOnDelete: false },
           );
         });
     });

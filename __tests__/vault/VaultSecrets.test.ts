@@ -66,7 +66,11 @@ describe('VaultSecrets', () => {
     }
   });
 
-  test('forces retainOnDelete on children regardless of caller opts, while other opts still flow through', () => {
+  test.each([
+    [undefined, true],
+    [true, true],
+    [false, false],
+  ])('retainOnDelete %s gives children %s (retained unless told otherwise), other opts flow through', (retainOnDelete, expected) => {
     const { captured, restore } = captureResourceParents();
     try {
       const dependsOnTarget = new pulumi.ComponentResource('custom:index:Dep', 'dep2');
@@ -75,11 +79,11 @@ describe('VaultSecrets', () => {
       new VaultSecrets(
         'vs3',
         { vaultInfo, secrets: { password: { value: 'pw' } } },
-        { dependsOn: [dependsOnTarget], retainOnDelete: false, deletedWith: deletedWithTarget },
+        { dependsOn: [dependsOnTarget], retainOnDelete, deletedWith: deletedWithTarget },
       );
 
       const child = captured.find((c) => c.res instanceof VaultSecret);
-      expect(child?.opts.retainOnDelete).toBe(true); // hardcoded on children, pre-existing behaviour
+      expect(child?.opts.retainOnDelete).toBe(expected);
       expect(child?.opts.dependsOn).toEqual([dependsOnTarget]);
       expect(child?.opts.deletedWith).toBe(deletedWithTarget);
     } finally {

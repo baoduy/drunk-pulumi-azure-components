@@ -162,6 +162,7 @@ describe('StorageAccount — network rules, private link, static website, vault 
     const sa = new StorageAccount('sa-full', {
       rsGroup: { resourceGroupName: 'rg' },
       enableResourceIdentity: true,
+      allowSharedKeyAccess: true,
       vaultInfo: { resourceGroupName: 'vault-rg', resourceName: 'vault1', id: 'vault1_id' },
       network: {
         ipRules: ['1.2.3.4'],

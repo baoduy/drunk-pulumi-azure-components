@@ -31,7 +31,7 @@ export class GroupRole extends BaseComponent<GroupRoleArgs> {
           {
             owners: args.owners,
             members: args[role]?.members,
-            preventDuplicateNames: args.preventDuplicateNames,
+            preventDuplicateNames: args.preventDuplicateNames ?? true,
           },
           { ...this.childOpts, parent: this, deletedWith: this },
         ),

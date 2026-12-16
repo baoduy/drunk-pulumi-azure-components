@@ -5,7 +5,7 @@ import * as types from '../types';
 import * as mid from '@pulumi/azure-native/managedidentity';
 import * as resources from '@pulumi/azure-native/resources';
 
-import { AppRegistration, AzRole, RoleAssignment, UserAssignedIdentity } from '../azAd';
+import { AppRegistration, GroupRole, RoleAssignment, rsRoleDefinitions, UserAssignedIdentity } from '../azAd';
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import { azureEnv, computeHelper, prdGuard, rsHelpers, zoneHelper } from '../helpers';
 
@@ -162,6 +162,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
   public readonly kubeletIdentity?: types.IdentityOutputs;
   public readonly systemIdentityId?: pulumi.Output<string>;
   public readonly oidcIssuerUrl?: pulumi.Output<string>;
+  public readonly groups: types.GroupRoleOutputTypes;
   private readonly skuName: ccs.ManagedClusterSKUName;
 
   constructor(name: string, args: AzKubernetesArgs, opts?: pulumi.ComponentResourceOptions) {
@@ -177,6 +178,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
       );
     }
 
+    this.groups = this.createAksGroupRoles();
     const app = this.createIdentity();
     const cluster = this.createCluster(app, automatic);
     this.createExtraAgentPoolProfiles(cluster);
@@ -213,6 +215,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
         : undefined;
 
     this.assignPermission(cluster);
+    this.assignGroupRoles(cluster);
     this.registerOutputs();
   }
 
@@ -225,6 +228,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
     kubeletIdentity?: types.IdentityOutputs;
     systemIdentityId?: pulumi.Output<string>;
     oidcIssuerUrl?: pulumi.Output<string>;
+    groups: types.GroupRoleOutputTypes;
   } {
     return {
       id: this.id,
@@ -239,6 +243,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
       kubeletIdentity: this.kubeletIdentity,
       systemIdentityId: this.systemIdentityId,
       oidcIssuerUrl: this.oidcIssuerUrl,
+      groups: this.groups,
     };
   }
 
@@ -327,19 +332,54 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
     ).getOutputs();
   }
 
-  private createAksAdminGroupRole() {
-    const n = this.name.toLowerCase().includes('aks') ? `${this.name}-ADMIN` : `${this.name}-AKS-ADMIN`;
-    const aksAdminGroup = new AzRole(
-      n,
-      {
-        preventDuplicateNames: true,
-        description: `The Admin Group for AKS Cluster ${this.name}`,
-      },
-      { ...this.childOpts, parent: this },
-    );
-    this.addMemberToGroupRole('readOnly', aksAdminGroup.group.objectId);
+  /**
+   * One Entra group per access tier for this cluster, so access is "add someone to a group"
+   * rather than "assign a role by hand".
+   *
+   * `GroupRole` mints all three with the house `ROL <stack> <name>` naming and nests them
+   * admin -> contributor -> readOnly, so each tier inherits the one below it. Admin is granted
+   * in-cluster through `aadProfile.adminGroupObjectIDs`; the other two get Azure roles in
+   * `assignGroupRoles` once the cluster exists.
+   */
+  private createAksGroupRoles() {
+    const n = this.name.toLowerCase().includes('aks') ? this.name : `${this.name}-AKS`;
+    const groups = new GroupRole(n, { preventDuplicateNames: true }, { ...this.childOpts, parent: this });
 
-    return aksAdminGroup;
+    // Only the admin tier joins the org-wide read-only group, as it always has. The other two
+    // get what they need from this cluster alone, so neither gains rights outside it.
+    this.addMemberToGroupRole('readOnly', groups.admin.objectId);
+
+    return groups.getOutputs();
+  }
+
+  /**
+   * The Azure roles behind the contributor and read-only groups, scoped to this cluster only.
+   *
+   * The role names come from `rsRoleDefinitions.aks`, the same map `RsGroup` uses for the
+   * org-wide groups, so both move together. Admin is absent on purpose - `adminGroupObjectIDs`
+   * already makes it cluster-admin inside Kubernetes.
+   */
+  private assignGroupRoles(aks: AksCluster) {
+    const tiers = [
+      { tier: 'readonly', group: this.groups.readOnly, roles: rsRoleDefinitions.aks.readOnly },
+      { tier: 'contributor', group: this.groups.contributor, roles: rsRoleDefinitions.aks.contributor },
+    ];
+
+    tiers.forEach(({ tier, group, roles }) =>
+      roles.forEach(
+        (roleName) =>
+          new RoleAssignment(
+            `${this.name}-${tier}-${roleName.toLowerCase().replace(/\s+/g, '-')}`,
+            {
+              principalId: group.objectId,
+              principalType: 'Group',
+              roleName,
+              scope: aks.id,
+            },
+            { dependsOn: aks.resource, deletedWith: aks.resource, parent: this },
+          ),
+      ),
+    );
   }
 
   private createCluster(appID: AppRegistration, automatic?: ReturnType<typeof checkAutomaticArgs>): AksCluster {
@@ -367,7 +407,6 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
     const nodeRg = nodeResourceGroup ?? pulumi.interpolate`${rsGroup.resourceGroupName}-nodes`;
     const login = this.createUserNameAndSshKeys();
     const diskEncryptionSet = this.createDiskEncryptionSet();
-    const aksAdminGroup = this.createAksAdminGroupRole();
 
     // Add default zones for PRD environment to agent pools
     const poolsWithZones = (agentPoolProfiles ?? []).map((pool) => ({
@@ -416,7 +455,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
         ? {
             enableAzureRBAC: true,
             managed: true,
-            adminGroupObjectIDs: [aksAdminGroup.getOutputs().objectId],
+            adminGroupObjectIDs: [this.groups.admin.objectId],
             tenantID: azureEnv.tenantId,
           }
         : undefined,

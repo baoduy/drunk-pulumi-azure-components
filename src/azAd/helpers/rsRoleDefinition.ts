@@ -7,22 +7,23 @@ export type RsRoleDefinitionType = Record<types.GroupRoleTypes, string[]>;
 const rsRoles = {
   rsGroup: {
     admin: [],
-    contributor: ['Contributor'],
+    contributor: [],
     readOnly: ['Reader'],
   },
+  // Each list is assigned to its own group, so a list has to stand on its own: `Cluster User Role`
+  // is repeated because without it a contributor cannot even run `az aks get-credentials`.
+  // The `Azure Arc Kubernetes *` roles are deliberately absent - their data actions are scoped to
+  // `Microsoft.Kubernetes/connectedClusters`, so they grant nothing on a managed AKS cluster.
   aks: {
-    readOnly: [
-      'Azure Arc Kubernetes Viewer',
-      'Azure Kubernetes Service Cluster User Role',
-      'Azure Kubernetes Service RBAC Reader',
-    ],
-    contributor: ['Azure Arc Kubernetes Writer', 'Azure Kubernetes Service RBAC Writer'],
-    admin: ['Azure Arc Kubernetes Admin', 'Azure Kubernetes Service RBAC Admin','Azure Kubernetes Service Agent Pool Manager Role'],
+    readOnly: ['Azure Kubernetes Service Cluster User Role', 'Azure Kubernetes Service RBAC Reader'],
+    // Writer covers the core/apps/batch/networking objects AND secrets, but not CRDs or RBAC.
+    contributor: ['Azure Kubernetes Service Cluster User Role', 'Azure Kubernetes Service RBAC Writer'],
+    admin: [],
   },
   iotHub: {
     readOnly: ['IoT Hub Data Reader'],
     contributor: ['IoT Hub Data Contributor'],
-    admin: ['IoT Hub Registry Contributor', 'IoT Hub Twin Contributor'],
+    admin: [],
   },
   keyVault: {
     readOnly: [
@@ -34,7 +35,7 @@ const rsRoles = {
       'Key Vault Reader',
     ],
     contributor: ['Key Vault Certificates Officer', 'Key Vault Crypto Officer', 'Key Vault Secrets Officer'],
-    admin: ['Key Vault Administrator', 'Key Vault Data Access Administrator'],
+    admin: [],
   },
   storage: {
     readOnly: [
@@ -46,7 +47,6 @@ const rsRoles = {
     contributor: [
       'Storage Account Backup Contributor',
       'Storage Account Contributor',
-      'Storage Account Encryption Scope Contributor Role',
       'Storage Blob Data Contributor',
       'Storage File Data Privileged Reader',
       'Storage File Data SMB Share Contributor',
@@ -57,9 +57,7 @@ const rsRoles = {
       'Storage Table Data Contributor',
     ],
     admin: [
-      'Storage Account Key Operator Service Role',
-      'Storage Blob Data Owner',
-      'Storage File Data Privileged Contributor',
+      
     ],
   },
   containerRegistry: {
@@ -80,12 +78,12 @@ const rsRoles = {
   serviceBus: {
     readOnly: ['Azure Service Bus Data Receiver'],
     contributor: ['Azure Service Bus Data Sender'],
-    admin: ['Azure Service Bus Data Owner'],
+    admin: [],
   },
   signalR: {
     readOnly: ['SignalR REST API Reader'],
     contributor: ['SignalR App Server'],
-    admin: ['SignalR REST API Owner'],
+    admin: [],
   },
   redis: {
     readOnly: [],

@@ -222,6 +222,25 @@ describe('Apim — service inputs', () => {
     ]);
   });
 
+  test('S9 a file cert becomes a Custom Proxy entry with the encoded PFX and no vault id', async () => {
+    const { service } = await deployApim({
+      hostnameConfigurations: [
+        { hostName: 'api.example.com', defaultSslBinding: true, cert: { encodedCertificate: 'PFX-BLOB', certificatePassword: 'PFX-PASS' } },
+      ],
+    });
+
+    //The PFX is secret, so the whole array arrives wrapped in pulumi's secret envelope.
+    const [entry] = (service.inputs.hostnameConfigurations as any).value;
+    expect(entry).toEqual({
+      hostName: 'api.example.com',
+      defaultSslBinding: true,
+      certificateSource: 'Custom',
+      encodedCertificate: 'PFX-BLOB',
+      certificatePassword: 'PFX-PASS',
+      type: 'Proxy',
+    });
+  });
+
   test('S9 applies the publisher, api version and custom property defaults', async () => {
     const { service } = await deployApim({});
 

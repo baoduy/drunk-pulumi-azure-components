@@ -40,7 +40,7 @@ export class VaultSecrets extends BaseComponent<VaultSecretsArgs> {
           ...secrets[key],
           vaultInfo: args.vaultInfo,
         },
-        { ...this.childOpts, parent: this, retainOnDelete: true },
+        { ...this.childOpts, parent: this, retainOnDelete: this.opts?.retainOnDelete ?? true },
       );
 
       this.results[key] = {

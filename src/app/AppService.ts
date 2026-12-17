@@ -161,8 +161,21 @@ export class AppService extends BaseResourceComponent<AppServiceArgs> {
   }
 
   private createWebApps(appPlan: web.AppServicePlan, alwaysOn: boolean) {
-    const { webApps, rsGroup } = this.args;
+    const { webApps, rsGroup, enableResourceIdentity, defaultUAssignedId } = this.args;
     if (!webApps || webApps.length === 0) return undefined;
+
+    // The identity belongs on each web app; an App Service plan has none. A per-app `identity` overrides it.
+    const identity =
+      enableResourceIdentity || defaultUAssignedId
+        ? {
+            type: defaultUAssignedId
+              ? enableResourceIdentity
+                ? web.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+                : web.ManagedServiceIdentityType.UserAssigned
+              : web.ManagedServiceIdentityType.SystemAssigned,
+            userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+          }
+        : undefined;
 
     return webApps.map(({ allowBasicPublishing, ...webApp }) => {
       const app = new web.WebApp(
@@ -170,6 +183,7 @@ export class AppService extends BaseResourceComponent<AppServiceArgs> {
         {
           ...webApp,
           ...rsGroup,
+          identity: webApp.identity ?? identity,
           httpsOnly: webApp.httpsOnly ?? true,
           siteConfig: pulumi.output(webApp.siteConfig).apply((siteConfig) => ({
             minTlsVersion: '1.2',

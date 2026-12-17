@@ -62,7 +62,8 @@ export class MySql extends BaseResourceComponent<MySqlArgs> {
   }
 
   private createMySql(uid: types.UserAssignedIdentityInputs) {
-    const { rsGroup, enableResourceIdentity, enableEncryption, administratorLogin, network } = this.args;
+    const { rsGroup, enableResourceIdentity, enableEncryption, administratorLogin, network, defaultUAssignedId } =
+      this.args;
 
     const adminLogin = administratorLogin ?? pulumi.interpolate`${this.name}-admin-${this.createRandomString().value}`;
     const password = this.createPassword();
@@ -79,12 +80,16 @@ export class MySql extends BaseResourceComponent<MySqlArgs> {
         administratorLoginPassword: password.value,
         storage: this.args.storage ?? { storageSizeGB: 30 },
 
-        identity: enableResourceIdentity
-          ? {
-              type: mysql.ManagedServiceIdentityType.UserAssigned,
-              userAssignedIdentities: [uid.id],
-            }
-          : undefined,
+        // platform limit: mysql.ManagedServiceIdentityType only offers UserAssigned, so `enableResourceIdentity`
+        // attaches `uid` (the caller's, else one this component creates) instead of a system identity.
+        // CMK and the Entra admin both need that identity, so they open the gate too.
+        identity:
+          enableResourceIdentity || defaultUAssignedId || encryptionKey || this.args.enableAzureADAdmin
+            ? {
+                type: mysql.ManagedServiceIdentityType.UserAssigned,
+                userAssignedIdentities: [uid.id],
+              }
+            : undefined,
 
         dataEncryption: encryptionKey
           ? {

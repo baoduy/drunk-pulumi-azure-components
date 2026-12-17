@@ -75,7 +75,7 @@ type CacheArgs = RedisCacheArgs | MemCacheArgs;
 - Optional CMK encryption via `getEncryptionKey`; fallback infra encryption block.
 - Network rules: defaultAction flips to Deny when ipRules or vnetRules present.
 - Static website + optional CDN (AzCdn) conditional on `policies.staticWebsite.enabled`.
-- Keys exported to Key Vault using `listStorageAccountKeysOutput` + reduction into `VaultSecrets`.
+- Shared-key access is off by default. Only when `allowSharedKeyAccess` is on are keys exported to Key Vault, using `listStorageAccountKeysOutput` + reduction into `VaultSecrets`.
 - Sub-resources (containers/queues/shares) created with lowercase names and `deletedWith` parent.
 
 ### VNet (`Vnet`)

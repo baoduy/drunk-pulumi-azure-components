@@ -102,6 +102,32 @@ const childSetAt2ec1c9e = (env: 'prd' | 'dev') => [
   ['random:index/randomString:RandomString', 'aks-payments'],
 ];
 
+/**
+ * On top of `2ec1c9e`: the cluster now mints a `GroupRole` (admin/contributor/readOnly, nested)
+ * instead of a lone admin `AzRole`, and gives the lower two tiers their Azure roles on itself.
+ * `rol-aks-payments-admin` is not repeated here - it is already in the list above.
+ */
+const groupRoleChildren = [
+  ['azure-native:authorization:RoleAssignment', 'aks-payments-contributor-azure-kubernetes-service-cluster-user-role'],
+  ['azure-native:authorization:RoleAssignment', 'aks-payments-contributor-azure-kubernetes-service-rbac-writer'],
+  ['azure-native:authorization:RoleAssignment', 'aks-payments-readonly-azure-kubernetes-service-cluster-user-role'],
+  ['azure-native:authorization:RoleAssignment', 'aks-payments-readonly-azure-kubernetes-service-rbac-reader'],
+  ['azuread:index/group:Group', 'rol-aks-payments-contributor'],
+  ['azuread:index/group:Group', 'rol-aks-payments-readonly'],
+  ['azuread:index/groupMember:GroupMember', 'aks-payments-admin2contributor'],
+  ['azuread:index/groupMember:GroupMember', 'aks-payments-contributor2readOnly'],
+  ['drunk:azure:AzRole', 'rol-aks-payments-contributor'],
+  ['drunk:azure:AzRole', 'rol-aks-payments-readonly'],
+  ['drunk:azure:GroupRole', 'aks-payments'],
+  ['drunk:azure:RoleAssignment', 'aks-payments-contributor-azure-kubernetes-service-cluster-user-role'],
+  ['drunk:azure:RoleAssignment', 'aks-payments-contributor-azure-kubernetes-service-rbac-writer'],
+  ['drunk:azure:RoleAssignment', 'aks-payments-readonly-azure-kubernetes-service-cluster-user-role'],
+  ['drunk:azure:RoleAssignment', 'aks-payments-readonly-azure-kubernetes-service-rbac-reader'],
+];
+
+/** Everything a Base cluster registers today. */
+const expectedChildSet = (env: 'prd' | 'dev') => [...childSetAt2ec1c9e(env), ...groupRoleChildren].sort();
+
 /** The providers the `2ec1c9e` Base preview needs (component `drunk:` types are not providers). */
 const PROVIDERS_AT_2EC1C9E = ['azure-native', 'azuread', 'pulumi-nodejs', 'random'];
 
@@ -144,7 +170,7 @@ describe('A Base cluster gets no new identity or role assignment', () => {
   test('a prd Base cluster registers the child set, providers and outputs of 2ec1c9e', async () => {
     const { pulumi, aks, captured } = await previewAks('prd', 'aks-payments', baseArgs);
 
-    expect(childSet(captured)).toEqual(childSetAt2ec1c9e('prd'));
+    expect(childSet(captured)).toEqual(expectedChildSet('prd'));
     expect(providersOf(captured)).toEqual(PROVIDERS_AT_2EC1C9E);
     expect(await pulumi.output(aks.getOutputs()).promise()).toEqual({
       id: 'aks-payments_id',
@@ -159,12 +185,17 @@ describe('A Base cluster gets no new identity or role assignment', () => {
       },
       kubeletIdentity: { id: 'kubelet_id', clientId: 'kubelet_client', objectId: 'kubelet_object' },
       systemIdentityId: 'aks-payments_principal',
+      groups: {
+        admin: { objectId: undefined, displayName: 'ROL PRD AKS-PAYMENTS ADMIN' },
+        contributor: { objectId: undefined, displayName: 'ROL PRD AKS-PAYMENTS CONTRIBUTOR' },
+        readOnly: { objectId: undefined, displayName: 'ROL PRD AKS-PAYMENTS READONLY' },
+      },
     });
   });
 
   test('a dev Base cluster registers the child set of 2ec1c9e', async () => {
     const { captured } = await previewAks('dev', 'aks-payments', baseArgs);
-    expect(childSet(captured)).toEqual(childSetAt2ec1c9e('dev'));
+    expect(childSet(captured)).toEqual(expectedChildSet('dev'));
   });
 });
 

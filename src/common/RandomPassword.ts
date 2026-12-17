@@ -7,6 +7,10 @@ import { VaultSecret } from '../vault/VaultSecret';
 import { getComponentResourceType } from '../base/helpers';
 
 export interface RandomPasswordArgs extends types.WithVaultInfo {
+  /** When a new value is generated:
+   *  - `'monthly'` / `'yearly'`: on the calendar boundary.
+   *  - `true`: on every deployment, so a leaked value is cleared by redeploying.
+   *  - `false` / omitted: never - the value is stable for the life of the resource. */
   policy?: pulumi.Input<'monthly' | 'yearly' | boolean>;
   length?: pulumi.Input<number>;
   options?: {
@@ -73,6 +77,12 @@ export class RandomPassword extends BaseComponent<RandomPasswordArgs> {
       ? `${new Date().getMonth()}.${new Date().getFullYear()}`
       : this.args.policy === 'yearly'
         ? `${new Date().getFullYear()}`
-        : this.name;
+        : // A keeper that differs on every run, so each deployment replaces the value.
+          // shortcut: a standalone `preview` prints a different value than the `up` that
+          // follows it, because each is its own process. Harmless - only `up` applies -
+          // but swap this for a CI run id if a preview ever has to match its apply.
+          this.args.policy === true
+          ? `${Date.now()}`
+          : this.name;
   }
 }

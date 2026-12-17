@@ -33,12 +33,18 @@ export class Automation extends BaseResourceComponent<AutomationArgs> {
         publicNetworkAccess: false,
         disableLocalAuth: true,
 
-        identity: enableResourceIdentity
-          ? {
-              type: automation.ResourceIdentityType.UserAssigned,
-              userAssignedIdentities: [uAssignedId.id],
-            }
-          : undefined,
+        // This component always owns a user-assigned identity (`federations`/`memberof` configure it), so it is
+        // attached alongside the caller's. CMK below picks one of the two, and both must be attached for it to
+        // resolve. Encryption opens the gate for the same reason.
+        identity:
+          enableResourceIdentity || defaultUAssignedId || encryptionKey
+            ? {
+                type: enableResourceIdentity
+                  ? automation.ResourceIdentityType.SystemAssigned_UserAssigned
+                  : automation.ResourceIdentityType.UserAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [uAssignedId.id, defaultUAssignedId.id] : [uAssignedId.id],
+              }
+            : undefined,
 
         encryption: {
           keySource: encryptionKey ? 'Microsoft.Keyvault' : 'Microsoft.Automation',

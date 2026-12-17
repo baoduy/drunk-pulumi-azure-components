@@ -65,6 +65,7 @@ export class Postgres extends BaseResourceComponent<PostgresArgs> {
       enableAzureADAdmin,
       enablePasswordAuth,
       network,
+      defaultUAssignedId,
     } = this.args;
 
     const adminLogin = administratorLogin ?? pulumi.interpolate`${this.name}-admin-${this.createRandomString().value}`;
@@ -83,12 +84,16 @@ export class Postgres extends BaseResourceComponent<PostgresArgs> {
         administratorLoginPassword: password.value,
         storage: this.args.storage ?? { storageSizeGB: 32 },
 
-        identity: enableResourceIdentity
-          ? {
-              type: postgresql.IdentityType.UserAssigned,
-              userAssignedIdentities: pulumi.output(uAssignedId.id).apply((id) => ({ [id]: {} })),
-            }
-          : undefined,
+        // platform limit: postgresql.IdentityType has no SystemAssigned_UserAssigned, and CMK needs a
+        // user-assigned identity, so `enableResourceIdentity` attaches `uAssignedId` (the caller's, else
+        // one this component creates). CMK opens the gate too, since it references the same identity.
+        identity:
+          enableResourceIdentity || defaultUAssignedId || encryptionKey?.id
+            ? {
+                type: postgresql.IdentityType.UserAssigned,
+                userAssignedIdentities: pulumi.output(uAssignedId.id).apply((id) => ({ [id]: {} })),
+              }
+            : undefined,
 
         dataEncryption: encryptionKey?.id
           ? {
@@ -237,6 +242,9 @@ export class Postgres extends BaseResourceComponent<PostgresArgs> {
         },
         { dependsOn: server, parent: this },
       );
+
+      // Password auth off means every string below is unusable, so none of them reaches the vault.
+      if (!this.args.enablePasswordAuth) return db;
 
       // Create connection strings in multiple formats for different platforms
       const connStrings: { [key: string]: pulumi.Input<string> } = {};

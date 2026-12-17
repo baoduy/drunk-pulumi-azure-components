@@ -196,3 +196,71 @@ describe('Logs.createWorkspace — PRD PerGB2018 uncapped, non-PRD cheap default
     });
   });
 });
+
+/**
+ * The log-archive account is also the VNet flow-log sink. Flow logs commit a block blob
+ * every minute, so with prd versioning on, an unbounded version history is a real bill —
+ * the lifecycle policy must expire versions, not just base blobs. Network Watcher reaches
+ * the account as a trusted Azure service, so a firewall here must keep that bypass.
+ */
+describe('Logs.createStorage — flow-log sink hardening', () => {
+  const ORIGINAL_STACK = process.env.PULUMI_NODEJS_STACK;
+  afterEach(() => restoreStack(ORIGINAL_STACK));
+
+  const sinkArgs = {
+    retentionInDays: 30,
+    storage: {
+      enabled: true,
+      retentionInDays: 60,
+      allowSharedKeyAccess: true,
+      network: {
+        publicNetworkAccess: true,
+        bypass: 'AzureServices',
+        defaultAction: 'Deny' as const,
+        ipRules: ['135.171.88.2'],
+      },
+      defender: { enabled: true, malwareScanning: { enabled: true } },
+    },
+  };
+
+  const buildSink = async () => {
+    const { pulumi, Logs, captured } = withStack('prd', (p) => {
+      const mod: typeof import('../../src/logs/Logs') = require('../../src/logs/Logs');
+      return { pulumi: p, Logs: mod.Logs };
+    });
+
+    const logs = createLogs(Logs, sinkArgs);
+    await pulumi.output(logs.getOutputs()).promise();
+    await settle();
+    return captured;
+  };
+
+  test('defender reaches the account, public blobs are off, shared key stays on', async () => {
+    const captured = await buildSink();
+    const stg = storageAccount(captured);
+
+    expect(stg!.inputs.allowBlobPublicAccess).toBe(false);
+    expect(stg!.inputs.allowSharedKeyAccess).toBe(true);
+    expect(captured.some((c) => c.type === 'azure-native:security:DefenderForStorage')).toBe(true);
+  });
+
+  test('the firewall denies by default, allows only the given IP, and keeps the trusted-service bypass', async () => {
+    const captured = await buildSink();
+    const rules = storageAccount(captured)!.inputs.networkRuleSet;
+
+    expect(rules.defaultAction).toBe('Deny');
+    // Without this Network Watcher cannot write and the flow logs are silently empty.
+    expect(rules.bypass).toBe('AzureServices');
+    expect(rules.ipRules).toEqual([{ iPAddressOrRange: '135.171.88.2', action: 'Allow' }]);
+  });
+
+  test('the archive keeps its own retention, and versions expire with the blobs', async () => {
+    const captured = await buildSink();
+    const policy = captured.find((c) => c.type === 'azure-native:storage:ManagementPolicy');
+    const actions = policy!.inputs.policy.rules[0].definition.actions;
+
+    // storage.retentionInDays wins over the workspace's 30, so the archive outlives it.
+    expect(actions.baseBlob.delete.daysAfterCreationGreaterThan).toBe(60);
+    expect(actions.version.delete.daysAfterCreationGreaterThan).toBe(60);
+  });
+});

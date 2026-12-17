@@ -23,7 +23,10 @@ export class AzSearch extends BaseResourceComponent<AzSearchArgs> {
   constructor(name: string, args: AzSearchArgs, opts?: pulumi.ComponentResourceOptions) {
     super('AzSearch', name, args, opts);
 
-    const { rsGroup, enableResourceIdentity, enableEncryption, network, ...props } = args;
+    const { rsGroup, enableResourceIdentity, enableEncryption, network, defaultUAssignedId, ...props } = args;
+    // Azure rejects the pair: authOptions configures key-based access, which disableLocalAuth removes.
+    if (props.authOptions && props.disableLocalAuth)
+      throw new Error(`AzSearch '${name}': authOptions cannot be set together with disableLocalAuth.`);
 
     const service = new search.Service(
       name,
@@ -40,11 +43,18 @@ export class AzSearch extends BaseResourceComponent<AzSearchArgs> {
             }
           : undefined,
 
-        identity: enableResourceIdentity
-          ? {
-              type: props.sku === search.SkuName.Free ? search.IdentityType.None : search.IdentityType.SystemAssigned,
-            }
-          : undefined,
+        // The Free SKU carries no managed identity, so neither flag can turn one on.
+        identity:
+          (enableResourceIdentity || defaultUAssignedId) && props.sku !== search.SkuName.Free
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? search.IdentityType.SystemAssigned_UserAssigned
+                    : search.IdentityType.UserAssigned
+                  : search.IdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         publicNetworkAccess: network?.publicNetworkAccess ? 'Enabled' : network?.privateLink ? 'Disabled' : 'Enabled',
 
@@ -105,7 +115,12 @@ export class AzSearch extends BaseResourceComponent<AzSearchArgs> {
         ]),
       );
 
-      new vault.VaultSecrets(this.name, { vaultInfo, secrets }, { dependsOn: service, parent: this });
+      // Not retained, so turning disableLocalAuth on later deletes the query keys from the vault.
+      new vault.VaultSecrets(
+        this.name,
+        { vaultInfo, secrets },
+        { dependsOn: service, parent: this, retainOnDelete: false },
+      );
     });
   }
 }

@@ -5,12 +5,13 @@ import * as pulumi from '@pulumi/pulumi';
 
 export type CertFile = {
   certificatePath: string;
-  certificatePassword?: string;
+  /** An Input so the password can come straight from a Pulumi config secret. */
+  certificatePassword?: pulumi.Input<string>;
 };
 
 export type CertType = {
   encodedCertificate: string;
-  certificatePassword?: string;
+  certificatePassword?: pulumi.Input<string>;
 };
 
 export type VaultCertType = {

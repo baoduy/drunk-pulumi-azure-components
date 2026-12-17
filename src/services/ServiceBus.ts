@@ -135,15 +135,18 @@ export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
         disableLocalAuth,
         zoneRedundant: props.zoneRedundant ?? (zoneHelper.getDefaultZones(undefined) ? true : undefined),
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? bus.ManagedServiceIdentityType.SystemAssigned_UserAssigned
-                : bus.ManagedServiceIdentityType.SystemAssigned,
-              //all uuid must assign here before use
-              userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? bus.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+                    : bus.ManagedServiceIdentityType.UserAssigned
+                  : bus.ManagedServiceIdentityType.SystemAssigned,
+                //all uuid must assign here before use
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         encryption: encryptionKey
           ? {
@@ -258,9 +261,10 @@ export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
     this.addConnectionsToVault(service, sendRule);
   }
 
+  /** Gated here rather than at each call site, so the root key follows disableLocalAuth too. */
   private addConnectionsToVault(service: bus.Namespace, rule?: bus.NamespaceAuthorizationRule) {
-    const { rsGroup, vaultInfo } = this.args;
-    if (!vaultInfo) return;
+    const { rsGroup, vaultInfo, disableLocalAuth } = this.args;
+    if (!vaultInfo || disableLocalAuth) return;
 
     const ruleName = rule ? rule.name : 'RootManageSharedAccessKey';
     pulumi.output([service.name, ruleName, rsGroup.resourceGroupName]).apply(async ([svName, rName, rsName]) => {
@@ -285,7 +289,8 @@ export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
             },
           },
         },
-        { dependsOn: rule ? [service, rule] : [service], parent: this },
+        // Not retained, so turning disableLocalAuth on later deletes the SAS strings from the vault.
+        { dependsOn: rule ? [service, rule] : [service], parent: this, retainOnDelete: false },
       );
     });
   }

@@ -59,14 +59,17 @@ export class AppConfig extends BaseResourceComponent<AppConfigArgs> {
             ? appConfig.PublicNetworkAccess.Disabled
             : appConfig.PublicNetworkAccess.Enabled,
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? appConfig.IdentityType.SystemAssigned_UserAssigned
-                : appConfig.IdentityType.SystemAssigned,
-              userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? appConfig.IdentityType.SystemAssigned_UserAssigned
+                    : appConfig.IdentityType.UserAssigned
+                  : appConfig.IdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         encryption:
           encryptionKey && defaultUAssignedId
@@ -168,7 +171,8 @@ export class AppConfig extends BaseResourceComponent<AppConfigArgs> {
               },
             },
           },
-          { dependsOn: azConfig, parent: this },
+          // Not retained, so turning disableLocalAuth on later deletes them from the vault.
+          { dependsOn: azConfig, parent: this, retainOnDelete: false },
         );
       }
     });

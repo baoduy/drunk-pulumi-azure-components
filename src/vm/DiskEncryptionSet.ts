@@ -25,14 +25,17 @@ export class DiskEncryptionSet extends BaseResourceComponent<DiskEncryptionSetAr
           encryptionType !== compute.DiskEncryptionSetType.ConfidentialVmEncryptedWithCustomerKey,
         encryptionType: encryptionType ?? compute.DiskEncryptionSetType.EncryptionAtRestWithPlatformAndCustomerKeys,
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? compute.ResourceIdentityType.SystemAssigned_UserAssigned
-                : compute.ResourceIdentityType.SystemAssigned,
-              userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? compute.ResourceIdentityType.SystemAssigned_UserAssigned
+                    : compute.ResourceIdentityType.UserAssigned
+                  : compute.ResourceIdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         activeKey: { keyUrl: encryptionKey.id },
       },

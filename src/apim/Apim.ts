@@ -48,7 +48,8 @@ export interface ApimArgs
     hostName: pulumi.Input<string>;
     negotiateClientCertificate?: boolean;
     defaultSslBinding?: boolean;
-    cert: { vaultCertName: pulumi.Input<string>; version?: pulumi.Input<string> | undefined };
+    /** A vault cert binds by reference; a file or encoded PFX is uploaded to the service. */
+    cert: ApimCertType;
   }>;
   additionalLocations?: inputs.apimanagement.AdditionalLocationArgs[] | undefined;
   certificates?: {
@@ -150,17 +151,20 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
         publisherEmail: publisherEmail ?? 'apimgmt-noreply@mail.windowsazure.com',
         notificationSenderEmail: notificationSenderEmail ?? 'apimgmt-noreply@mail.windowsazure.com',
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? apim.ApimIdentityType.SystemAssigned_UserAssigned
-                : apim.ApimIdentityType.SystemAssigned,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? apim.ApimIdentityType.SystemAssigned_UserAssigned
+                    : apim.ApimIdentityType.UserAssigned
+                  : apim.ApimIdentityType.SystemAssigned,
 
-              userAssignedIdentities: defaultUAssignedId
-                ? pulumi.output(defaultUAssignedId).apply((d) => ({ [d.id]: {} }))
-                : undefined,
-            }
-          : undefined,
+                userAssignedIdentities: defaultUAssignedId
+                  ? pulumi.output(defaultUAssignedId).apply((d) => ({ [d.id]: {} }))
+                  : undefined,
+              }
+            : undefined,
 
         sku,
 
@@ -171,18 +175,28 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
 
         hostnameConfigurations: hostnameConfigurations.map((config) => {
           const { cert, ...props } = config;
-          return {
-            ...props,
-            certificateSource: apim.CertificateSource.KeyVault,
-            identityClientId: defaultUAssignedId?.clientId,
-            keyVaultId: vaultHelpers.getVaultId({
-              name: cert.vaultCertName,
-              version: cert.version,
-              vaultInfo: vaultInfo!,
-              type: 'secrets',
-            }),
-            type: 'Proxy',
-          };
+          const base = { ...props, type: 'Proxy' };
+
+          if ('vaultCertName' in cert)
+            return {
+              ...base,
+              certificateSource: apim.CertificateSource.KeyVault,
+              identityClientId: defaultUAssignedId?.clientId,
+              keyVaultId: vaultHelpers.getVaultId({
+                name: cert.vaultCertName,
+                version: cert.version,
+                vaultInfo: vaultInfo!,
+                type: 'secrets',
+              }),
+            };
+
+          //A file or encoded cert is a PKCS#12 blob uploaded to the service, so it carries no vault identity.
+          return certHelpers.getCertOutputs(cert).apply((c) => ({
+            ...base,
+            certificateSource: apim.CertificateSource.Custom,
+            encodedCertificate: pulumi.secret(c.encodedCertificate),
+            certificatePassword: c.certificatePassword ? pulumi.secret(c.certificatePassword) : undefined,
+          }));
         }),
 
         //Only support when linking to a virtual network

@@ -274,6 +274,8 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
               capGBPerMonth: defender.malwareScanning?.capGBPerMonth,
             },
           },
+          // The API rejects a null here; true keeps the subscription-level posture this override replaces.
+          sensitiveDataDiscovery: { isEnabled: true },
         },
       },
       { dependsOn: stg, deletedWith: stg, parent: this },

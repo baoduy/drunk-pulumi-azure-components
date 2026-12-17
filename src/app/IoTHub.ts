@@ -3,7 +3,10 @@ import * as pulumi from '@pulumi/pulumi';
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import * as types from '../types';
 
-export interface IoTHubArgs extends CommonBaseArgs, Pick<devices.IotHubResourceArgs, 'properties' | 'sku'> {}
+export interface IoTHubArgs extends CommonBaseArgs, Pick<devices.IotHubResourceArgs, 'properties' | 'sku'> {
+  /** Turn off shared-access-policy (key) auth, leaving Entra ID as the only way in. */
+  disableLocalAuth?: pulumi.Input<boolean>;
+}
 
 export class IoTHub extends BaseResourceComponent<IoTHubArgs> {
   public readonly id: pulumi.Output<string>;
@@ -12,7 +15,7 @@ export class IoTHub extends BaseResourceComponent<IoTHubArgs> {
   constructor(name: string, args: IoTHubArgs, opts?: pulumi.ComponentResourceOptions) {
     super('IoTHub', name, args, opts);
 
-    const { rsGroup, enableResourceIdentity, defaultUAssignedId, ...props } = args;
+    const { rsGroup, enableResourceIdentity, defaultUAssignedId, disableLocalAuth, ...props } = args;
 
     const iot = new devices.IotHubResource(
       name,
@@ -44,6 +47,8 @@ export class IoTHub extends BaseResourceComponent<IoTHubArgs> {
           },
           minTlsVersion: '1.2',
           ...props?.properties,
+          // The dedicated arg wins over the same key inside `properties`, when given.
+          ...(disableLocalAuth === undefined ? {} : { disableLocalAuth }),
         },
       },
       { ...opts, parent: this },

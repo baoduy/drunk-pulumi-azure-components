@@ -27,7 +27,8 @@ export interface LogsArgs extends BaseArgs, types.WithResourceGroupInputs {
      * Whether the log-archive storage account allows shared-key authorization.
      * Set `false` to flip `defaultToOAuthAuthentication` to `true` on the created
      * account, restricting data-plane access to Entra ID / managed identity only.
-     * Omit to keep the documented default (see the call-site comment in `createStorage()`).
+     * Omit to follow the workspace: shared keys stay on unless `workspace.disableLocalAuth`
+     * is set (see the call-site comment in `createStorage()`).
      */
     allowSharedKeyAccess?: pulumi.Input<boolean>;
     /** Microsoft Defender for Storage on the log-archive account. Off by default; a prd stack without it warns. */
@@ -89,7 +90,10 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
         connectionString: appInsight.connectionString,
       };
 
-      this.addSecret(`${name}-appInsight-key`, appInsight.instrumentationKey);
+      // The instrumentation key is the local-auth credential: with it disabled, ingestion is AAD-only
+      // and the key is dead weight in the vault.
+      if (!this.args.workspace?.disableLocalAuth)
+        this.addSecret(`${name}-appInsight-key`, appInsight.instrumentationKey);
     }
 
     this.registerOutputs();
@@ -161,7 +165,7 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
   }
 
   private createStorage() {
-    const { storage, rsGroup, retentionInDays, vaultInfo } = this.args;
+    const { storage, rsGroup, retentionInDays, vaultInfo, workspace } = this.args;
     if (!storage?.enabled) return undefined;
     const archiveDays = storage.retentionInDays ?? retentionInDays ?? 30;
 
@@ -178,8 +182,10 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
         // "the selection of the authentication method depends on the specific resource ...
         // and the capabilities of that resource"). Flipping this default risks silently
         // breaking diagnostic settings for callers whose log source can't yet use
-        // managed identity, so it stays caller-controlled instead.
-        allowSharedKeyAccess: storage?.allowSharedKeyAccess ?? true,
+        // managed identity, so it stays caller-controlled - except when the caller already
+        // turned local auth off on the workspace, which says plainly that no key of this
+        // component's should be sitting in the vault.
+        allowSharedKeyAccess: storage?.allowSharedKeyAccess ?? !workspace?.disableLocalAuth,
         defender: storage.defender,
         network: storage.network,
         // A log archive never serves anonymous readers, and nothing here opts in.

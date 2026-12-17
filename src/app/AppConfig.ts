@@ -171,7 +171,8 @@ export class AppConfig extends BaseResourceComponent<AppConfigArgs> {
               },
             },
           },
-          { dependsOn: azConfig, parent: this },
+          // Not retained, so turning disableLocalAuth on later deletes them from the vault.
+          { dependsOn: azConfig, parent: this, retainOnDelete: false },
         );
       }
     });

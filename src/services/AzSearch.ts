@@ -24,6 +24,9 @@ export class AzSearch extends BaseResourceComponent<AzSearchArgs> {
     super('AzSearch', name, args, opts);
 
     const { rsGroup, enableResourceIdentity, enableEncryption, network, defaultUAssignedId, ...props } = args;
+    // Azure rejects the pair: authOptions configures key-based access, which disableLocalAuth removes.
+    if (props.authOptions && props.disableLocalAuth)
+      throw new Error(`AzSearch '${name}': authOptions cannot be set together with disableLocalAuth.`);
 
     const service = new search.Service(
       name,
@@ -112,7 +115,12 @@ export class AzSearch extends BaseResourceComponent<AzSearchArgs> {
         ]),
       );
 
-      new vault.VaultSecrets(this.name, { vaultInfo, secrets }, { dependsOn: service, parent: this });
+      // Not retained, so turning disableLocalAuth on later deletes the query keys from the vault.
+      new vault.VaultSecrets(
+        this.name,
+        { vaultInfo, secrets },
+        { dependsOn: service, parent: this, retainOnDelete: false },
+      );
     });
   }
 }

@@ -243,6 +243,9 @@ export class Postgres extends BaseResourceComponent<PostgresArgs> {
         { dependsOn: server, parent: this },
       );
 
+      // Password auth off means every string below is unusable, so none of them reaches the vault.
+      if (!this.args.enablePasswordAuth) return db;
+
       // Create connection strings in multiple formats for different platforms
       const connStrings: { [key: string]: pulumi.Input<string> } = {};
 

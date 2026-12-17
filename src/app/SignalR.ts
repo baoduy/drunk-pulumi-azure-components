@@ -49,6 +49,10 @@ export class SignalR extends BaseResourceComponent<SignalRArgs> {
     super('SignalR', name, args, opts);
 
     const { rsGroup, network, sku, enableResourceIdentity, defaultUAssignedId, ...props } = args;
+    if (props.disableAadAuth && props.disableLocalAuth)
+      throw new Error(
+        `SignalR '${name}': disableAadAuth and disableLocalAuth cannot both be true - the service would have no way to authenticate.`,
+      );
     const isFreeTier = sku.name === 'Free_F1';
 
     const service = new ss.SignalR(
@@ -127,26 +131,33 @@ export class SignalR extends BaseResourceComponent<SignalRArgs> {
     );
   }
 
+  /** Access keys reach the vault only while local auth is on; the AAD connection strings always do. */
   private addSecretsToVault(service: ss.SignalR) {
-    const { rsGroup, defaultUAssignedId, vaultInfo } = this.args;
+    const { rsGroup, defaultUAssignedId, vaultInfo, disableLocalAuth } = this.args;
     if (!vaultInfo) return;
     return pulumi.output([service.name, rsGroup.resourceGroupName]).apply(async ([svName, rgName]) => {
       if (!svName) return;
 
-      const keys = await ss.listSignalRKeys({
-        resourceName: svName,
-        resourceGroupName: rgName,
-      });
+      const keys = disableLocalAuth
+        ? undefined
+        : await ss.listSignalRKeys({
+            resourceName: svName,
+            resourceGroupName: rgName,
+          });
 
       const secrets: Record<string, SecretItemArgs> = {
-        [`${this.name}-signalR-primary-conn`]: {
-          value: keys.primaryConnectionString!,
-          contentType: `${this.name} SignalR`,
-        },
-        [`${this.name}-signalR-secondary-conn`]: {
-          value: keys.secondaryConnectionString!,
-          contentType: `${this.name} SignalR`,
-        },
+        ...(keys
+          ? {
+              [`${this.name}-signalR-primary-conn`]: {
+                value: keys.primaryConnectionString!,
+                contentType: `${this.name} SignalR`,
+              },
+              [`${this.name}-signalR-secondary-conn`]: {
+                value: keys.secondaryConnectionString!,
+                contentType: `${this.name} SignalR`,
+              },
+            }
+          : {}),
         [`${this.name}-signalR-default-system-id`]: {
           value: pulumi.interpolate`Endpoint=https://${service.name}.service.signalr.net;AuthType=azure.msi;Version=1.0;`,
           contentType: `${this.name} SignalR`,
@@ -171,7 +182,8 @@ export class SignalR extends BaseResourceComponent<SignalRArgs> {
           vaultInfo,
           secrets,
         },
-        { dependsOn: service, deletedWith: service, parent: this },
+        // Not retained, so turning local auth off later deletes the key-based strings from the vault.
+        { dependsOn: service, deletedWith: service, parent: this, retainOnDelete: false },
       );
     });
   }

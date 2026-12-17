@@ -110,14 +110,17 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
         allowSharedKeyAccess,
         defaultToOAuthAuthentication: allowSharedKeyAccess.apply((allowed) => !allowed),
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? storage.IdentityType.SystemAssigned_UserAssigned
-                : storage.IdentityType.SystemAssigned,
-              userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? storage.IdentityType.SystemAssigned_UserAssigned
+                    : storage.IdentityType.UserAssigned
+                  : storage.IdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         keyPolicy: {
           keyExpirationPeriodInDays: policies?.keyExpirationPeriodInDays ?? 365,

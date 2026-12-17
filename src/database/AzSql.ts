@@ -197,12 +197,17 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
         version: this.args.version ?? '12.0',
         minimalTlsVersion: '1.2',
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId ? sql.IdentityType.SystemAssigned_UserAssigned : sql.IdentityType.SystemAssigned,
-              userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? sql.IdentityType.SystemAssigned_UserAssigned
+                    : sql.IdentityType.UserAssigned
+                  : sql.IdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         primaryUserAssignedIdentityId: defaultUAssignedId?.id,
         administratorLogin: adminLogin,

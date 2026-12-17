@@ -135,15 +135,18 @@ export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
         disableLocalAuth,
         zoneRedundant: props.zoneRedundant ?? (zoneHelper.getDefaultZones(undefined) ? true : undefined),
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? bus.ManagedServiceIdentityType.SystemAssigned_UserAssigned
-                : bus.ManagedServiceIdentityType.SystemAssigned,
-              //all uuid must assign here before use
-              userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? bus.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+                    : bus.ManagedServiceIdentityType.UserAssigned
+                  : bus.ManagedServiceIdentityType.SystemAssigned,
+                //all uuid must assign here before use
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         encryption: encryptionKey
           ? {

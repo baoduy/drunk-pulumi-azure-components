@@ -144,14 +144,17 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
 
         hardwareProfile,
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? compute.ResourceIdentityType.SystemAssigned_UserAssigned
-                : compute.ResourceIdentityType.SystemAssigned,
-              userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? compute.ResourceIdentityType.SystemAssigned_UserAssigned
+                    : compute.ResourceIdentityType.UserAssigned
+                  : compute.ResourceIdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         networkProfile: {
           networkInterfaces: [{ id: nic.id, primary: true }],

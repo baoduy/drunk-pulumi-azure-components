@@ -96,12 +96,17 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
         updateChannel: redis.UpdateChannel.Stable,
         zones: sku.name === 'Premium' ? zoneHelper.getDefaultZones(props.zones) : undefined,
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId ? 'UserAssigned' : 'SystemAssigned',
-              userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? redis.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+                    : redis.ManagedServiceIdentityType.UserAssigned
+                  : redis.ManagedServiceIdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
       },
       { ...this.opts, parent: this, ignoreChanges: ['name'] },
     );

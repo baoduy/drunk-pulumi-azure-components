@@ -546,13 +546,18 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
       dnsPrefix: props.dnsPrefix ?? `${azureEnv.currentEnv}-${this.name}`,
       enableRBAC: true,
 
-      identity: enableResourceIdentity
-        ? {
-            type: ccs.ResourceIdentityType.SystemAssigned,
-            //type: defaultUAssignedId ? ccs.ResourceIdentityType.UserAssigned : ccs.ResourceIdentityType.SystemAssigned,
-            //userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-          }
-        : undefined,
+      // platform limit: ccs.ResourceIdentityType has no SystemAssigned_UserAssigned, so with both set the
+      // system identity wins — systemIdentityId and the role grants in assignPermission() need its principalId.
+      identity:
+        enableResourceIdentity || defaultUAssignedId
+          ? {
+              type: enableResourceIdentity
+                ? ccs.ResourceIdentityType.SystemAssigned
+                : ccs.ResourceIdentityType.UserAssigned,
+              userAssignedIdentities:
+                !enableResourceIdentity && defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+            }
+          : undefined,
 
       //identityProfile: {},
 

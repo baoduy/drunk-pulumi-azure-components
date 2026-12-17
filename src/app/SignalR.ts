@@ -48,7 +48,7 @@ export class SignalR extends BaseResourceComponent<SignalRArgs> {
   constructor(name: string, args: SignalRArgs, opts?: pulumi.ComponentResourceOptions) {
     super('SignalR', name, args, opts);
 
-    const { rsGroup, network, sku, ...props } = args;
+    const { rsGroup, network, sku, enableResourceIdentity, defaultUAssignedId, ...props } = args;
     const isFreeTier = sku.name === 'Free_F1';
 
     const service = new ss.SignalR(
@@ -57,6 +57,17 @@ export class SignalR extends BaseResourceComponent<SignalRArgs> {
         ...props,
         ...rsGroup,
         sku,
+
+        // platform limit: ss.ManagedIdentityType has no SystemAssigned_UserAssigned,
+        // so with both set the user-assigned identity wins. A caller-supplied `identity` overrides all of it.
+        identity:
+          props.identity ??
+          (enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId ? ss.ManagedIdentityType.UserAssigned : ss.ManagedIdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined),
 
         publicNetworkAccess: network?.publicNetworkAccess ? 'Enabled' : network?.privateLink ? 'Disabled' : 'Enabled',
 

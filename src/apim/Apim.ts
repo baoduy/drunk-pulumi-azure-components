@@ -151,17 +151,20 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
         publisherEmail: publisherEmail ?? 'apimgmt-noreply@mail.windowsazure.com',
         notificationSenderEmail: notificationSenderEmail ?? 'apimgmt-noreply@mail.windowsazure.com',
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? apim.ApimIdentityType.SystemAssigned_UserAssigned
-                : apim.ApimIdentityType.SystemAssigned,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? apim.ApimIdentityType.SystemAssigned_UserAssigned
+                    : apim.ApimIdentityType.UserAssigned
+                  : apim.ApimIdentityType.SystemAssigned,
 
-              userAssignedIdentities: defaultUAssignedId
-                ? pulumi.output(defaultUAssignedId).apply((d) => ({ [d.id]: {} }))
-                : undefined,
-            }
-          : undefined,
+                userAssignedIdentities: defaultUAssignedId
+                  ? pulumi.output(defaultUAssignedId).apply((d) => ({ [d.id]: {} }))
+                  : undefined,
+              }
+            : undefined,
 
         sku,
 

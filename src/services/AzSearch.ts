@@ -23,7 +23,7 @@ export class AzSearch extends BaseResourceComponent<AzSearchArgs> {
   constructor(name: string, args: AzSearchArgs, opts?: pulumi.ComponentResourceOptions) {
     super('AzSearch', name, args, opts);
 
-    const { rsGroup, enableResourceIdentity, enableEncryption, network, ...props } = args;
+    const { rsGroup, enableResourceIdentity, enableEncryption, network, defaultUAssignedId, ...props } = args;
 
     const service = new search.Service(
       name,
@@ -40,11 +40,18 @@ export class AzSearch extends BaseResourceComponent<AzSearchArgs> {
             }
           : undefined,
 
-        identity: enableResourceIdentity
-          ? {
-              type: props.sku === search.SkuName.Free ? search.IdentityType.None : search.IdentityType.SystemAssigned,
-            }
-          : undefined,
+        // The Free SKU carries no managed identity, so neither flag can turn one on.
+        identity:
+          (enableResourceIdentity || defaultUAssignedId) && props.sku !== search.SkuName.Free
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? search.IdentityType.SystemAssigned_UserAssigned
+                    : search.IdentityType.UserAssigned
+                  : search.IdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         publicNetworkAccess: network?.publicNetworkAccess ? 'Enabled' : network?.privateLink ? 'Disabled' : 'Enabled',
 

@@ -37,15 +37,18 @@ export class LogicApp extends BaseResourceComponent<LogicAppArgs> {
       {
         ...rsGroup,
         ...workflow,
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId?.id
-                ? logic.ManagedServiceIdentityType.UserAssigned
-                : logic.ManagedServiceIdentityType.SystemAssigned,
+        // platform limit: logic.ManagedServiceIdentityType has no SystemAssigned_UserAssigned,
+        // so with both set the user-assigned identity wins.
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? logic.ManagedServiceIdentityType.UserAssigned
+                  : logic.ManagedServiceIdentityType.SystemAssigned,
 
-              userAssignedIdentities: defaultUAssignedId?.id ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         integrationAccount: { id: account.id },
       },

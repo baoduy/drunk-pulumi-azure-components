@@ -9,7 +9,8 @@ import * as types from '../types';
 type ProfileResourceType = { resourceName: pulumi.Input<string> };
 type ResourceType = { resourceName: string; id: string };
 
-export interface AzCdnArgs extends BaseArgs, types.WithResourceGroupInputs, types.WithResourceIdentityFlag {
+export interface AzCdnArgs
+  extends BaseArgs, types.WithResourceGroupInputs, types.WithResourceIdentityFlag, types.WithUserAssignedIdentity {
   /** If not provided the new Cdn profile will be created */
   existingProfile?: ProfileResourceType;
   sku?: pulumi.Input<cdn.SkuName | string>;
@@ -123,7 +124,7 @@ export class AzCdn extends BaseResourceComponent<AzCdnArgs> {
   }
 
   private createProfile(): ProfileResourceType {
-    const { existingProfile, enableResourceIdentity, rsGroup, sku } = this.args;
+    const { existingProfile, enableResourceIdentity, defaultUAssignedId, rsGroup, sku } = this.args;
     if (existingProfile) return existingProfile;
 
     const profile = new cdn.Profile(
@@ -131,7 +132,17 @@ export class AzCdn extends BaseResourceComponent<AzCdnArgs> {
       {
         resourceGroupName: rsGroup.resourceGroupName,
         location: 'global',
-        identity: enableResourceIdentity ? { type: 'SystemAssigned' } : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? cdn.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+                    : cdn.ManagedServiceIdentityType.UserAssigned
+                  : cdn.ManagedServiceIdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
         sku: { name: sku ?? cdn.SkuName.Standard_Microsoft },
       },
       { parent: this },

@@ -133,10 +133,25 @@ describe('Redis — server', () => {
     expect(server.inputs.identity).toEqual({ type: 'SystemAssigned' });
   });
 
-  test('resource identity with a user-assigned id is UserAssigned with that id', async () => {
+  test('both flags together are SystemAssigned, UserAssigned with that id', async () => {
     const { server } = await deployRedis({ enableResourceIdentity: true, defaultUAssignedId });
 
+    expect(server.inputs.identity).toEqual({
+      type: 'SystemAssigned, UserAssigned',
+      userAssignedIdentities: ['uid-default-id'],
+    });
+  });
+
+  test('a user-assigned id on its own is UserAssigned, without the flag', async () => {
+    const { server } = await deployRedis({ defaultUAssignedId });
+
     expect(server.inputs.identity).toEqual({ type: 'UserAssigned', userAssignedIdentities: ['uid-default-id'] });
+  });
+
+  test('neither flag leaves the server without an identity', async () => {
+    const { server } = await deployRedis({});
+
+    expect(server.inputs.identity).toBeUndefined();
   });
 
   test('passes the network subnet and static IP to the server', async () => {

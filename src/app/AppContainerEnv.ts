@@ -134,14 +134,17 @@ export class AppContainerEnv extends BaseResourceComponent<AppContainerEnvArgs> 
           },
         ],
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? 'SystemAssigned,UserAssigned'
-                : 'SystemAssigned',
-              userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? app.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+                    : app.ManagedServiceIdentityType.UserAssigned
+                  : app.ManagedServiceIdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         // VNet integration
         vnetConfiguration: vnetConfiguration

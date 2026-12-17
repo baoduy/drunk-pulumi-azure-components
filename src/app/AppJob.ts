@@ -128,14 +128,17 @@ export class AppJob extends BaseResourceComponent<AppJobArgs> {
         ...props,
         ...rsGroup,
         environmentId: managedEnvironmentId,
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? 'SystemAssigned,UserAssigned'
-                : 'SystemAssigned',
-              userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? app.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+                    : app.ManagedServiceIdentityType.UserAssigned
+                  : app.ManagedServiceIdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         configuration: {
           triggerType: configuration.triggerType,

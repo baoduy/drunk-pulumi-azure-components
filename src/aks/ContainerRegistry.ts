@@ -73,17 +73,20 @@ export class ContainerRegistry extends BaseResourceComponent<ContainerRegistryAr
         anonymousPullEnabled: false,
         zoneRedundancy: sku != 'Basic' && props.zoneRedundancy ? 'Enabled' : 'Disabled',
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? registry.ResourceIdentityType.SystemAssigned_UserAssigned
-                : registry.ResourceIdentityType.SystemAssigned,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? registry.ResourceIdentityType.SystemAssigned_UserAssigned
+                    : registry.ResourceIdentityType.UserAssigned
+                  : registry.ResourceIdentityType.SystemAssigned,
 
-              userAssignedIdentities: defaultUAssignedId
-                ? pulumi.output(defaultUAssignedId).apply((id) => ({ [id.id]: {} }))
-                : undefined,
-            }
-          : undefined,
+                userAssignedIdentities: defaultUAssignedId
+                  ? pulumi.output(defaultUAssignedId).apply((id) => ({ [id.id]: {} }))
+                  : undefined,
+              }
+            : undefined,
 
         encryption:
           encryptionKey && defaultUAssignedId

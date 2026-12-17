@@ -20,14 +20,17 @@ export class IoTHub extends BaseResourceComponent<IoTHubArgs> {
         ...props,
         ...rsGroup,
 
-        identity: enableResourceIdentity
-          ? {
-              type: defaultUAssignedId
-                ? devices.ResourceIdentityType.SystemAssigned_UserAssigned
-                : devices.ResourceIdentityType.SystemAssigned,
-              userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+        identity:
+          enableResourceIdentity || defaultUAssignedId
+            ? {
+                type: defaultUAssignedId
+                  ? enableResourceIdentity
+                    ? devices.ResourceIdentityType.SystemAssigned_UserAssigned
+                    : devices.ResourceIdentityType.UserAssigned
+                  : devices.ResourceIdentityType.SystemAssigned,
+                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+              }
+            : undefined,
 
         properties: {
           enableFileUploadNotifications: false,

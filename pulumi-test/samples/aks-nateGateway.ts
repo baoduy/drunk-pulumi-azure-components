@@ -12,7 +12,7 @@ import * as pulumi from '@pulumi/pulumi';
 
 const rs = (async () => {
   const groupRoles = new GroupRole('az-test', {
-    admin: { members: ['ffea11ca-4e3f-476e-bc59-9fbc7b5768e4', '1415bde0-bd92-413b-a352-5f9d7af441c9'] },
+    contributor: { members: ['ffea11ca-4e3f-476e-bc59-9fbc7b5768e4', '1415bde0-bd92-413b-a352-5f9d7af441c9'] },
     owners: ['ffea11ca-4e3f-476e-bc59-9fbc7b5768e4', '1415bde0-bd92-413b-a352-5f9d7af441c9'],
     preventDuplicateNames: true,
   });
@@ -101,7 +101,7 @@ const rs = (async () => {
 
   return {
     rsGroup: rsGroup.PickOutputs('resourceGroupName', 'location'),
-    envRole: groupRoles.PickOutputs('admin', 'contributor', 'readOnly'),
+    envRole: groupRoles.PickOutputs('contributor', 'readOnly'),
   };
 })();
 

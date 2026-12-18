@@ -4,7 +4,7 @@ import { PrivateEndpointType } from './vnet';
 
 export type DnsRecordTypes = 'A' | 'AAAA' | 'CNAME' | 'MX' | 'NS' | 'PTR' | 'SOA' | 'SRV' | 'TXT' | 'CAA';
 
-export type GroupRoleTypes = 'admin' | 'contributor' | 'readOnly';
+export type GroupRoleTypes = 'contributor' | 'readOnly';
 
 export type CommonProps =
   | 'rsGroup'
@@ -137,13 +137,11 @@ export interface GroupRoleOutput {
 }
 
 export type GroupRoleInputTypes = {
-  admin: AsInput<GroupRoleOutput>;
   contributor: AsInput<GroupRoleOutput>;
   readOnly: AsInput<GroupRoleOutput>;
 };
 
 export type GroupRoleOutputTypes = {
-  admin: AsOutput<GroupRoleOutput>;
   contributor: AsOutput<GroupRoleOutput>;
   readOnly: AsOutput<GroupRoleOutput>;
 };

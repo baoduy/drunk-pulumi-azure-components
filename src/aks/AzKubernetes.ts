@@ -5,7 +5,7 @@ import * as types from '../types';
 import * as mid from '@pulumi/azure-native/managedidentity';
 import * as resources from '@pulumi/azure-native/resources';
 
-import { AppRegistration, GroupRole, RoleAssignment, rsRoleDefinitions, UserAssignedIdentity } from '../azAd';
+import { AppRegistration, AzRole, GroupRole, RoleAssignment, rsRoleDefinitions, UserAssignedIdentity } from '../azAd';
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import { azureEnv, computeHelper, prdGuard, rsHelpers, zoneHelper } from '../helpers';
 
@@ -163,6 +163,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
   public readonly systemIdentityId?: pulumi.Output<string>;
   public readonly oidcIssuerUrl?: pulumi.Output<string>;
   public readonly groups: types.GroupRoleOutputTypes;
+  public readonly adminGroup: types.AsOutput<types.GroupRoleOutput>;
   private readonly skuName: ccs.ManagedClusterSKUName;
 
   constructor(name: string, args: AzKubernetesArgs, opts?: pulumi.ComponentResourceOptions) {
@@ -178,7 +179,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
       );
     }
 
-    this.groups = this.createAksGroupRoles();
+    ({ groups: this.groups, adminGroup: this.adminGroup } = this.createAksGroupRoles());
     const app = this.createIdentity();
     const cluster = this.createCluster(app, automatic);
     this.createExtraAgentPoolProfiles(cluster);
@@ -229,6 +230,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
     systemIdentityId?: pulumi.Output<string>;
     oidcIssuerUrl?: pulumi.Output<string>;
     groups: types.GroupRoleOutputTypes;
+    adminGroup: types.AsOutput<types.GroupRoleOutput>;
   } {
     return {
       id: this.id,
@@ -244,6 +246,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
       systemIdentityId: this.systemIdentityId,
       oidcIssuerUrl: this.oidcIssuerUrl,
       groups: this.groups,
+      adminGroup: this.adminGroup,
     };
   }
 
@@ -336,20 +339,32 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
    * One Entra group per access tier for this cluster, so access is "add someone to a group"
    * rather than "assign a role by hand".
    *
-   * `GroupRole` mints all three with the house `ROL <stack> <name>` naming and nests them
-   * admin -> contributor -> readOnly, so each tier inherits the one below it. Admin is granted
-   * in-cluster through `aadProfile.adminGroupObjectIDs`; the other two get Azure roles in
-   * `assignGroupRoles` once the cluster exists.
+   * `GroupRole` mints contributor -> readOnly with the house `ROL <stack> <name>` naming; the
+   * cluster's own admin `AzRole` is nested into contributor, so each tier inherits the one below it.
+   * Admin is granted in-cluster through `aadProfile.adminGroupObjectIDs`; the other two get Azure
+   * roles in `assignGroupRoles` once the cluster exists.
    */
   private createAksGroupRoles() {
     const n = this.name.toLowerCase().includes('aks') ? this.name : `${this.name}-AKS`;
     const groups = new GroupRole(n, { preventDuplicateNames: true }, { ...this.childOpts, parent: this });
 
+    // The admin group and its nesting used to live inside `groups`: the aliases keep the same Entra objects.
+    const admin = new AzRole(
+      `${n} admin`,
+      { preventDuplicateNames: true },
+      { ...this.childOpts, parent: this, aliases: [{ parent: groups }] },
+    );
+    new azAd.GroupMember(
+      `${n}-admin2contributor`,
+      { groupObjectId: groups.contributor.objectId, memberObjectId: admin.group.objectId },
+      { dependsOn: admin, parent: this, retainOnDelete: true, aliases: [{ parent: groups }] },
+    );
+
     // Only the admin tier joins the org-wide read-only group, as it always has. The other two
     // get what they need from this cluster alone, so neither gains rights outside it.
-    this.addMemberToGroupRole('readOnly', groups.admin.objectId);
+    this.addMemberToGroupRole('readOnly', admin.group.objectId);
 
-    return groups.getOutputs();
+    return { groups: groups.getOutputs(), adminGroup: admin.getOutputs() };
   }
 
   /**
@@ -455,7 +470,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
         ? {
             enableAzureRBAC: true,
             managed: true,
-            adminGroupObjectIDs: [this.groups.admin.objectId],
+            adminGroupObjectIDs: [this.adminGroup.objectId],
             tenantID: azureEnv.tenantId,
           }
         : undefined,

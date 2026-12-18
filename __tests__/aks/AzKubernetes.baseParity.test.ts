@@ -185,8 +185,8 @@ describe('A Base cluster gets no new identity or role assignment', () => {
       },
       kubeletIdentity: { id: 'kubelet_id', clientId: 'kubelet_client', objectId: 'kubelet_object' },
       systemIdentityId: 'aks-payments_principal',
+      adminGroup: { objectId: undefined, displayName: 'ROL PRD AKS-PAYMENTS ADMIN' },
       groups: {
-        admin: { objectId: undefined, displayName: 'ROL PRD AKS-PAYMENTS ADMIN' },
         contributor: { objectId: undefined, displayName: 'ROL PRD AKS-PAYMENTS CONTRIBUTOR' },
         readOnly: { objectId: undefined, displayName: 'ROL PRD AKS-PAYMENTS READONLY' },
       },

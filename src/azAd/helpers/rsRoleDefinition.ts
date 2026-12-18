@@ -6,7 +6,6 @@ export type RsRoleDefinitionType = Record<types.GroupRoleTypes, string[]>;
 
 const rsRoles = {
   rsGroup: {
-    admin: [],
     contributor: [],
     readOnly: ['Reader'],
   },
@@ -18,12 +17,10 @@ const rsRoles = {
     readOnly: ['Azure Kubernetes Service Cluster User Role', 'Azure Kubernetes Service RBAC Reader'],
     // Writer covers the core/apps/batch/networking objects AND secrets, but not CRDs or RBAC.
     contributor: ['Azure Kubernetes Service Cluster User Role', 'Azure Kubernetes Service RBAC Writer'],
-    admin: [],
   },
   iotHub: {
     readOnly: ['IoT Hub Data Reader'],
     contributor: ['IoT Hub Data Contributor'],
-    admin: [],
   },
   keyVault: {
     readOnly: [
@@ -35,7 +32,6 @@ const rsRoles = {
       'Key Vault Reader',
     ],
     contributor: ['Key Vault Certificates Officer', 'Key Vault Crypto Officer', 'Key Vault Secrets Officer'],
-    admin: [],
   },
   storage: {
     readOnly: [
@@ -56,9 +52,6 @@ const rsRoles = {
       'Storage Queue Data Message Sender',
       'Storage Table Data Contributor',
     ],
-    admin: [
-      
-    ],
   },
   containerRegistry: {
     readOnly: ['Container Registry Repository Reader', 'AcrPull'],
@@ -68,32 +61,26 @@ const rsRoles = {
       'Container Registry Repository Contributor',
       'Container Registry Data Importer and Data Reader',
     ],
-    admin: ['AcrDelete'],
   },
   appConfig: {
     readOnly: ['App Configuration Data Reader'],
     contributor: ['App Configuration Data Owner'],
-    admin: [],
   },
   serviceBus: {
     readOnly: ['Azure Service Bus Data Receiver'],
     contributor: ['Azure Service Bus Data Sender'],
-    admin: [],
   },
   signalR: {
     readOnly: ['SignalR REST API Reader'],
     contributor: ['SignalR App Server'],
-    admin: [],
   },
   redis: {
     readOnly: [],
     contributor: ['Redis Cache Contributor'],
-    admin: [],
   },
   virtualMachine: {
     readOnly: ['Virtual Machine User Login', 'Virtual Machine Local User Login'],
     contributor: ['Virtual Machine Contributor'],
-    admin: [],
   },
 };
 
@@ -111,12 +98,10 @@ function getRsRoleDefinitions() {
   //   acc[key as keyof typeof rsRoles] = {
   //     ...roles,
   //     getReadOnly: () => ({
-  //       admin: [],
   //       contributor: [],
   //       readOnly: roles.readOnly,
   //     }),
   //     getContributor: () => ({
-  //       admin: [],
   //       contributor: roles.contributor,
   //       readOnly: roles.readOnly,
   //     }),
@@ -129,12 +114,10 @@ function getRsRoleDefinitions() {
       ({
         ...roles,
         getReadOnly: () => ({
-          admin: [],
           contributor: [],
           readOnly: roles.readOnly,
         }),
         getContributor: () => ({
-          admin: [],
           contributor: roles.contributor,
           readOnly: roles.readOnly,
         }),

@@ -82,7 +82,6 @@ describe('MySql — network rules, managed identity, AD admin and databases (pre
       enableResourceIdentity: true,
       enableAzureADAdmin: true,
       groupRoles: {
-        admin: { objectId: 'admin_object_id', displayName: 'admins' },
         contributor: { objectId: 'contrib_object_id', displayName: 'contributors' },
         readOnly: { objectId: 'read_object_id', displayName: 'readers' },
       },

@@ -1,6 +1,6 @@
 import * as postgresql from '@pulumi/azure-native/dbforpostgresql';
 import * as pulumi from '@pulumi/pulumi';
-import { UserAssignedIdentity } from '../azAd';
+import { AzRole, UserAssignedIdentity } from '../azAd';
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import { azureEnv } from '../helpers';
 import * as types from '../types';
@@ -209,18 +209,36 @@ export class Postgres extends BaseResourceComponent<PostgresArgs> {
     }
   }
 
-  /** Registers `groupRoles.admin` as the server's Microsoft Entra administrator when Entra auth is enabled. */
+  /** The server's own Entra admin group, like `AzSql.createAdminGroupRole`. */
+  private createAdminGroupRole() {
+    const n = this.name.toLowerCase().includes('postgres') ? `${this.name}-ADMIN` : `${this.name}-POSTGRES-ADMIN`;
+    const adminGroup = new AzRole(
+      n,
+      {
+        preventDuplicateNames: true,
+        description: `The Admin Group for Azure Postgres ${this.name}`,
+      },
+      { ...this.childOpts, parent: this },
+    );
+    this.addMemberToGroupRole('readOnly', adminGroup.group.objectId);
+
+    return adminGroup.getOutputs();
+  }
+
+  /** Registers the server's own admin group as its Microsoft Entra administrator when Entra auth is enabled. */
   private enableADAdmin(server: postgresql.Server) {
-    const { rsGroup, groupRoles, enableAzureADAdmin } = this.args;
-    if (!enableAzureADAdmin || !groupRoles) return undefined;
+    const { rsGroup, enableAzureADAdmin } = this.args;
+    if (!enableAzureADAdmin) return undefined;
+
+    const adminGroup = this.createAdminGroupRole();
 
     return new postgresql.AdministratorsMicrosoftEntra(
       this.name,
       {
         ...rsGroup,
         serverName: server.name,
-        objectId: groupRoles.admin.objectId,
-        principalName: groupRoles.admin.displayName,
+        objectId: adminGroup.objectId,
+        principalName: adminGroup.displayName,
         principalType: postgresql.PrincipalType.Group,
         tenantId: azureEnv.tenantId,
       },

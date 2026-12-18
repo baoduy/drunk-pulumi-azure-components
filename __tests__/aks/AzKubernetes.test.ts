@@ -251,7 +251,6 @@ describe('AzKubernetes — other feature flags (pre-existing behaviour)', () => 
       },
       enableResourceIdentity: true,
       groupRoles: {
-        admin: { objectId: 'admin_object_id', displayName: 'admins' },
         contributor: { objectId: 'contrib_object_id', displayName: 'contributors' },
         readOnly: { objectId: 'read_object_id', displayName: 'readers' },
       },

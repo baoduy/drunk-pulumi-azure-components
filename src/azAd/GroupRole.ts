@@ -14,14 +14,13 @@ export interface GroupRoleArgs
 }
 
 export class GroupRole extends BaseComponent<GroupRoleArgs> {
-  public readonly admin: types.AsOutput<types.GroupRoleOutput>;
   public readonly contributor: types.AsOutput<types.GroupRoleOutput>;
   public readonly readOnly: types.AsOutput<types.GroupRoleOutput>;
 
   constructor(name: string = stackInfo.stack, args: GroupRoleArgs = {}, opts?: pulumi.ComponentResourceOptions) {
     super(getComponentResourceType('GroupRole'), name, args, opts);
 
-    const roles = ['admin', 'contributor', 'readOnly'] as const;
+    const roles = ['contributor', 'readOnly'] as const;
 
     const roleInstances = Object.fromEntries(
       roles.map((role) => [
@@ -38,7 +37,6 @@ export class GroupRole extends BaseComponent<GroupRoleArgs> {
       ]),
     );
 
-    this.admin = roleInstances.admin.getOutputs();
     this.contributor = roleInstances.contributor.getOutputs();
     this.readOnly = roleInstances.readOnly.getOutputs();
 
@@ -49,24 +47,12 @@ export class GroupRole extends BaseComponent<GroupRoleArgs> {
 
   public getOutputs() {
     return {
-      admin: this.admin,
       contributor: this.contributor,
       readOnly: this.readOnly,
     };
   }
 
   private configHierarchyRoles(roles: { [k: string]: AzRole }) {
-    if (this.admin && this.contributor) {
-      new azAd.GroupMember(
-        `${this.name}-admin2contributor`,
-        {
-          groupObjectId: this.contributor.objectId,
-          memberObjectId: this.admin.objectId,
-        },
-        { dependsOn: roles['admin'], parent: this, retainOnDelete: true },
-      );
-    }
-
     if (this.contributor && this.readOnly) {
       new azAd.GroupMember(
         `${this.name}-contributor2readOnly`,

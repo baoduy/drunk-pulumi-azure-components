@@ -1,6 +1,6 @@
 import * as mysql from '@pulumi/azure-native/dbformysql';
 import * as pulumi from '@pulumi/pulumi';
-import { UserAssignedIdentity } from '../azAd';
+import { AzRole, UserAssignedIdentity } from '../azAd';
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import { azureEnv } from '../helpers';
 import * as types from '../types';
@@ -203,9 +203,27 @@ export class MySql extends BaseResourceComponent<MySqlArgs> {
     }
   }
 
+  /** The server's own Entra admin group, like `AzSql.createAdminGroupRole`. */
+  private createAdminGroupRole() {
+    const n = this.name.toLowerCase().includes('mysql') ? `${this.name}-ADMIN` : `${this.name}-MYSQL-ADMIN`;
+    const adminGroup = new AzRole(
+      n,
+      {
+        preventDuplicateNames: true,
+        description: `The Admin Group for Azure MySql ${this.name}`,
+      },
+      { ...this.childOpts, parent: this },
+    );
+    this.addMemberToGroupRole('readOnly', adminGroup.group.objectId);
+
+    return adminGroup.getOutputs();
+  }
+
   private enableADAdmin(server: mysql.Server, uid: types.UserAssignedIdentityInputs) {
-    const { rsGroup, groupRoles, enableAzureADAdmin } = this.args;
-    if (!enableAzureADAdmin || !groupRoles) return undefined;
+    const { rsGroup, enableAzureADAdmin } = this.args;
+    if (!enableAzureADAdmin) return undefined;
+
+    const adminGroup = this.createAdminGroupRole();
 
     return new mysql.AzureADAdministrator(
       this.name,
@@ -213,9 +231,9 @@ export class MySql extends BaseResourceComponent<MySqlArgs> {
         ...rsGroup,
         administratorName: 'activeDirectory',
         serverName: server.name,
-        login: groupRoles.admin.displayName,
+        login: adminGroup.displayName,
         administratorType: 'ActiveDirectory',
-        sid: groupRoles.admin.objectId,
+        sid: adminGroup.objectId,
         tenantId: azureEnv.tenantId,
         identityResourceId: uid.id,
       },

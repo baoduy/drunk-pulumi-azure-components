@@ -96,7 +96,6 @@ describe("An Automatic cluster maps the stack's group roles to Azure RBAC admins
     const { captured } = await previewAks('prd', 'aks-orders', {
       ...automaticArgs,
       groupRoles: {
-        admin: { objectId: 'admin_object_id', displayName: 'admins' },
         contributor: { objectId: 'contrib_object_id', displayName: 'contributors' },
         readOnly: { objectId: 'read_object_id', displayName: 'readers' },
       },

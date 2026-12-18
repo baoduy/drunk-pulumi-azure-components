@@ -55,6 +55,8 @@ describe('StorageAccount — opt-in Defender for Storage', () => {
         expect(inputs.settingName).toBe('current');
         expect(inputs.properties.isEnabled).toBe(true);
         expect(inputs.properties.overrideSubscriptionLevelSettings).toBe(true);
+        // The API rejects a null sensitiveDataDiscovery; it must always be sent.
+        expect(inputs.properties.sensitiveDataDiscovery).toEqual({ isEnabled: true });
       },
     );
 

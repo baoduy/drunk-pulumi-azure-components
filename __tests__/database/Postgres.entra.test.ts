@@ -1,6 +1,6 @@
 import { asSecret, withStack, restoreStack } from '../testUtils/pulumiMocks';
 
-// DRK-1819 (PULUMI-SEC-005): a Postgres server with Entra auth on must register the admin group as
+// DRK-1819 (PULUMI-SEC-005): a Postgres server with Entra auth on must register its own admin group as
 // its Entra administrator (mirroring MySql.enableADAdmin), and the `<name>-postgres-login` vault
 // secret must hold the login the server actually uses — the generated one when the caller omits it.
 
@@ -9,7 +9,6 @@ const VAULT_SECRET_TYPE = 'drunk-pulumi:vault:VaultSecretResourceMock';
 const TENANT_ID = 'TENANT-1';
 
 const groupRoles = {
-  admin: { objectId: 'GRP-ADMIN-OID', displayName: 'grp-admin' },
   contributor: { objectId: 'GRP-CONTRIB-OID', displayName: 'grp-contributor' },
   readOnly: { objectId: 'GRP-READONLY-OID', displayName: 'grp-readonly' },
 };
@@ -63,13 +62,16 @@ describe('Postgres — Entra administrator and login secret (DRK-1819)', () => {
     else process.env.PULUMI_CONFIG = ORIGINAL_CONFIG;
   });
 
-  test('S1 — enableAzureADAdmin with groupRoles registers the admin group as the Entra administrator', async () => {
+  test('S1 — enableAzureADAdmin registers the server own admin group as the Entra administrator', async () => {
     const captured = await buildPostgres({ enableAzureADAdmin: true, groupRoles });
 
+    const group = captured.find(
+      (c) => c.type === 'azuread:index/group:Group' && c.inputs.displayName === 'ROL DEV PG1-POSTGRES-ADMIN',
+    );
+    expect(group).toBeDefined();
     const admins = captured.filter((c) => c.type === ENTRA_ADMIN_TYPE);
     expect(admins).toHaveLength(1);
-    expect(admins[0].inputs.objectId).toBe('GRP-ADMIN-OID');
-    expect(admins[0].inputs.principalName).toBe('grp-admin');
+    expect(admins[0].inputs.principalName).toBe(group!.inputs.displayName);
     expect(admins[0].inputs.principalType).toBe('group');
     expect(admins[0].inputs.tenantId).toBe(TENANT_ID);
     expect(admins[0].inputs.serverName).toBe('pg1');
@@ -83,11 +85,11 @@ describe('Postgres — Entra administrator and login secret (DRK-1819)', () => {
     expect(captured.filter((c) => c.type === ENTRA_ADMIN_TYPE)).toHaveLength(0);
   });
 
-  test('S3 — enableAzureADAdmin without groupRoles registers no Entra administrator and does not throw', async () => {
+  test('S3 — enableAzureADAdmin without groupRoles still registers its own admin group', async () => {
     const captured = await buildPostgres({ enableAzureADAdmin: true, groupRoles: undefined });
 
     expect(captured.find((c) => c.type === 'azure-native:dbforpostgresql:Server')).toBeDefined();
-    expect(captured.filter((c) => c.type === ENTRA_ADMIN_TYPE)).toHaveLength(0);
+    expect(captured.filter((c) => c.type === ENTRA_ADMIN_TYPE)).toHaveLength(1);
   });
 
   test('S4 — omitted administratorLogin writes the generated login to the login secret', async () => {

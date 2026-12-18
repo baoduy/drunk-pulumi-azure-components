@@ -61,7 +61,6 @@ export class RsGroup extends BaseResourceComponent<RsGroupArgs> {
 
     roles.forEach((role) => {
       createRoles('readOnly', groupRoles.readOnly.objectId, role.readOnly);
-      createRoles('admin', groupRoles.admin.objectId, role.admin);
       createRoles('contributor', groupRoles.contributor.objectId, role.contributor);
     });
   }

@@ -345,13 +345,14 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
    * roles in `assignGroupRoles` once the cluster exists.
    */
   private createAksGroupRoles() {
-    const n = this.name.toLowerCase().includes('aks') ? this.name : `${this.name}-AKS`;
+    const n = this.name.toUpperCase().includes('AKS') ? this.name : `${this.name}-AKS`;
     const groups = new GroupRole(n, { preventDuplicateNames: true }, { ...this.childOpts, parent: this });
 
-    // The admin group and its nesting used to live inside `groups`: the aliases keep the same Entra objects.
+    // The cluster's own admin group, named as before GroupRole so the live `ROL <stack> AKS-ADMIN` is kept.
+    // The alias covers stacks deployed while it briefly lived inside `groups`.
     const admin = new AzRole(
-      `${n} admin`,
-      { preventDuplicateNames: true },
+      `${n}-ADMIN`,
+      { preventDuplicateNames: true, description: `The Admin Group for AKS Cluster ${this.name}` },
       { ...this.childOpts, parent: this, aliases: [{ parent: groups }] },
     );
     new azAd.GroupMember(

@@ -4,6 +4,7 @@ import * as devtestlab from '@pulumi/azure-native/devtestlab';
 import * as nw from '@pulumi/azure-native/network';
 import * as inputs from '@pulumi/azure-native/types/input';
 import * as pulumi from '@pulumi/pulumi';
+import { AzRole, RoleAssignment } from '../azAd';
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import * as types from '../types';
 import { azureEnv, computeHelper, rsHelpers } from '../helpers';
@@ -52,19 +53,32 @@ export interface VirtualMachineArgs
     }
   >;
   maintenance?: Partial<Pick<mnc.MaintenanceConfigurationArgs, 'recurEvery' | 'maintenanceScope'>> | false;
+  /**
+   * Creates an Entra group whose members may start this VM on demand and reach it over Bastion.
+   * The group is created empty unless `members` is given, so membership can be granted just-in-time
+   * from Entra/PIM without a redeploy.
+   */
+  jitAccess?: {
+    members?: pulumi.Input<string>[];
+    owners?: pulumi.Input<string>[];
+    /** Bastion host the members connect through; without it they get no Reader on the Bastion. */
+    bastionId?: pulumi.Input<string>;
+  };
 }
 
 export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
   public readonly id: pulumi.Output<string>;
   public readonly resourceName: pulumi.Output<string>;
+  public readonly jitGroup?: types.AsOutput<types.GroupRoleOutput>;
 
   constructor(name: string, args: VirtualMachineArgs, opts?: pulumi.ComponentResourceOptions) {
     super('VirtualMachine', name, args, opts);
 
-    const vm = this.createVM();
+    const { vm, nic } = this.createVM();
     this.createSchedule(vm);
     this.createExtensions(vm);
     this.createMaintenance(vm);
+    this.jitGroup = this.createJitAccess(vm, nic);
 
     this.id = vm.id;
     this.resourceName = vm.name;
@@ -122,18 +136,22 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
     // (a known gen1 image, or a reference this code can't classify, e.g. id-only) degrades safely
     // instead of sending `securityType: 'TrustedLaunch'` for an image Azure will reject it on.
     const securityProfile = pulumi.all([storageProfile?.imageReference, props.securityProfile]).apply(([ref, sec]) => {
-      if (sec) return sec;
+      // Host encryption answers two Defender controls ('VMs ... should have encryption at host enabled'
+      // and, for Windows, 'should enable Azure Disk Encryption or EncryptionAtHost'), so it is on unless
+      // the caller passes `encryptionAtHost: false`. It is merged into a caller-supplied profile rather
+      // than dropped with it. Azure needs `Microsoft.Compute/EncryptionAtHost` registered on the
+      // subscription, a size that supports it, and — on a VM that already exists — a deallocated VM.
+      const encryptionAtHost = sec?.encryptionAtHost ?? true;
+      if (sec) return { ...sec, encryptionAtHost };
       const sku = typeof ref?.sku === 'string' ? ref.sku.toLowerCase() : '';
       const offer = typeof ref?.offer === 'string' ? ref.offer.toLowerCase() : '';
       const hasGen2Marker =
         sku.includes('-g2') || sku.includes('gen2') || offer.includes('-g2') || offer.includes('gen2');
       const isGen2Capable = !ref || hasGen2Marker || computeHelper.isPackageDefaultImage(ref);
-      return isGen2Capable
-        ? { ...computeHelper.DEFAULT_TRUSTED_LAUNCH, encryptionAtHost: enableEncryption ? true : undefined }
-        : { encryptionAtHost: enableEncryption ? true : undefined };
+      return isGen2Capable ? { ...computeHelper.DEFAULT_TRUSTED_LAUNCH, encryptionAtHost } : { encryptionAtHost };
     });
 
-    return new compute.VirtualMachine(
+    const vm = new compute.VirtualMachine(
       this.name,
       {
         ...props,
@@ -267,6 +285,8 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
         parent: this,
       },
     );
+
+    return { vm, nic };
   }
 
   private createCredentials() {
@@ -295,6 +315,51 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
       },
       { ...this.childOpts, parent: this },
     );
+  }
+
+  /**
+   * Bastion checks Reader on the VM, its NIC and the Bastion host itself, and starting the VM needs
+   * `virtualMachines/start/action` — carried by the built-in power-on role without the delete and disk
+   * rights that Virtual Machine Contributor would also hand over.
+   */
+  private createJitAccess(vm: compute.VirtualMachine, nic: nw.NetworkInterface) {
+    const { jitAccess } = this.args;
+    if (!jitAccess) return undefined;
+
+    const group = new AzRole(
+      `${this.name} jit`,
+      {
+        members: jitAccess.members,
+        owners: jitAccess.owners,
+        description: `Just-in-time start and Bastion access to ${this.name}`,
+      },
+      { ...this.childOpts, parent: this },
+    );
+
+    const grants: Array<{ suffix: string; scope: pulumi.Input<string>; roleName: string }> = [
+      { suffix: 'start', scope: vm.id, roleName: 'Desktop Virtualization Power On Contributor' },
+      { suffix: 'vm-reader', scope: vm.id, roleName: 'Reader' },
+      { suffix: 'nic-reader', scope: nic.id, roleName: 'Reader' },
+    ];
+    if (jitAccess.bastionId) {
+      grants.push({ suffix: 'bastion-reader', scope: jitAccess.bastionId, roleName: 'Reader' });
+    }
+
+    grants.forEach(({ suffix, scope, roleName }) => {
+      new RoleAssignment(
+        `${this.name}-jit-${suffix}`,
+        {
+          roleName,
+          scope,
+          principalId: group.group.objectId,
+          // a just-created group has not replicated yet: without this the assignment fails PrincipalNotFound
+          principalType: 'Group',
+        },
+        { ...this.childOpts, parent: this, dependsOn: group, deletedWith: vm },
+      );
+    });
+
+    return group.getOutputs();
   }
 
   private createSchedule(vm: compute.VirtualMachine) {

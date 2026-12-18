@@ -127,6 +127,7 @@ export interface VnetArgs extends CommonBaseArgs {
 }
 
 export type VnetOutputs = {
+  basion?: types.ResourceOutputs;
   securityGroup?: types.ResourceOutputs;
   routeTable: types.ResourceOutputs;
   ipAddresses: types.AsInput<types.ResourceType>[];
@@ -213,6 +214,7 @@ export class Vnet extends BaseResourceComponent<VnetArgs> {
 
   public getOutputs(): VnetOutputs {
     return {
+      basion: this.basion,
       securityGroup: this.securityGroup,
       routeTable: this.routeTable,
       ipAddresses: this.ipAddresses,

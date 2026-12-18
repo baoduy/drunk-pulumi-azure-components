@@ -88,12 +88,24 @@ describe('VirtualMachine — hardening defaults', () => {
     captured = [];
   });
 
-  test('a machine declared bare is hardened with trusted launch, secure boot and vTPM', async () => {
+  test('a machine declared bare is hardened with trusted launch, secure boot, vTPM and host encryption', async () => {
     const vm = await createVm({});
     expect(vm.inputs.securityProfile).toEqual({
       securityType: 'TrustedLaunch',
       uefiSettings: { secureBootEnabled: true, vTpmEnabled: true },
+      encryptionAtHost: true,
     });
+  });
+
+  // Two Defender controls ride on encryptionAtHost, and a caller-supplied profile used to drop it.
+  test('a caller-supplied security profile keeps its own settings and still gets host encryption', async () => {
+    const vm = await createVm({ securityProfile: { securityType: 'Standard' } });
+    expect(vm.inputs.securityProfile).toEqual({ securityType: 'Standard', encryptionAtHost: true });
+  });
+
+  test('host encryption can still be switched off explicitly', async () => {
+    const vm = await createVm({ securityProfile: { securityType: 'Standard', encryptionAtHost: false } });
+    expect(vm.inputs.securityProfile).toEqual({ securityType: 'Standard', encryptionAtHost: false });
   });
 
   // Thin spot called out by the spec-review gate: host encryption must survive alongside hardening.
@@ -121,10 +133,12 @@ describe('VirtualMachine — hardening defaults', () => {
     expect(vm.inputs.securityProfile.uefiSettings).toBeUndefined();
   });
 
-  test('a machine keeps the security settings the engineer chose, verbatim', async () => {
+  // Host encryption is the one setting the component adds on top: two Defender controls depend on it,
+  // and it is still overridable with an explicit `encryptionAtHost: false`.
+  test('a machine keeps the security settings the engineer chose, plus host encryption', async () => {
     const chosenProfile = { uefiSettings: { secureBootEnabled: false } };
     const vm = await createVm({ securityProfile: chosenProfile });
-    expect(vm.inputs.securityProfile).toEqual(chosenProfile);
+    expect(vm.inputs.securityProfile).toEqual({ ...chosenProfile, encryptionAtHost: true });
   });
 
   // Review finding 2 (DRK-793): spelling out the package's own default image is not a gen1 image.
@@ -138,6 +152,7 @@ describe('VirtualMachine — hardening defaults', () => {
     expect(vm.inputs.securityProfile).toEqual({
       securityType: 'TrustedLaunch',
       uefiSettings: { secureBootEnabled: true, vTpmEnabled: true },
+      encryptionAtHost: true,
     });
   });
 
@@ -158,6 +173,70 @@ describe('VirtualMachine — hardening defaults', () => {
   });
 });
 
+describe('VirtualMachine — just-in-time access group', () => {
+  beforeEach(() => {
+    captured = [];
+  });
+
+  // The group and its assignments register after vm.id resolves, so let the child registrations drain.
+  async function createVmAndSettle(name: string, props: any) {
+    const vm = new VirtualMachine(name, {
+      rsGroup: { resourceGroupName: 'rg', location: 'eastus' },
+      network: { subnetId: 'subnet_id' },
+      ...props,
+    });
+    await pulumi.output(vm.id).promise();
+    if (props.jitAccess) await pulumi.output(vm.jitGroup!.objectId).promise();
+    await waitFor(() => groupAssignments().length >= (props.jitAccess ? (props.jitAccess.bastionId ? 4 : 3) : 0));
+    return vm;
+  }
+
+  // Grandchildren register after vm.id resolves, and how long that takes depends on what else the
+  // suite has queued — so poll instead of guessing a delay.
+  async function waitFor(done: () => boolean, timeoutMs = 3000) {
+    const deadline = Date.now() + timeoutMs;
+    while (!done() && Date.now() < deadline) await new Promise((r) => setTimeout(r, 10));
+    await new Promise((r) => setTimeout(r, 20));
+  }
+
+  const groupAssignments = () =>
+    captured.filter(
+      (c) => c.type === 'azure-native:authorization:RoleAssignment' && c.inputs.principalType === 'Group',
+    );
+
+  test('no group and no group role assignments unless jitAccess is asked for', async () => {
+    const vm = await createVmAndSettle('jit-off', {});
+    expect(vm.jitGroup).toBeUndefined();
+    expect(captured.filter((c) => c.type === 'azuread:index/group:Group')).toHaveLength(0);
+    expect(groupAssignments()).toHaveLength(0);
+  });
+
+  test('jitAccess grants start on the VM plus Reader on the VM, its NIC and the Bastion', async () => {
+    await createVmAndSettle('jit-full', { jitAccess: { bastionId: 'bastion_id' } });
+
+    expect(captured.filter((c) => c.type === 'azuread:index/group:Group')).toHaveLength(1);
+
+    // the mock ids the VM and its NIC alike, so assert on the grant names, not the scopes
+    expect(
+      groupAssignments()
+        .map((a) => a.name)
+        .sort(),
+    ).toEqual([
+      'jit-full-jit-bastion-reader',
+      'jit-full-jit-nic-reader',
+      'jit-full-jit-start',
+      'jit-full-jit-vm-reader',
+    ]);
+    expect(groupAssignments().map((a) => a.inputs.scope)).toContain('bastion_id');
+  });
+
+  test('without a bastionId the Bastion assignment is left out', async () => {
+    await createVmAndSettle('jit-nobastion', { jitAccess: {} });
+    expect(groupAssignments()).toHaveLength(3);
+    expect(groupAssignments().map((a) => a.inputs.scope)).not.toContain('bastion_id');
+  });
+});
+
 describe('VirtualMachine — availability zones', () => {
   const ORIGINAL_STACK = process.env.PULUMI_NODEJS_STACK;
   afterEach(() => restoreStack(ORIGINAL_STACK));
@@ -169,7 +248,11 @@ describe('VirtualMachine — availability zones', () => {
   });
 
   test('in prd a machine with no engineer zone is placed in zone 1 and no other', () => {
-    const { pulumiInstance, VirtualMachine: PrdVM, captured: prdCaptured } = withStack('prd', (p) => {
+    const {
+      pulumiInstance,
+      VirtualMachine: PrdVM,
+      captured: prdCaptured,
+    } = withStack('prd', (p) => {
       const mod: typeof import('../../src/vm/VirtualMachine') = require('../../src/vm/VirtualMachine');
       return { pulumiInstance: p, VirtualMachine: mod.VirtualMachine };
     });
@@ -179,7 +262,8 @@ describe('VirtualMachine — availability zones', () => {
       network: { subnetId: 'subnet_id' },
     } as any);
 
-    return pulumiInstance.output(vm.id)
+    return pulumiInstance
+      .output(vm.id)
       .promise()
       .then(() => {
         const created = prdCaptured.find((c) => c.type === 'azure-native:compute:VirtualMachine')!;
@@ -188,7 +272,11 @@ describe('VirtualMachine — availability zones', () => {
   });
 
   test('in prd a machine stating zone 3 is placed in zone 3, verbatim', () => {
-    const { pulumiInstance, VirtualMachine: PrdVM, captured: prdCaptured } = withStack('prd', (p) => {
+    const {
+      pulumiInstance,
+      VirtualMachine: PrdVM,
+      captured: prdCaptured,
+    } = withStack('prd', (p) => {
       const mod: typeof import('../../src/vm/VirtualMachine') = require('../../src/vm/VirtualMachine');
       return { pulumiInstance: p, VirtualMachine: mod.VirtualMachine };
     });
@@ -199,7 +287,8 @@ describe('VirtualMachine — availability zones', () => {
       zones: ['3'],
     } as any);
 
-    return pulumiInstance.output(vm.id)
+    return pulumiInstance
+      .output(vm.id)
       .promise()
       .then(() => {
         const created = prdCaptured.find((c) => c.type === 'azure-native:compute:VirtualMachine')!;

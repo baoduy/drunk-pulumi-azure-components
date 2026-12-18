@@ -127,11 +127,12 @@ const defaultAutoPauseDelay = (sku?: AzSqlSkuType) => (isServerless(sku) ? (azur
 export class AzSql extends BaseResourceComponent<AzSqlArgs> {
   public readonly id: pulumi.Output<string>;
   public readonly resourceName: pulumi.Output<string>;
+  public readonly credentials: types.DbCredentialsType;
 
   constructor(name: string, args: AzSqlArgs, opts?: pulumi.ComponentResourceOptions) {
     super('AzSql', name, args, opts);
 
-    const { server, password } = this.createSql();
+    const { server, password, adminLogin } = this.createSql();
     const elastic = this.createElasticPool(server);
 
     this.createServerAudit(server, this.createVulnerabilityAssessment(server));
@@ -140,15 +141,23 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
 
     this.id = server.id;
     this.resourceName = server.name;
+    // The admin login is the break-glass path, so it is exposed even in Azure AD-only mode.
+    this.credentials = {
+      host: pulumi.interpolate`${server.name}.database.windows.net`,
+      port: '1433',
+      username: adminLogin,
+      password: pulumi.secret(password.value),
+    };
 
     this.registerOutputs();
   }
 
-  public getOutputs(): types.ResourceOutputs {
+  public getOutputs(): types.ResourceOutputs & { credentials: types.DbCredentialsType } {
     return {
       id: this.id,
       resourceName: this.resourceName,
       resourceGroupName: pulumi.output(this.args.rsGroup.resourceGroupName),
+      credentials: this.credentials,
     };
   }
 
@@ -247,7 +256,7 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
         server.identity.apply((id) => id?.principalId),
       );
 
-    return { server, password };
+    return { server, password, adminLogin };
   }
 
   private createNetwork(server: sql.Server) {

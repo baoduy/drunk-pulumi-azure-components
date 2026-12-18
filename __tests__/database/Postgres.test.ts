@@ -22,6 +22,13 @@ function createPostgres(
   return new Postgres('pg1', { ...baseArgs, ...props } as any);
 }
 
+// The registered outputs carry the admin password, which resolves after `id`: wait for all of them
+// so one test's output registration can't land after the next test has switched the mock stack.
+async function settle(pulumi: typeof import('@pulumi/pulumi'), pg: { getOutputs(): object }) {
+  await pulumi.output(pg.getOutputs()).promise();
+  await new Promise((resolve) => setImmediate(resolve));
+}
+
 describe('Postgres — availability zone defaulting', () => {
   const ORIGINAL_STACK = process.env.PULUMI_NODEJS_STACK;
   afterEach(() => restoreStack(ORIGINAL_STACK));
@@ -33,7 +40,7 @@ describe('Postgres — availability zone defaulting', () => {
     });
 
     const pg = createPostgres(pulumi, Postgres, {});
-    await pulumi.output(pg.id).promise();
+    await settle(pulumi, pg);
     const server = captured.find((c) => c.type === 'azure-native:dbforpostgresql:Server')!;
     expect(server.inputs.availabilityZone).toBe('3');
   });
@@ -45,7 +52,7 @@ describe('Postgres — availability zone defaulting', () => {
     });
 
     const pg = createPostgres(pulumi, Postgres, {});
-    await pulumi.output(pg.id).promise();
+    await settle(pulumi, pg);
     const server = captured.find((c) => c.type === 'azure-native:dbforpostgresql:Server')!;
     expect(server.inputs.availabilityZone).toBe('1');
   });
@@ -59,7 +66,7 @@ describe('Postgres — availability zone defaulting', () => {
     });
 
     const pg = createPostgres(pulumi, Postgres, { availabilityZone: '2' });
-    await pulumi.output(pg.id).promise();
+    await settle(pulumi, pg);
     const server = captured.find((c) => c.type === 'azure-native:dbforpostgresql:Server')!;
     expect(server.inputs.availabilityZone).toBe('2');
   });
@@ -83,10 +90,9 @@ describe('Postgres — network rules, managed identity and databases (pre-existi
       network: { allowAllInbound: true },
       databases: [{ name: 'appdb' }],
     });
-    await pulumi.output(pg.id).promise();
     // FirewallRule/Database are fire-and-forget siblings of `server`, not wired back through any
-    // Postgres output — give their promise chains one more tick to settle after the server resolves.
-    await new Promise((resolve) => setImmediate(resolve));
+    // Postgres output — settle() gives their promise chains one more tick after the outputs resolve.
+    await settle(pulumi, pg);
 
     expect(captured.find((c) => c.type === 'azure-native:dbforpostgresql:FirewallRule')).toBeDefined();
     expect(captured.find((c) => c.type === 'azure-native:managedidentity:UserAssignedIdentity')).toBeDefined();
@@ -100,8 +106,7 @@ describe('Postgres — network rules, managed identity and databases (pre-existi
     });
 
     const pg = createPostgres(pulumi, Postgres, { network: { ipRules: ['1.2.3.4'] } });
-    await pulumi.output(pg.id).promise();
-    await new Promise((resolve) => setImmediate(resolve));
+    await settle(pulumi, pg);
 
     const rule = captured.find((c) => c.type === 'azure-native:dbforpostgresql:FirewallRule');
     expect(rule?.inputs.startIpAddress).toBe('1.2.3.4');

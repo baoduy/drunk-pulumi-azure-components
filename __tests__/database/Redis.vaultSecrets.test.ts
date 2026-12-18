@@ -6,7 +6,8 @@ import { restoreStack } from '../testUtils/pulumiMocks';
  * R1: all Redis secrets are collected before `registerOutputs()` and written in one `VaultSecrets`.
  * R2: every value that carries the access key reaches the vault inputs secret-marked, never plain.
  * R3: `disableAccessKeyAuthentication: true` → no `listRedisKeys` invoke and no `-redis-pass` secret.
- * R5: no `vaultInfo` → no vault secret and no `listRedisKeys` invoke.
+ * R5: no `vaultInfo` → no vault secret, but the key is still fetched for `getOutputs().credentials`.
+ * R6: `getOutputs().credentials` carries the key secret-marked, and no key when key auth is disabled.
  *
  * Each scenario awaits the cache id and then lets pending promise chains settle before asserting.
  */
@@ -63,7 +64,9 @@ async function deployAndSettle(extraArgs: object) {
   for (let i = 0; i < 50; i++) await new Promise((resolve) => setImmediate(resolve));
 
   const byType = (type: string) => captured.filter((c) => c.type === type);
-  return { captured, listKeysCalls, byType };
+  const credentials = await new Promise<any>((resolve) => pulumi.output(cache.getOutputs().credentials).apply(resolve));
+  const passwordIsSecret = cache.credentials.password ? await (cache.credentials.password as any).isSecret : undefined;
+  return { captured, listKeysCalls, byType, credentials, passwordIsSecret };
 }
 
 describe('Redis — Key Vault secrets (DRK-1865)', () => {
@@ -146,11 +149,21 @@ describe('Redis — Key Vault secrets (DRK-1865)', () => {
     });
   });
 
-  test('R5 — no vaultInfo: no vault secret is written and listRedisKeys is not invoked', async () => {
+  test('R5 — no vaultInfo: no vault secret is written, but the key is still fetched for the outputs', async () => {
     const { byType, listKeysCalls } = await deployAndSettle({ disableAccessKeyAuthentication: false });
 
-    expect(listKeysCalls).toHaveLength(0);
+    expect(listKeysCalls).toEqual([{ name: 'cache1', resourceGroupName: 'rg' }]);
     expect(byType(VAULT_SECRETS_COMPONENT_TYPE)).toHaveLength(0);
     expect(byType(VAULT_SECRET_RESOURCE_TYPE)).toHaveLength(0);
+  });
+
+  test('R6 — getOutputs().credentials: secret-marked key with key auth, no key without it', async () => {
+    const withKey = await deployAndSettle({ disableAccessKeyAuthentication: false });
+    expect(withKey.credentials).toEqual({ host: HOST_NAME, port: '6380', password: PRIMARY_KEY });
+    expect(withKey.passwordIsSecret).toBe(true);
+
+    const keyless = await deployAndSettle({ disableAccessKeyAuthentication: true });
+    expect(keyless.credentials).toEqual({ host: HOST_NAME, port: '6380', password: undefined });
+    expect(keyless.listKeysCalls).toHaveLength(0);
   });
 });

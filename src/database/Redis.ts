@@ -49,6 +49,8 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
   public readonly id: pulumi.Output<string>;
   public readonly resourceName: pulumi.Output<string>;
   public privateLink: ReturnType<vnet.PrivateEndpoint['getOutputs']> | undefined;
+  /** `password` is the primary access key; absent when access-key auth is disabled. */
+  public readonly credentials: { host: pulumi.Output<string>; port: string; password?: pulumi.Output<string> };
 
   constructor(name: string, args: RedisArgs, opts?: pulumi.ComponentResourceOptions) {
     super('Redis', name, args, opts);
@@ -57,7 +59,8 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
     this.createNetwork(server);
     this.createMaintenance(server);
     this.AccessPolicyAssignments(server);
-    this.addSecretsToVault(server);
+    this.credentials = this.getCredentials(server);
+    this.addSecretsToVault();
 
     this.id = server.id;
     this.resourceName = server.name;
@@ -65,12 +68,16 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
     this.registerOutputs();
   }
 
-  public getOutputs(): types.ResourceOutputs & { privateLink?: ReturnType<vnet.PrivateEndpoint['getOutputs']> } {
+  public getOutputs(): types.ResourceOutputs & {
+    privateLink?: ReturnType<vnet.PrivateEndpoint['getOutputs']>;
+    credentials: Redis['credentials'];
+  } {
     return {
       id: this.id,
       resourceName: this.resourceName,
       resourceGroupName: pulumi.output(this.args.rsGroup.resourceGroupName),
       privateLink: this.privateLink,
+      credentials: this.credentials,
     };
   }
 
@@ -126,7 +133,13 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
           objectId: defaultUAssignedId.principalId,
           objectIdAlias: defaultUAssignedId.resourceName,
         },
-        { dependsOn: server, deletedWith: server, parent: this, replaceOnChanges: ['objectId'], deleteBeforeReplace: true },
+        {
+          dependsOn: server,
+          deletedWith: server,
+          parent: this,
+          replaceOnChanges: ['objectId'],
+          deleteBeforeReplace: true,
+        },
       );
 
     if (additionalUserAssignedIds) {
@@ -140,7 +153,13 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
             objectId: u.principalId,
             objectIdAlias: u.name,
           },
-          { dependsOn: server, deletedWith: server, parent: this, replaceOnChanges: ['objectId'], deleteBeforeReplace: true },
+          {
+            dependsOn: server,
+            deletedWith: server,
+            parent: this,
+            replaceOnChanges: ['objectId'],
+            deleteBeforeReplace: true,
+          },
         );
       });
     }
@@ -218,30 +237,38 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
     }
   }
 
-  private addSecretsToVault(server: redis.Redis) {
-    const { rsGroup, vaultInfo, disableAccessKeyAuthentication } = this.args;
-    if (!vaultInfo) return;
+  private getCredentials(server: redis.Redis): Redis['credentials'] {
+    const { rsGroup, disableAccessKeyAuthentication } = this.args;
+    return {
+      host: server.hostName,
+      port: '6380',
+      password: disableAccessKeyAuthentication
+        ? undefined
+        : pulumi.secret(
+            redis.listRedisKeysOutput({
+              name: server.name,
+              resourceGroupName: rsGroup.resourceGroupName,
+            }).primaryKey,
+          ),
+    };
+  }
+
+  private addSecretsToVault() {
+    if (!this.args.vaultInfo) return;
 
     // Secrets must be collected synchronously: registerOutputs() flushes them to the vault once.
-    const h = server.hostName;
+    const { host: h, port, password: key } = this.credentials;
     const secrets: { [key: string]: pulumi.Input<string> } = {
       [`${this.name}-redis-host`]: h,
-      [`${this.name}-redis-port`]: '6380',
+      [`${this.name}-redis-port`]: port,
     };
 
-    if (disableAccessKeyAuthentication) {
+    if (!key) {
       secrets[`${this.name}-redis-conn-nodejs`] = pulumi.interpolate`rediss://${h}:6380`;
       secrets[`${this.name}-redis-conn-dotnet`] = pulumi.interpolate`${h}:6380,ssl=True,abortConnect=False`;
       secrets[`${this.name}-redis-conn-python`] = pulumi.interpolate`rediss://${h}:6380`;
       secrets[`${this.name}-redis-conn`] = pulumi.interpolate`${h}:6380,ssl=True,abortConnect=False`;
     } else {
-      const key = pulumi.secret(
-        redis.listRedisKeysOutput({
-          name: server.name,
-          resourceGroupName: rsGroup.resourceGroupName,
-        }).primaryKey,
-      );
-
       secrets[`${this.name}-redis-pass`] = key;
       // Node.js / JavaScript format
       secrets[`${this.name}-redis-conn-nodejs`] = pulumi.interpolate`rediss://:${key}@${h}:6380`;

@@ -37,6 +37,7 @@ export interface MySqlArgs
 export class MySql extends BaseResourceComponent<MySqlArgs> {
   public readonly id: pulumi.Output<string>;
   public readonly resourceName: pulumi.Output<string>;
+  public readonly credentials: types.DbCredentialsType;
 
   constructor(name: string, args: MySqlArgs, opts?: pulumi.ComponentResourceOptions) {
     super('MySql', name, args, opts);
@@ -49,15 +50,18 @@ export class MySql extends BaseResourceComponent<MySqlArgs> {
 
     this.id = server.id;
     this.resourceName = server.name;
+    // The admin login is the break-glass path, so it is exposed even when password auth is off.
+    this.credentials = { ...credentials, password: pulumi.secret(credentials.password) };
 
     this.registerOutputs();
   }
 
-  public getOutputs(): types.ResourceOutputs {
+  public getOutputs(): types.ResourceOutputs & { credentials: types.DbCredentialsType } {
     return {
       id: this.id,
       resourceName: this.resourceName,
       resourceGroupName: pulumi.output(this.args.rsGroup.resourceGroupName),
+      credentials: this.credentials,
     };
   }
 

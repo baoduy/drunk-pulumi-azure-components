@@ -250,8 +250,9 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
     );
 
     this.createEncryptionProtector(server, encryptionKey);
+    // The identity only unwraps its TDE key, so it joins the vault's read-only group, not the env one.
     if (enableResourceIdentity)
-      this.addMemberToGroupRole(
+      this.addMemberToVaultRole(
         'readOnly',
         server.identity.apply((id) => id?.principalId),
       );

@@ -5,6 +5,7 @@ import * as types from '../types';
 import { RandomPassword, RandomPasswordArgs } from '../common/RandomPassword';
 import { RandomString, RandomStringArgs } from '../common/RandomString';
 import { VaultSecrets } from '../vault/VaultSecrets';
+import { addVaultGroupMember } from '../vault/helpers';
 
 import { BaseComponent } from './BaseComponent';
 import { EncryptionKey } from '../vault/EncryptionKey';
@@ -91,6 +92,14 @@ export abstract class BaseResourceComponent<TArgs extends BaseArgs> extends Base
         { parent: this, retainOnDelete: true },
       );
     });
+  }
+
+  /**
+   * Adds an identity to the `vaultInfo` Key Vault's own group, which is how a component gets access to the vault.
+   * The vault's roles are no longer granted at resource-group level, so `addMemberToGroupRole` alone gives no vault access.
+   */
+  public addMemberToVaultRole(roleType: types.GroupRoleTypes, memberId: pulumi.Input<string | undefined> | undefined) {
+    return addVaultGroupMember(this.name, this.args.vaultInfo, roleType, memberId, this);
   }
 
   public getOutputs(): pulumi.Inputs | pulumi.Output<pulumi.Inputs> {

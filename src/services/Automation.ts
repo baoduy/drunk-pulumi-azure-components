@@ -61,6 +61,9 @@ export class Automation extends BaseResourceComponent<AutomationArgs> {
       { ...opts, dependsOn: encryptionKey ? [uAssignedId, encryptionKey] : uAssignedId, parent: this },
     );
 
+    // Runbooks keep the env group from `memberof`; the CMK key is reached only through the vault's read-only group.
+    if (encryptionKey && !defaultUAssignedId) this.addMemberToVaultRole('readOnly', uAssignedId.principalId);
+
     this.id = auto.id;
     this.resourceName = auto.name;
 

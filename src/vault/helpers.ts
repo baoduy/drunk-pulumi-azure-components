@@ -1,3 +1,4 @@
+import * as azAd from '@pulumi/azuread';
 import * as pulumi from '@pulumi/pulumi';
 import * as types from '../types';
 
@@ -8,6 +9,30 @@ import { KeyVaultKey } from '@azure/keyvault-keys';
 import { KeyVaultSecret } from '@azure/keyvault-secrets';
 import _ from 'lodash';
 import getKeyVaultBase from '@drunk-pulumi/azure-providers/AzBase/KeyVaultBase';
+
+/**
+ * Adds `memberId` to the vault's own `roleType` group (see `KeyVault`), the only way to reach the vault's data.
+ * Does nothing when `vaultInfo` carries no groups, e.g. a vault this package did not create.
+ */
+export function addVaultGroupMember(
+  name: string,
+  vaultInfo: types.VaultInfoInputs | undefined,
+  roleType: types.GroupRoleTypes,
+  memberId: pulumi.Input<string | undefined> | undefined,
+  parent: pulumi.Resource,
+) {
+  if (!vaultInfo || !memberId) return;
+  const groupId = pulumi.output(vaultInfo).apply((v) => v.groupRoles?.[roleType]?.objectId);
+
+  return pulumi.all([groupId, memberId]).apply(([g, id]) => {
+    if (!g || !id) return;
+    return new azAd.GroupMember(
+      `${name}-vault-${roleType}-${id}`,
+      { groupObjectId: g, memberObjectId: id },
+      { parent, retainOnDelete: true },
+    );
+  });
+}
 
 export function getSecretName(name: string) {
   const sanitizedStack = _.escapeRegExp(stackInfo.stack);

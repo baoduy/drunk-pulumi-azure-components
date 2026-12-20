@@ -1,0 +1,103 @@
+import { Captured, settle, withStack } from '../testUtils/pulumiMocks';
+
+// A Key Vault grants its data roles to its own Contributor/ReadOnly groups at vault scope, never at
+// resource-group level; components reach the vault by joining those groups.
+
+const groupOid = (args: { type: string; name: string }) =>
+  args.type === 'azuread:index/group:Group' ? { objectId: `${args.name}_oid` } : {};
+
+function deployVault(extra: object = {}) {
+  return withStack(
+    'dev',
+    () => {
+      const { KeyVault } = require('../../src/vault/KeyVault');
+      const vault = new KeyVault('kv1', {
+        rsGroup: { resourceGroupName: 'rg1', location: 'eastus' },
+        groupRoles: {
+          contributor: { objectId: 'org_contributor_oid', displayName: 'org c' },
+          readOnly: { objectId: 'org_readonly_oid', displayName: 'org r' },
+        },
+        ...extra,
+      });
+      return { vault };
+    },
+    groupOid,
+  );
+}
+
+const ofType = (captured: Captured[], type: string) => captured.filter((c) => c.type === type);
+
+describe('KeyVault — its own access groups', () => {
+  let logSpy: jest.SpyInstance;
+  beforeEach(() => (logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined)));
+  afterEach(() => logSpy.mockRestore());
+
+  test('grants the Key Vault roles to its own groups on the vault only', async () => {
+    const { vault, captured } = deployVault();
+    await settle(require('@pulumi/pulumi'), vault.id);
+    const { getRoleDefinitionByName } = require('../../src/azAd/helpers/rolesBuiltIn');
+    const { rsRoleDefinitions } = require('../../src/azAd/helpers/rsRoleDefinition');
+
+    const assignments = ofType(captured, 'azure-native:authorization:RoleAssignment');
+    expect(assignments.every((a) => a.inputs.scope === 'kv1_id')).toBe(true);
+
+    const rolesOf = (oidSuffix: string) =>
+      assignments
+        .filter((a) => String(a.inputs.principalId).toLowerCase().endsWith(oidSuffix))
+        .map((a) => a.inputs.roleDefinitionId)
+        .sort();
+    const idsOf = (names: string[]) => names.map((n) => getRoleDefinitionByName(n).id).sort();
+
+    expect(rolesOf('-readonly_oid')).toEqual(idsOf(rsRoleDefinitions.keyVault.readOnly));
+    expect(rolesOf('-contributor_oid')).toEqual(idsOf(rsRoleDefinitions.keyVault.contributor));
+    expect(rsRoleDefinitions.keyVault.readOnly).not.toContain('Key Vault Reader');
+  });
+
+  test('the org contributor group (the deployer) joins the vault contributor group, the org read-only group does not', async () => {
+    const { vault, captured } = deployVault();
+    await settle(require('@pulumi/pulumi'), vault.id);
+
+    const members = ofType(captured, 'azuread:index/groupMember:GroupMember').map((m) => m.inputs.memberObjectId);
+    expect(members).toContain('org_contributor_oid');
+    expect(members).not.toContain('org_readonly_oid');
+  });
+
+  test('the shared default identity joins the vault read-only group, and the groups are in the outputs', async () => {
+    const { vault, captured } = deployVault({
+      defaultUAssignedId: {
+        id: 'uid_id',
+        clientId: 'uid_client',
+        principalId: 'uid_principal',
+        resourceName: 'u',
+        resourceGroupName: 'rg1',
+      },
+    });
+    await settle(require('@pulumi/pulumi'), vault.id);
+
+    const uidMember = ofType(captured, 'azuread:index/groupMember:GroupMember').find(
+      (m) => m.inputs.memberObjectId === 'uid_principal',
+    );
+    expect(String(uidMember?.inputs.groupObjectId)).toMatch(/-readonly_oid$/i);
+
+    const outputs = vault.getOutputs();
+    expect(await outputs.groupRoles!.readOnly.objectId.promise()).toMatch(/-readonly_oid$/i);
+  });
+
+  test('a vault that carries no groups adds nobody', async () => {
+    const result = withStack('dev', (pulumi) => {
+      const { addVaultGroupMember } = require('../../src/vault/helpers');
+      const parent = new pulumi.ComponentResource('test:parent', 'p');
+      const out = addVaultGroupMember(
+        'x',
+        { id: 'ext_id', resourceName: 'ext', resourceGroupName: 'rg' },
+        'readOnly',
+        'member_oid',
+        parent,
+      );
+      return { out, pulumi };
+    });
+    await result.out.promise();
+    await settle(result.pulumi, result.pulumi.output('done'));
+    expect(ofType(result.captured, 'azuread:index/groupMember:GroupMember')).toHaveLength(0);
+  });
+});

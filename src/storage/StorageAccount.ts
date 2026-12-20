@@ -208,8 +208,9 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
         parent: this,
       },
     );
+    // The identity only unwraps its CMK key, so it joins the vault's read-only group, not the env one.
     if (enableResourceIdentity)
-      this.addMemberToGroupRole(
+      this.addMemberToVaultRole(
         'readOnly',
         stg.identity.apply((i) => i?.principalId),
       );

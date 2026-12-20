@@ -212,7 +212,23 @@ describe('Feature: Resource logs sent to the destinations a stack names', () => 
 
   // The resource types each component registers today with no destination (pre-change baseline, sorted).
   test.each<[Component, string, string[]]>([
-    ['Key Vault', 'kv-dev-01', ['azure-native:keyvault:Vault', 'drunk:azure:KeyVault']],
+    [
+      'Key Vault',
+      'kv-dev-01',
+      [
+        // The vault's own Contributor/ReadOnly groups and their 8 vault-scoped Key Vault roles (5 read-only + 3 officer).
+        ...Array(8).fill('azure-native:authorization:RoleAssignment'),
+        'azure-native:keyvault:Vault',
+        'azuread:index/group:Group',
+        'azuread:index/group:Group',
+        'azuread:index/groupMember:GroupMember',
+        'drunk:azure:AzRole',
+        'drunk:azure:AzRole',
+        'drunk:azure:GroupRole',
+        'drunk:azure:KeyVault',
+        ...Array(8).fill('drunk:azure:RoleAssignment'),
+      ],
+    ],
     [
       'Storage account',
       'stdev01',

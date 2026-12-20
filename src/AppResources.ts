@@ -62,7 +62,7 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
   public readonly redis?: Redis;
   public serviceBus?: ServiceBus;
   public apim?: Apim;
-  public vaultInfo?: types.ResourceOutputs;
+  public vaultInfo?: types.VaultInfoOutputs;
 
   constructor(name: string, args: AppResourcesArgs, opts?: pulumi.ComponentResourceOptions) {
     super(getComponentResourceType('AppResources'), name, args, opts);
@@ -230,19 +230,20 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
     };
   }
 
-  private createVault(): types.ResourceOutputs | undefined {
-    const { rsGroup, groupRoles, vaultInfo, vaultCreate, network } = this.args;
+  private createVault(): types.VaultInfoOutputs | undefined {
+    const { rsGroup, groupRoles, vaultInfo, vaultCreate, network, defaultUAssignedId } = this.args;
     if (vaultInfo)
       return {
         resourceName: pulumi.output(vaultInfo.resourceName),
         id: pulumi.output(vaultInfo.id),
         resourceGroupName: pulumi.output(vaultInfo.resourceGroupName),
+        groupRoles: vaultInfo.groupRoles ? pulumi.output(vaultInfo.groupRoles) : undefined,
       };
 
     if (!vaultCreate) return undefined;
     return new KeyVault(
       vaultCreate.name ?? this.name,
-      { network, ...vaultCreate, rsGroup: rsGroup, groupRoles: groupRoles },
+      { network, defaultUAssignedId, ...vaultCreate, rsGroup: rsGroup, groupRoles: groupRoles },
       {
         ...this.childOpts,
         parent: this,

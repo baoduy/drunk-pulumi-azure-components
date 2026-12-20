@@ -148,8 +148,9 @@ export class AzCdn extends BaseResourceComponent<AzCdnArgs> {
       { parent: this },
     );
 
+    // The identity only reads its custom-domain certificates, so it joins the vault's read-only group, not the env one.
     if (enableResourceIdentity)
-      this.addMemberToGroupRole(
+      this.addMemberToVaultRole(
         'readOnly',
         profile.identity.apply((i) => i?.principalId),
       );

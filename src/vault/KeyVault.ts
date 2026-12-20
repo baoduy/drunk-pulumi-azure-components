@@ -4,6 +4,9 @@ import * as pulumi from '@pulumi/pulumi';
 import { BaseArgs, BaseResourceComponent } from '../base';
 import * as types from '../types';
 
+import { GroupRole } from '../azAd/GroupRole';
+import { RoleAssignment } from '../azAd/RoleAssignment';
+import { rsRoleDefinitions } from '../azAd/helpers/rsRoleDefinition';
 import { PrivateEndpoint } from '../vnet';
 import { SecretItemArgs } from './VaultSecret';
 import { VaultSecrets } from './VaultSecrets';
@@ -15,6 +18,7 @@ export interface KeyVaultArgs
     types.WithResourceGroupInputs,
     types.WithNetworkArgs,
     types.WithDiagnosticLogs,
+    types.WithUserAssignedIdentity,
     Partial<Pick<keyvault.VaultArgs, 'tags'>> {
   sku?: 'standard' | 'premium';
 
@@ -34,6 +38,8 @@ export interface KeyVaultArgs
 export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
   public readonly resourceName: pulumi.Output<string>;
   public readonly id: pulumi.Output<string>;
+  /** The vault's own groups. A component that reads the vault joins `readOnly`; `contributor` also manages and lists. */
+  public readonly groupRoles: types.GroupRoleOutputTypes;
 
   constructor(name: string, args: KeyVaultArgs, opts?: pulumi.ComponentResourceOptions) {
     super('KeyVault', name, args, opts);
@@ -93,9 +99,12 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
       },
     );
 
+    this.groupRoles = this.createGroupRoles();
+    const roleAssignments = this.assignGroupRoles(vault);
+
     this.createPrivateEndpoint(vault);
     this.createDiagnosticSetting(`${name}-diag`, vault.id, ['AuditEvent'], args);
-    this.addSecretsToVault(vault);
+    this.addSecretsToVault(vault, roleAssignments);
 
     this.resourceName = vault.name;
     this.id = vault.id;
@@ -103,13 +112,52 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
     this.registerOutputs();
   }
 
-  public getOutputs(): types.ResourceOutputs & { secrets?: pulumi.Output<string>[] } {
+  public getOutputs(): types.VaultInfoOutputs & { secrets?: pulumi.Output<string>[] } {
     return {
       resourceGroupName: pulumi.output(this.args.rsGroup.resourceGroupName),
       resourceName: this.resourceName,
       id: this.id,
+      groupRoles: this.groupRoles,
       secrets: this.vaultSecrets,
     };
+  }
+
+  /**
+   * One Contributor and one ReadOnly group per vault (GroupRole nests contributor -> readOnly).
+   * The org-wide contributor group joins the vault contributor group so the deployer can still write
+   * secrets/keys/certs. The shared default identity joins readOnly. Every other component that reads
+   * the vault joins readOnly itself through `addMemberToVaultRole`.
+   */
+  private createGroupRoles() {
+    const { groupRoles, defaultUAssignedId } = this.args;
+    return new GroupRole(
+      `${this.name}-KV`,
+      {
+        preventDuplicateNames: true,
+        contributor: { members: groupRoles ? [groupRoles.contributor.objectId] : undefined },
+        readOnly: { members: defaultUAssignedId ? [defaultUAssignedId.principalId] : undefined },
+      },
+      { ...this.childOpts, parent: this },
+    ).getOutputs();
+  }
+
+  /** The Key Vault roles of `rsRoleDefinitions.keyVault`, granted to the vault's groups at this vault's scope only. */
+  private assignGroupRoles(vault: keyvault.Vault) {
+    const tiers = [
+      { tier: 'readonly', group: this.groupRoles.readOnly, roles: rsRoleDefinitions.keyVault.readOnly },
+      { tier: 'contributor', group: this.groupRoles.contributor, roles: rsRoleDefinitions.keyVault.contributor },
+    ];
+
+    return tiers.flatMap(({ tier, group, roles }) =>
+      roles.map(
+        (roleName) =>
+          new RoleAssignment(
+            `${this.name}-${tier}-${roleName.toLowerCase().replace(/\s+/g, '-')}`,
+            { principalId: group.objectId, principalType: 'Group', roleName, scope: vault.id },
+            { dependsOn: vault, deletedWith: vault, parent: this },
+          ),
+      ),
+    );
   }
 
   private createPrivateEndpoint(vault: keyvault.Vault) {
@@ -128,7 +176,7 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
     );
   }
 
-  private addSecretsToVault(vault: keyvault.Vault) {
+  private addSecretsToVault(vault: keyvault.Vault, roleAssignments: RoleAssignment[]) {
     const { additionalSecrets } = this.args;
     if (!additionalSecrets) return;
 
@@ -142,7 +190,8 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
         },
         secrets: additionalSecrets,
       },
-      { dependsOn: vault, retainOnDelete: true, deletedWith: vault, parent: this },
+      // The deployer writes through the vault contributor role, which no longer exists at resource-group level.
+      { dependsOn: [vault, ...roleAssignments], retainOnDelete: true, deletedWith: vault, parent: this },
     );
   }
 }

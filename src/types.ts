@@ -79,8 +79,12 @@ export type SubResourceType = { id: string };
 export type SubResourceInputs = AsInput<SubResourceType>;
 export type SubResourceOutputs = AsOutput<SubResourceType>;
 
+/** A Key Vault, plus its own access groups when `KeyVault` created it; a component that reads the vault joins `groupRoles.readOnly`. */
+export type VaultInfoInputs = ResourceInputs & { groupRoles?: GroupRoleInputTypes };
+export type VaultInfoOutputs = ResourceOutputs & { groupRoles?: GroupRoleOutputTypes };
+
 export type WithVaultInfo = {
-  vaultInfo?: ResourceInputs;
+  vaultInfo?: VaultInfoInputs;
 };
 
 export type WithDiskEncryptSet = { diskEncryptionSet?: SubResourceInputs };

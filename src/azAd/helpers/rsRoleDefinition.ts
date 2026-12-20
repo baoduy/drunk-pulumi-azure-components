@@ -22,6 +22,10 @@ const rsRoles = {
     readOnly: ['IoT Hub Data Reader'],
     contributor: ['IoT Hub Data Contributor'],
   },
+  // `KeyVault` assigns these to its own groups at vault scope - do not add them to a resource group.
+  // ReadOnly reads keys, certs and secrets by URL. `Key Vault Reader` is left out because it only lists metadata.
+  // Built-in roles still let a reader list secret/cert/key names: Azure has no separate list action for keys
+  // and certs, and listing secrets is only blockable with a custom role.
   keyVault: {
     readOnly: [
       'Key Vault Crypto Service Encryption User',
@@ -29,8 +33,8 @@ const rsRoles = {
       'Key Vault Secrets User',
       'Key Vault Crypto User',
       'Key Vault Certificate User',
-      'Key Vault Reader',
     ],
+    // Officers manage and list keys, certs and secrets. The `Contributor` group is also a member of `ReadOnly`.
     contributor: ['Key Vault Certificates Officer', 'Key Vault Crypto Officer', 'Key Vault Secrets Officer'],
   },
   storage: {

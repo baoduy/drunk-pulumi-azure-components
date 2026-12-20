@@ -925,7 +925,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
 
     //Allows AKS key vault provider to read secrets from Key Vault
     if (features.enableAzureKeyVault && this.keyVaultSecretProviderIdentity) {
-      this.addMemberToGroupRole('readOnly', this.keyVaultSecretProviderIdentity!.objectId);
+      this.addMemberToVaultRole('readOnly', this.keyVaultSecretProviderIdentity!.objectId);
     }
 
     //Allows kubernetes to pull images from ACR

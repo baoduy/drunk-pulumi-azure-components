@@ -12,6 +12,7 @@ import {
 } from './azAd';
 import { DiskEncryptionSet, DiskEncryptionSetArgs } from './vm';
 import { KeyVault, KeyVaultArgs } from './vault';
+import { addVaultGroupMember } from './vault/helpers';
 import { Logs, LogsArgs } from './logs';
 import { RsGroup, RsGroupArgs } from './common';
 import { Vnet, VnetArgs } from './vnet';
@@ -52,7 +53,7 @@ export interface ResourceBuilderArgs extends Omit<RsGroupArgs, types.CommonProps
    */
   groupRolesCreate?: types.WithName & GroupRoleArgs;
 
-  vaultInfo?: types.ResourceInputs;
+  vaultInfo?: types.VaultInfoInputs;
   /**
    * Configuration to create a Key Vault in the resource group. Adds linkage with created identities and group roles.
    */
@@ -97,7 +98,7 @@ export interface ResourceBuilderArgs extends Omit<RsGroupArgs, types.CommonProps
 
 export class ResourceBuilder extends BaseComponent<ResourceBuilderArgs> {
   public readonly rsGroup: RsGroup;
-  public readonly vaultInfo?: types.ResourceOutputs;
+  public readonly vaultInfo?: types.VaultInfoOutputs;
   public readonly groupRoles?: types.GroupRoleOutputTypes;
   public readonly defaultUAssignedId?: UserAssignedIdentity;
   public readonly defaultAppIdentity?: AppRegistration;
@@ -214,13 +215,14 @@ export class ResourceBuilder extends BaseComponent<ResourceBuilderArgs> {
     }
   }
 
-  private createVault(): types.ResourceOutputs | undefined {
+  private createVault(): types.VaultInfoOutputs | undefined {
     const { vaultInfo, vaultCreate } = this.args;
     if (vaultInfo)
       return {
         resourceName: pulumi.output(vaultInfo.resourceName),
         id: pulumi.output(vaultInfo.id),
         resourceGroupName: pulumi.output(vaultInfo.resourceGroupName),
+        groupRoles: vaultInfo.groupRoles ? pulumi.output(vaultInfo.groupRoles) : undefined,
       };
 
     if (!vaultCreate) return undefined;
@@ -238,7 +240,7 @@ export class ResourceBuilder extends BaseComponent<ResourceBuilderArgs> {
     const { defaultUAssignedIdCreate } = this.args;
     if (!defaultUAssignedIdCreate) return undefined;
 
-    return new UserAssignedIdentity(
+    const uid = new UserAssignedIdentity(
       defaultUAssignedIdCreate.name ?? this.name,
       {
         ...defaultUAssignedIdCreate,
@@ -251,13 +253,22 @@ export class ResourceBuilder extends BaseComponent<ResourceBuilderArgs> {
         parent: this,
       },
     );
+    // The shared identity is the one apps read vault secrets with, so it joins the vault group of its tier.
+    addVaultGroupMember(
+      uid.name,
+      this.vaultInfo,
+      defaultUAssignedIdCreate.memberof ?? 'readOnly',
+      uid.principalId,
+      this,
+    );
+    return uid;
   }
 
   private createAppIdentity() {
     const { defaultAppIdentityCreate } = this.args;
     if (!defaultAppIdentityCreate) return undefined;
 
-    return new AppRegistration(
+    const app = new AppRegistration(
       defaultAppIdentityCreate.name ?? this.name,
       {
         ...defaultAppIdentityCreate,
@@ -269,6 +280,15 @@ export class ResourceBuilder extends BaseComponent<ResourceBuilderArgs> {
         parent: this,
       },
     );
+    addVaultGroupMember(
+      app.name,
+      this.vaultInfo,
+      defaultAppIdentityCreate.memberof ?? 'readOnly',
+      // GroupMember needs the bare object id; the azuread `sp.id` may come as `/servicePrincipals/<oid>`.
+      app.servicePrincipalId?.apply((id) => id.split('/').pop()),
+      this,
+    );
+    return app;
   }
 
   private createLogs() {

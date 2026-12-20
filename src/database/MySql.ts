@@ -283,13 +283,12 @@ export class MySql extends BaseResourceComponent<MySqlArgs> {
   }
 
   private getUAssignedId() {
-    const { defaultUAssignedId, rsGroup, groupRoles, vaultInfo } = this.args;
+    const { defaultUAssignedId, rsGroup, vaultInfo } = this.args;
     if (defaultUAssignedId) return defaultUAssignedId;
 
-    return new UserAssignedIdentity(
-      this.name,
-      { rsGroup, vaultInfo, memberof: groupRoles ? [groupRoles.readOnly] : undefined },
-      { ...this.childOpts, parent: this },
-    );
+    const uid = new UserAssignedIdentity(this.name, { rsGroup, vaultInfo }, { ...this.childOpts, parent: this });
+    // This identity only unwraps the CMK key, so it joins the vault's read-only group, not the env one.
+    this.addMemberToVaultRole('readOnly', uid.principalId);
+    return uid;
   }
 }

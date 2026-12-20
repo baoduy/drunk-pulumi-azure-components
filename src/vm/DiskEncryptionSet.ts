@@ -47,8 +47,9 @@ export class DiskEncryptionSet extends BaseResourceComponent<DiskEncryptionSetAr
       },
     );
 
+    // The identity only unwraps its CMK key, so it joins the vault's read-only group, not the env one.
     if (enableResourceIdentity)
-      this.addMemberToGroupRole(
+      this.addMemberToVaultRole(
         'readOnly',
         diskEncrypt.identity.apply((i) => i?.principalId),
       );

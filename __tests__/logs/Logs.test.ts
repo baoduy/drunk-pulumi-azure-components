@@ -264,3 +264,64 @@ describe('Logs.createStorage — flow-log sink hardening', () => {
     expect(actions.version.delete.daysAfterCreationGreaterThan).toBe(60);
   });
 });
+
+// The Logs ReadOnly group is the only way to query: workspace-permission mode, and
+// `Log Analytics Reader` granted to that group on the workspace and App Insights only.
+describe('Logs — its own ReadOnly group is the only query access', () => {
+  const ORIGINAL_STACK = process.env.PULUMI_NODEJS_STACK;
+  afterEach(() => restoreStack(ORIGINAL_STACK));
+
+  async function deploy(props: any) {
+    const { pulumi, Logs, captured } = withStack(
+      'dev',
+      (p) => ({ pulumi: p, Logs: (require('../../src/logs/Logs') as typeof import('../../src/logs/Logs')).Logs }),
+      (args) => (args.type === 'azuread:index/group:Group' ? { objectId: `${args.name}_oid` } : {}),
+    );
+    const logs = createLogs(Logs, {
+      groupRoles: {
+        contributor: { objectId: 'env_contributor_oid', displayName: 'c' },
+        readOnly: { objectId: 'env_readonly_oid', displayName: 'r' },
+      },
+      ...props,
+    });
+    await pulumi.output(logs.getOutputs()).promise();
+    await settle();
+    return { logs, captured, pulumi };
+  }
+
+  test('grants Log Analytics Reader to the group on the workspace and App Insights, in workspace-permission mode', async () => {
+    const { logs, captured, pulumi } = await deploy({ workspace: { enabled: true, appInsightEnabled: true } });
+    const { getRoleDefinitionByName } = require('../../src/azAd/helpers/rolesBuiltIn');
+
+    const group = captured.find((c) => c.type === 'azuread:index/group:Group');
+    expect(group!.inputs.displayName).toBe('ROL DEV LOGS1-LOGS READONLY');
+    expect(await pulumi.output(logs.getOutputs().readOnlyGroup!.objectId).promise()).toBe(`${group!.name}_oid`);
+
+    const assignments = captured.filter((c) => c.type === 'azure-native:authorization:RoleAssignment');
+    expect(assignments.map((a) => a.inputs.scope).sort()).toEqual(['logs1-ais_id', 'logs1-wp_id']);
+    expect(assignments.every((a) => a.inputs.principalId === `${group!.name}_oid`)).toBe(true);
+    expect(assignments.every((a) => a.inputs.roleDefinitionId === getRoleDefinitionByName('Log Analytics Reader').id)).toBe(true);
+
+    const wp = captured.find((c) => c.type === 'azure-native:operationalinsights:Workspace');
+    expect(wp!.inputs.features.enableLogAccessUsingOnlyResourcePermissions).toBe(false);
+  });
+
+  test('the env contributor group joins it, the env readOnly group does not', async () => {
+    const { captured } = await deploy({ workspace: { enabled: true } });
+    const members = captured
+      .filter((c) => c.type === 'azuread:index/groupMember:GroupMember')
+      .map((m) => m.inputs.memberObjectId);
+    expect(members).toEqual(['env_contributor_oid']);
+  });
+
+  test('no workspace, no group', async () => {
+    const { logs, captured } = await deploy({});
+    expect(logs.readOnlyGroup).toBeUndefined();
+    expect(captured.some((c) => c.type === 'azuread:index/group:Group')).toBe(false);
+  });
+
+  test('the resource group no longer grants Reader', () => {
+    const { rsRoleDefinitions } = require('../../src/azAd/helpers/rsRoleDefinition');
+    expect(rsRoleDefinitions.rsGroup.readOnly).toEqual([]);
+  });
+});

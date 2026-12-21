@@ -1,5 +1,7 @@
 import * as az from '@pulumi/azure-native';
 import * as pulumi from '@pulumi/pulumi';
+import { AzRole } from '../azAd/AzRole';
+import { RoleAssignment } from '../azAd/RoleAssignment';
 import { BaseArgs, BaseResourceComponent } from '../base';
 import { azureEnv } from '../helpers';
 import { StorageAccount, StorageAccountArgs } from '../storage';
@@ -18,6 +20,10 @@ export interface LogsArgs extends BaseArgs, types.WithResourceGroupInputs {
     samplingPercentage?: pulumi.Input<number>;
     disableLocalAuth?: pulumi.Input<boolean>;
     enableDataExport?: pulumi.Input<boolean>;
+    /**
+     * Defaults to `false`: a query needs permission on the workspace itself, so the Logs ReadOnly
+     * group is the only way in. `true` also lets anyone who can read a resource read that resource's logs.
+     */
     enableLogAccessUsingOnlyResourcePermissions?: pulumi.Input<boolean>;
     immediatePurgeDataOn30Days?: pulumi.Input<boolean>;
   };
@@ -52,12 +58,15 @@ export type LogsOutputs = {
   storage?: types.ResourceOutputs;
   workspace?: types.WorkspaceOutputs;
   appInsight?: types.AppInsightOutputs;
+  /** The group whose members may query the workspace and App Insights. Add readers to it. */
+  readOnlyGroup?: types.AsOutput<types.GroupRoleOutput>;
 };
 
 export class Logs extends BaseResourceComponent<LogsArgs> {
   public readonly storage?: types.ResourceOutputs;
   public readonly workspace?: types.WorkspaceOutputs;
   public readonly appInsight?: types.AppInsightOutputs;
+  public readonly readOnlyGroup?: types.AsOutput<types.GroupRoleOutput>;
 
   constructor(name: string, args: LogsArgs, opts?: pulumi.ComponentResourceOptions) {
     super('Logs', name, args, opts);
@@ -65,6 +74,7 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
     const storage = this.createStorage();
     const workspace = this.createWorkspace();
     const appInsight = this.createAppInsight(workspace);
+    this.readOnlyGroup = this.createReadOnlyGroup(workspace, appInsight);
 
     if (storage) {
       this.storage = storage.getOutputs();
@@ -104,7 +114,41 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
       storage: this.storage,
       workspace: this.workspace,
       appInsight: this.appInsight,
+      readOnlyGroup: this.readOnlyGroup,
     };
+  }
+
+  /**
+   * The only group allowed to query these logs: `Log Analytics Reader` on the workspace and App Insights.
+   * Like the Key Vault groups, the env contributor group (the deployer) joins it; the env readOnly group does not.
+   */
+  private createReadOnlyGroup(
+    wp: az.operationalinsights.Workspace | undefined,
+    appInsight: az.applicationinsights.Component | undefined,
+  ) {
+    if (!wp) return undefined;
+    const { groupRoles } = this.args;
+
+    const group = new AzRole(
+      `${this.name}-LOGS readOnly`,
+      { preventDuplicateNames: true, members: groupRoles ? [groupRoles.contributor.objectId] : undefined },
+      { ...this.childOpts, parent: this },
+    ).getOutputs();
+
+    [
+      { suffix: 'wp', rs: wp },
+      { suffix: 'ais', rs: appInsight },
+    ].forEach(
+      ({ suffix, rs }) =>
+        rs &&
+        new RoleAssignment(
+          `${this.name}-${suffix}-logs-readonly`,
+          { principalId: group.objectId, principalType: 'Group', roleName: 'Log Analytics Reader', scope: rs.id },
+          { dependsOn: rs, deletedWith: rs, parent: this },
+        ),
+    );
+
+    return group;
   }
 
   private createWorkspace() {
@@ -128,7 +172,7 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
         features: {
           immediatePurgeDataOn30Days: workspace.immediatePurgeDataOn30Days ?? true,
           disableLocalAuth: workspace.disableLocalAuth,
-          enableLogAccessUsingOnlyResourcePermissions: workspace.enableLogAccessUsingOnlyResourcePermissions,
+          enableLogAccessUsingOnlyResourcePermissions: workspace.enableLogAccessUsingOnlyResourcePermissions ?? false,
           enableDataExport: workspace.enableDataExport,
         },
         workspaceCapping: sku === az.operationalinsights.WorkspaceSkuNameEnum.Free ? undefined : { dailyQuotaGb },

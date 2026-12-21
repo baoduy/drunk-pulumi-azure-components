@@ -5,9 +5,11 @@ import { dictReduce } from '../../helpers/rsHelpers';
 export type RsRoleDefinitionType = Record<types.GroupRoleTypes, string[]>;
 
 const rsRoles = {
+  // No `Reader` at resource-group scope: its `*/read` would also let the env readOnly group query every
+  // Log Analytics workspace in the group. Each component grants its own access (e.g. the Logs ReadOnly group).
   rsGroup: {
     contributor: [],
-    readOnly: ['Reader'],
+    readOnly: [],
   },
   // Each list is assigned to its own group, so a list has to stand on its own: `Cluster User Role`
   // is repeated because without it a contributor cannot even run `az aks get-credentials`.

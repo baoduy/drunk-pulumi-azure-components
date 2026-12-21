@@ -6,9 +6,27 @@ import { BaseArgs, BaseResourceComponent } from '../base';
 import { azureEnv } from '../helpers';
 import { StorageAccount, StorageAccountArgs } from '../storage';
 import * as types from '../types';
+import { PrivateDnsZone, PrivateEndpointType, vnetHelpers } from '../vnet';
+
+/** The AMPLS zones from https://learn.microsoft.com/azure/azure-monitor/logs/private-link-configure. */
+// shortcut: privatelink.blob.core.windows.net is left out - it only serves agent solution packs and would sit
+// beside the archive's own <account>.privatelink.blob zone; add it if AMA/MMA agents run in these VNets.
+const monitorDnsZones = [
+  'privatelink.monitor.azure.com',
+  'privatelink.oms.opinsights.azure.com',
+  'privatelink.ods.opinsights.azure.com',
+  'privatelink.agentsvc.azure-automation.net',
+];
 
 export interface LogsArgs extends BaseArgs, types.WithResourceGroupInputs {
   retentionInDays?: pulumi.Input<number>;
+  /**
+   * Private endpoints in `subnetInfo.subnetId`: an Azure Monitor Private Link Scope for the workspace and
+   * App Insights, and a blob endpoint for the archive. Query then defaults to private-only while ingestion
+   * stays public; the archive takes no internet traffic but still lets trusted Azure services write.
+   * `vnetLinks` links every private DNS zone to those VNets as well as the subnet's own.
+   */
+  privateLink?: PrivateEndpointType;
 
   workspace?: {
     enabled: boolean;
@@ -74,6 +92,7 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
     const storage = this.createStorage();
     const workspace = this.createWorkspace();
     const appInsight = this.createAppInsight(workspace);
+    this.createMonitorPrivateLink(workspace, appInsight);
     this.readOnlyGroup = this.createReadOnlyGroup(workspace, appInsight);
 
     if (storage) {
@@ -151,6 +170,91 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
     return group;
   }
 
+  /** With a private link, query defaults to private-only and ingestion to public; explicit values win. */
+  private getPublicNetworkAccess() {
+    const { workspace, privateLink } = this.args;
+    return {
+      publicNetworkAccessForIngestion:
+        workspace?.publicNetworkAccessForIngestion ?? (privateLink ? 'Enabled' : undefined),
+      publicNetworkAccessForQuery: workspace?.publicNetworkAccessForQuery ?? (privateLink ? 'Disabled' : undefined),
+    };
+  }
+
+  /**
+   * One Azure Monitor Private Link Scope holding the workspace and App Insights, its endpoint in the subnet,
+   * and the Monitor DNS zones, whose records Azure fills in through the zone group.
+   */
+  private createMonitorPrivateLink(
+    wp: az.operationalinsights.Workspace | undefined,
+    appInsight: az.applicationinsights.Component | undefined,
+  ) {
+    const { privateLink, rsGroup } = this.args;
+    if (!wp || !privateLink) return;
+
+    const scope = new az.monitor.PrivateLinkScope(
+      `${this.name}-ampls`,
+      {
+        resourceGroupName: rsGroup.resourceGroupName,
+        location: 'global',
+        // Open: the zones below take over every Monitor endpoint in the linked VNets, and PrivateOnly would
+        // cut those VNets off from any workspace outside this scope. Public access is set on each resource.
+        accessModeSettings: { ingestionAccessMode: 'Open', queryAccessMode: 'Open' },
+      },
+      { ...this.childOpts, parent: this },
+    );
+
+    [
+      { suffix: 'wp', rs: wp },
+      { suffix: 'ais', rs: appInsight },
+    ].forEach(
+      ({ suffix, rs }) =>
+        rs &&
+        new az.monitor.PrivateLinkScopedResource(
+          `${this.name}-ampls-${suffix}`,
+          { resourceGroupName: rsGroup.resourceGroupName, scopeName: scope.name, linkedResourceId: rs.id },
+          { dependsOn: [scope, rs], deletedWith: scope, parent: this },
+        ),
+    );
+
+    const pe = new az.network.PrivateEndpoint(
+      `${this.name}-ampls-pe`,
+      {
+        ...rsGroup,
+        subnet: { id: privateLink.subnetInfo.subnetId },
+        privateLinkServiceConnections: [
+          { name: `${this.name}-ampls-conn`, groupIds: ['azuremonitor'], privateLinkServiceId: scope.id },
+        ],
+      },
+      { dependsOn: scope, deletedWith: scope, parent: this },
+    );
+
+    const vnetId = pulumi
+      .output(privateLink.subnetInfo.subnetId)
+      .apply((id) => ({ vnetId: vnetHelpers.getVnetIdFromSubnetId(id) }));
+    const zones = monitorDnsZones.map(
+      (zoneName) =>
+        new PrivateDnsZone(
+          zoneName,
+          { rsGroup, vnetLinks: [...(privateLink.vnetLinks ?? []), vnetId] },
+          { dependsOn: pe, parent: this },
+        ),
+    );
+
+    new az.network.PrivateDnsZoneGroup(
+      `${this.name}-ampls-dns`,
+      {
+        resourceGroupName: rsGroup.resourceGroupName,
+        privateEndpointName: pe.name,
+        privateDnsZoneGroupName: 'default',
+        privateDnsZoneConfigs: zones.map((z, i) => ({
+          name: monitorDnsZones[i].replace(/\./g, '-'),
+          privateDnsZoneId: z.id,
+        })),
+      },
+      { dependsOn: [pe, ...zones], deletedWith: pe, parent: this },
+    );
+  }
+
   private createWorkspace() {
     const { workspace, rsGroup, retentionInDays } = this.args;
     if (!workspace?.enabled) return undefined;
@@ -167,8 +271,7 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
       `${this.name}-wp`,
       {
         ...rsGroup,
-        publicNetworkAccessForIngestion: workspace.publicNetworkAccessForIngestion,
-        publicNetworkAccessForQuery: workspace.publicNetworkAccessForQuery,
+        ...this.getPublicNetworkAccess(),
         features: {
           immediatePurgeDataOn30Days: workspace.immediatePurgeDataOn30Days ?? true,
           disableLocalAuth: workspace.disableLocalAuth,
@@ -195,8 +298,7 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
         disableIpMasking: true,
         applicationType: 'web',
         flowType: 'Bluefield',
-        publicNetworkAccessForIngestion: workspace.publicNetworkAccessForIngestion,
-        publicNetworkAccessForQuery: workspace.publicNetworkAccessForQuery,
+        ...this.getPublicNetworkAccess(),
         samplingPercentage: workspace.samplingPercentage || 70,
         retentionInDays: retentionInDays ?? 30,
         immediatePurgeDataOn30Days: workspace.immediatePurgeDataOn30Days ?? true,
@@ -209,7 +311,7 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
   }
 
   private createStorage() {
-    const { storage, rsGroup, retentionInDays, vaultInfo, workspace } = this.args;
+    const { storage, rsGroup, retentionInDays, vaultInfo, workspace, privateLink } = this.args;
     if (!storage?.enabled) return undefined;
     const archiveDays = storage.retentionInDays ?? retentionInDays ?? 30;
 
@@ -231,7 +333,17 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
         // component's should be sitting in the vault.
         allowSharedKeyAccess: storage?.allowSharedKeyAccess ?? !workspace?.disableLocalAuth,
         defender: storage.defender,
-        network: storage.network,
+        // With a private link the component owns the network: no IP/VNet rules, so the internet is denied, and
+        // the public endpoint stays Enabled only to keep the AzureServices bypass for diagnostic settings,
+        // SQL auditing and flow logs. `storage.network` is ignored; the endpoint is blob only.
+        network: privateLink
+          ? {
+              publicNetworkAccess: true,
+              defaultAction: 'Deny',
+              bypass: 'AzureServices',
+              privateLink,
+            }
+          : storage.network,
         // A log archive never serves anonymous readers, and nothing here opts in.
         allowBlobPublicAccess: false,
         policies: {

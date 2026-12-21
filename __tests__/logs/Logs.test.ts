@@ -42,7 +42,12 @@ describe('Logs.createStorage — log-archive storage shared-key toggle (DRK-1073
 
   test.each([
     ['no allowSharedKeyAccess override stays byte-identical to the pre-change default', { enabled: true }, true, false],
-    ['explicit allowSharedKeyAccess: true behaves the same as the default', { enabled: true, allowSharedKeyAccess: true }, true, false],
+    [
+      'explicit allowSharedKeyAccess: true behaves the same as the default',
+      { enabled: true, allowSharedKeyAccess: true },
+      true,
+      false,
+    ],
     [
       'explicit allowSharedKeyAccess: false survives to the created storage account and flips OAuth-only default on',
       { enabled: true, allowSharedKeyAccess: false },
@@ -300,7 +305,9 @@ describe('Logs — its own ReadOnly group is the only query access', () => {
     const assignments = captured.filter((c) => c.type === 'azure-native:authorization:RoleAssignment');
     expect(assignments.map((a) => a.inputs.scope).sort()).toEqual(['logs1-ais_id', 'logs1-wp_id']);
     expect(assignments.every((a) => a.inputs.principalId === `${group!.name}_oid`)).toBe(true);
-    expect(assignments.every((a) => a.inputs.roleDefinitionId === getRoleDefinitionByName('Log Analytics Reader').id)).toBe(true);
+    expect(
+      assignments.every((a) => a.inputs.roleDefinitionId === getRoleDefinitionByName('Log Analytics Reader').id),
+    ).toBe(true);
 
     const wp = captured.find((c) => c.type === 'azure-native:operationalinsights:Workspace');
     expect(wp!.inputs.features.enableLogAccessUsingOnlyResourcePermissions).toBe(false);
@@ -323,5 +330,97 @@ describe('Logs — its own ReadOnly group is the only query access', () => {
   test('the resource group no longer grants Reader', () => {
     const { rsRoleDefinitions } = require('../../src/azAd/helpers/rsRoleDefinition');
     expect(rsRoleDefinitions.rsGroup.readOnly).toEqual([]);
+  });
+});
+
+describe('Logs — privateLink', () => {
+  const ORIGINAL_STACK = process.env.PULUMI_NODEJS_STACK;
+  afterEach(() => restoreStack(ORIGINAL_STACK));
+
+  const subnetId = '/subscriptions/s/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/hub/subnets/pe';
+  const spokeId = '/subscriptions/s/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/spoke';
+
+  async function deploy(props: any) {
+    const { pulumi, Logs, captured } = withStack(
+      'dev',
+      (p) => ({ pulumi: p, Logs: (require('../../src/logs/Logs') as typeof import('../../src/logs/Logs')).Logs }),
+      // PrivateEndpoint reads customDnsConfigs[].ipAddresses back off its own resource state.
+      (args) =>
+        args.type === 'azure-native:network:PrivateEndpoint'
+          ? { customDnsConfigs: [{ ipAddresses: ['10.0.0.4'] }] }
+          : {},
+    );
+    const logs = createLogs(Logs, props);
+    await pulumi.output(logs.getOutputs()).promise();
+    await settle();
+    await settle();
+    return captured;
+  }
+  const of = (captured: any[], type: string) => captured.filter((c) => c.type === type);
+
+  test('scopes workspace + App Insights into an AMPLS, blocks public query, keeps public ingestion', async () => {
+    const captured = await deploy({
+      privateLink: { subnetInfo: { subnetId }, vnetLinks: [{ vnetId: spokeId }] },
+      workspace: { enabled: true, appInsightEnabled: true },
+    });
+
+    const [scope] = of(captured, 'azure-native:monitor:PrivateLinkScope');
+    expect(scope.inputs.accessModeSettings).toEqual({ ingestionAccessMode: 'Open', queryAccessMode: 'Open' });
+    expect(
+      of(captured, 'azure-native:monitor:PrivateLinkScopedResource')
+        .map((r) => r.inputs.linkedResourceId)
+        .sort(),
+    ).toEqual(['logs1-ais_id', 'logs1-wp_id']);
+
+    for (const type of ['azure-native:operationalinsights:Workspace', 'azure-native:applicationinsights:Component']) {
+      const [rs] = of(captured, type);
+      expect(rs.inputs.publicNetworkAccessForQuery).toBe('Disabled');
+      expect(rs.inputs.publicNetworkAccessForIngestion).toBe('Enabled');
+    }
+
+    const pe = of(captured, 'azure-native:network:PrivateEndpoint').find((p) => p.name === 'logs1-ampls-pe');
+    expect(pe!.inputs.subnet.id).toBe(subnetId);
+    expect(pe!.inputs.privateLinkServiceConnections[0].groupIds).toEqual(['azuremonitor']);
+
+    const [group] = of(captured, 'azure-native:network:PrivateDnsZoneGroup');
+    expect(group.inputs.privateDnsZoneConfigs).toHaveLength(4);
+
+    // Each Monitor zone links to the subnet's VNet and to every vnetLinks entry.
+    const links = of(captured, 'azure-native:privatedns:VirtualNetworkLink').filter((l) =>
+      l.name.startsWith('privatelink-monitor-azure-com'),
+    );
+    expect(links.map((l) => l.inputs.virtualNetwork.id).sort()).toEqual([
+      '/subscriptions/s/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/hub',
+      spokeId,
+    ]);
+  });
+
+  test('explicit public access values still win', async () => {
+    const captured = await deploy({
+      privateLink: { subnetInfo: { subnetId } },
+      workspace: { enabled: true, publicNetworkAccessForQuery: 'Enabled' },
+    });
+    const [wp] = of(captured, 'azure-native:operationalinsights:Workspace');
+    expect(wp.inputs.publicNetworkAccessForQuery).toBe('Enabled');
+  });
+
+  test('archive: blob endpoint in the subnet, internet denied, trusted Azure services allowed', async () => {
+    const captured = await deploy({
+      privateLink: { subnetInfo: { subnetId } },
+      // The caller's internet allow-list is dropped once the archive is private-link only.
+      storage: { enabled: true, network: { ipRules: ['1.2.3.4'], defaultAction: 'Allow', bypass: 'None' } },
+    });
+    const stg = storageAccount(captured)!;
+    expect(stg.inputs.publicNetworkAccess).toBe('Enabled');
+    expect(stg.inputs.networkRuleSet).toMatchObject({ defaultAction: 'Deny', bypass: 'AzureServices' });
+    expect(stg.inputs.networkRuleSet.ipRules).toBeUndefined();
+    expect(of(captured, 'azure-native:network:PrivateEndpoint').map((p) => p.inputs.subnet.id)).toEqual([subnetId]);
+  });
+
+  test('no privateLink, no AMPLS and public access left to Azure defaults', async () => {
+    const captured = await deploy({ workspace: { enabled: true } });
+    expect(of(captured, 'azure-native:monitor:PrivateLinkScope')).toHaveLength(0);
+    const [wp] = of(captured, 'azure-native:operationalinsights:Workspace');
+    expect(wp.inputs.publicNetworkAccessForQuery).toBeUndefined();
   });
 });

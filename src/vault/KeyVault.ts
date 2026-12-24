@@ -1,3 +1,4 @@
+import * as auth from '@pulumi/azure-native/authorization';
 import * as keyvault from '@pulumi/azure-native/keyvault';
 import * as pulumi from '@pulumi/pulumi';
 
@@ -141,14 +142,41 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
     ).getOutputs();
   }
 
-  /** The Key Vault roles of `rsRoleDefinitions.keyVault`, granted to the vault's groups at this vault's scope only. */
-  private assignGroupRoles(vault: keyvault.Vault) {
+  /**
+   * The Key Vault roles of `rsRoleDefinitions.keyVault`, granted to the vault's groups at this vault's scope only,
+   * plus a get-only custom role for readOnly: a secret (or a cert's `/secrets/<name>`) is read by URL, never listed.
+   * Custom role names are tenant-unique, so the role is per vault and named after it.
+   */
+  private assignGroupRoles(vault: keyvault.Vault): pulumi.Resource[] {
+    const readByUrl = new auth.RoleDefinition(
+      `${this.name}-read-by-url`,
+      {
+        roleName: pulumi.interpolate`Key Vault Read By Url (${vault.name})`,
+        description: 'Gets a Key Vault secret or certificate by its URL; cannot list them.',
+        scope: azureEnv.defaultSubScope,
+        assignableScopes: [azureEnv.defaultSubScope],
+        permissions: [{ actions: [], dataActions: ['Microsoft.KeyVault/vaults/secrets/getSecret/action'] }],
+      },
+      // lives at subscription scope, so it is not deleted with the vault: no deletedWith here or on the assignment
+      { dependsOn: vault, parent: this },
+    );
+    const readByUrlAssignment = new auth.RoleAssignment(
+      `${this.name}-readonly-read-by-url`,
+      {
+        principalId: this.groupRoles.readOnly.objectId,
+        principalType: 'Group',
+        roleDefinitionId: readByUrl.id,
+        scope: vault.id,
+      },
+      { dependsOn: [vault, readByUrl], parent: this },
+    );
+
     const tiers = [
       { tier: 'readonly', group: this.groupRoles.readOnly, roles: rsRoleDefinitions.keyVault.readOnly },
       { tier: 'contributor', group: this.groupRoles.contributor, roles: rsRoleDefinitions.keyVault.contributor },
     ];
 
-    return tiers.flatMap(({ tier, group, roles }) =>
+    const builtIns = tiers.flatMap(({ tier, group, roles }) =>
       roles.map(
         (roleName) =>
           new RoleAssignment(
@@ -158,6 +186,7 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
           ),
       ),
     );
+    return [readByUrlAssignment, ...builtIns];
   }
 
   private createPrivateEndpoint(vault: keyvault.Vault) {
@@ -176,7 +205,7 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
     );
   }
 
-  private addSecretsToVault(vault: keyvault.Vault, roleAssignments: RoleAssignment[]) {
+  private addSecretsToVault(vault: keyvault.Vault, roleAssignments: pulumi.Resource[]) {
     const { additionalSecrets } = this.args;
     if (!additionalSecrets) return;
 

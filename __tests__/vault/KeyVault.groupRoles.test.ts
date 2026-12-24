@@ -48,9 +48,33 @@ describe('KeyVault — its own access groups', () => {
         .sort();
     const idsOf = (names: string[]) => names.map((n) => getRoleDefinitionByName(n).id).sort();
 
-    expect(rolesOf('-readonly_oid')).toEqual(idsOf(rsRoleDefinitions.keyVault.readOnly));
+    expect(rolesOf('-readonly_oid')).toEqual(
+      [...idsOf(rsRoleDefinitions.keyVault.readOnly), 'kv1-read-by-url_id'].sort(),
+    );
     expect(rolesOf('-contributor_oid')).toEqual(idsOf(rsRoleDefinitions.keyVault.contributor));
     expect(rsRoleDefinitions.keyVault.readOnly).not.toContain('Key Vault Reader');
+  });
+
+  test('readOnly reads secrets and certs by URL through a get-only custom role, and nothing it holds can list them', async () => {
+    const { vault, captured } = deployVault();
+    await settle(require('@pulumi/pulumi'), vault.id);
+    const { getRoleDefinitionByName } = require('../../src/azAd/helpers/rolesBuiltIn');
+    const { rsRoleDefinitions } = require('../../src/azAd/helpers/rsRoleDefinition');
+
+    const [custom] = ofType(captured, 'azure-native:authorization:RoleDefinition');
+    expect(custom.inputs.permissions).toEqual([
+      { actions: [], dataActions: ['Microsoft.KeyVault/vaults/secrets/getSecret/action'] },
+    ]);
+    expect(custom.inputs.roleName).toBe('Key Vault Read By Url (kv1)');
+
+    const readOnlyDataActions: string[] = [
+      ...custom.inputs.permissions[0].dataActions,
+      ...rsRoleDefinitions.keyVault.readOnly.flatMap((n: string) =>
+        getRoleDefinitionByName(n).properties.permissions.flatMap((p: any) => p.dataActions ?? []),
+      ),
+    ];
+    expect(readOnlyDataActions).not.toContain('Microsoft.KeyVault/vaults/secrets/readMetadata/action');
+    expect(readOnlyDataActions).not.toContain('Microsoft.KeyVault/vaults/certificates/read');
   });
 
   test('the org contributor group (the deployer) joins the vault contributor group, the org read-only group does not', async () => {

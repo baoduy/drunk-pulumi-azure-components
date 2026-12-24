@@ -268,7 +268,28 @@ describe('VirtualMachine — just-in-time access group', () => {
     expect(await runCommandScript()).toMatch(/^Disable-LocalUser -Name '.+' -ErrorAction Stop$/);
   });
 
-  test('disableLocalAccount without entraLogin, or entraLogin on Linux, is refused', () => {
+  const linuxJit = (jitAccess: object) => ({ ...windowsJit(jitAccess), osProfile: { linuxConfiguration: {} } });
+
+  test('entraLogin on Linux installs AADSSHLoginForLinux and grants the group admin login', async () => {
+    await createVmAndSettle('jit-linux', linuxJit({ entraLogin: true }));
+
+    const ext = ofType('azure-native:compute:VirtualMachineExtension').find((e) => e.name === 'jit-linux-aad-login');
+    expect(ext?.inputs).toMatchObject({
+      publisher: 'Microsoft.Azure.ActiveDirectory',
+      type: 'AADSSHLoginForLinux',
+      vmExtensionName: 'AADSSHLoginForLinux',
+    });
+    expect(groupAssignments().map((a) => a.name)).toContain('jit-linux-jit-admin-login');
+    expect(await runCommandScript()).toMatch(/^usermod -U -e '' '.+'$/);
+  });
+
+  test('disableLocalAccount on Linux locks and expires the local admin', async () => {
+    await createVmAndSettle('jit-linux-nolocal', linuxJit({ entraLogin: true, disableLocalAccount: true }));
+
+    expect(await runCommandScript()).toMatch(/^usermod -L -e 1 '.+'$/);
+  });
+
+  test('disableLocalAccount without entraLogin, or entraLogin without a system identity, is refused', () => {
     expect(
       () =>
         new VirtualMachine('bad1', {
@@ -280,12 +301,11 @@ describe('VirtualMachine — just-in-time access group', () => {
     expect(
       () =>
         new VirtualMachine('bad2', {
-          enableResourceIdentity: true,
           jitAccess: { entraLogin: true },
           rsGroup: { resourceGroupName: 'rg', location: 'eastus' },
           network: { subnetId: 's' },
         } as any),
-    ).toThrow(/needs a Windows VM/);
+    ).toThrow(/entraLogin needs enableResourceIdentity/);
   });
 
   test('without a bastionId the Bastion assignment is left out', async () => {

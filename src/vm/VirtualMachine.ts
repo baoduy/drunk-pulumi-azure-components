@@ -65,13 +65,15 @@ export interface VirtualMachineArgs
     /** Bastion host the members connect through; without it they get no Reader on the Bastion. */
     bastionId?: pulumi.Input<string>;
     /**
-     * Windows only, needs `enableResourceIdentity`. Installs the AADLoginForWindows extension and grants the group
-     * `Virtual Machine Administrator Login`, so members sign in with their Entra account (Bastion portal, RDP).
+     * Needs `enableResourceIdentity`. Installs AADLoginForWindows (Windows) or AADSSHLoginForLinux (Linux) and grants
+     * the group `Virtual Machine Administrator Login` (local admin / sudo), so members sign in with their Entra account
+     * (Bastion portal RDP/SSH, or `az ssh vm` on Linux).
      * The extension and the run command below need the VM running while deploying.
      */
     entraLogin?: boolean;
     /**
-     * Needs `entraLogin`. Disables the local admin inside Windows and removes its login/password from the vault.
+     * Needs `entraLogin`. Disables the local admin inside the guest (Windows: Disable-LocalUser, Linux: locked and
+     * expired, which also stops its SSH keys) and removes its login/password from the vault.
      * Turn it on only after one Entra sign-in has worked. Setting it back to false re-enables the account.
      */
     disableLocalAccount?: boolean;
@@ -88,8 +90,8 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
     const { jitAccess } = args;
     if (jitAccess?.disableLocalAccount && !jitAccess.entraLogin)
       throw new Error(`VirtualMachine "${name}": jitAccess.disableLocalAccount needs jitAccess.entraLogin.`);
-    if (jitAccess?.entraLogin && (!args.osProfile?.windowsConfiguration || !args.enableResourceIdentity))
-      throw new Error(`VirtualMachine "${name}": jitAccess.entraLogin needs a Windows VM with enableResourceIdentity.`);
+    if (jitAccess?.entraLogin && !args.enableResourceIdentity)
+      throw new Error(`VirtualMachine "${name}": jitAccess.entraLogin needs enableResourceIdentity.`);
 
     const { vm, nic, login } = this.createVM();
     this.createSchedule(vm);
@@ -394,34 +396,41 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
 
   /**
    * The extension joins the VM to Entra through its system-assigned identity. The local admin cannot be
-   * removed from `osProfile` (Windows requires it and it is immutable), so it is switched off inside the guest.
+   * removed from `osProfile` (Azure requires it and it is immutable), so it is switched off inside the guest.
    * Break-glass: set disableLocalAccount back to false, or use "Reset password" in the portal.
    */
   private createEntraLogin(vm: compute.VirtualMachine, login: pulumi.Output<string>) {
-    const { rsGroup, jitAccess } = this.args;
+    const { rsGroup, jitAccess, osProfile } = this.args;
+    const isWindows = Boolean(osProfile?.windowsConfiguration);
+    const disable = Boolean(jitAccess?.disableLocalAccount);
+    const ext = isWindows
+      ? { type: 'AADLoginForWindows', typeHandlerVersion: '2.2' }
+      : { type: 'AADSSHLoginForLinux', typeHandlerVersion: '1.0' };
 
     const extension = new compute.VirtualMachineExtension(
       `${this.name}-aad-login`,
       {
         ...rsGroup,
         vmName: vm.name,
-        vmExtensionName: 'AADLoginForWindows',
+        vmExtensionName: ext.type,
         publisher: 'Microsoft.Azure.ActiveDirectory',
-        type: 'AADLoginForWindows',
-        typeHandlerVersion: '2.2',
+        ...ext,
         autoUpgradeMinorVersion: true,
       },
       { ...this.childOpts, parent: this, dependsOn: vm, deletedWith: vm },
     );
 
-    const cmd = jitAccess?.disableLocalAccount ? 'Disable-LocalUser' : 'Enable-LocalUser';
+    // Linux: -L locks the password, -e 1 expires the account so its SSH keys stop working too.
+    const script = isWindows
+      ? pulumi.interpolate`${disable ? 'Disable-LocalUser' : 'Enable-LocalUser'} -Name '${login}' -ErrorAction Stop`
+      : pulumi.interpolate`usermod ${disable ? '-L -e 1' : "-U -e ''"} '${login}'`;
     new compute.VirtualMachineRunCommandByVirtualMachine(
       `${this.name}-local-account`,
       {
         ...rsGroup,
         vmName: vm.name,
         runCommandName: 'local-account',
-        source: { script: pulumi.interpolate`${cmd} -Name '${login}' -ErrorAction Stop` },
+        source: { script },
         treatFailureAsDeploymentFailure: true,
       },
       { ...this.childOpts, parent: this, dependsOn: extension, deletedWith: vm },

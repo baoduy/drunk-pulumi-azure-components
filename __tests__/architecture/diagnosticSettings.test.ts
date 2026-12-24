@@ -216,8 +216,10 @@ describe('Feature: Resource logs sent to the destinations a stack names', () => 
       'Key Vault',
       'kv-dev-01',
       [
-        // The vault's own Contributor/ReadOnly groups and their 8 vault-scoped Key Vault roles (5 read-only + 3 officer).
-        ...Array(8).fill('azure-native:authorization:RoleAssignment'),
+        // The vault's own Contributor/ReadOnly groups, 4 built-in vault-scoped roles (1 read-only + 3 officer)
+        // and the read-only group's get-only custom role with its assignment.
+        ...Array(5).fill('azure-native:authorization:RoleAssignment'),
+        'azure-native:authorization:RoleDefinition',
         'azure-native:keyvault:Vault',
         'azuread:index/group:Group',
         'azuread:index/group:Group',
@@ -226,7 +228,7 @@ describe('Feature: Resource logs sent to the destinations a stack names', () => 
         'drunk:azure:AzRole',
         'drunk:azure:GroupRole',
         'drunk:azure:KeyVault',
-        ...Array(8).fill('drunk:azure:RoleAssignment'),
+        ...Array(4).fill('drunk:azure:RoleAssignment'),
       ],
     ],
     [

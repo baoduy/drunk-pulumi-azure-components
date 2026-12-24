@@ -262,3 +262,37 @@ describe('IoTHub — disableLocalAuth is a first-class arg', () => {
     expect(hub?.inputs.properties.disableLocalAuth).toBe(false);
   });
 });
+
+describe('VirtualMachine — the local admin credentials follow jitAccess.disableLocalAccount', () => {
+  const ORIGINAL_STACK = process.env.PULUMI_NODEJS_STACK;
+  afterEach(() => restoreStack(ORIGINAL_STACK));
+
+  async function deploy(disableLocalAccount: boolean) {
+    const { pulumi, VirtualMachine, captured } = withStack('dev', (p) => ({
+      pulumi: p,
+      VirtualMachine: require('../../src/vm/VirtualMachine').VirtualMachine,
+    }));
+    const vm = new VirtualMachine('vm1', {
+      rsGroup,
+      vaultInfo,
+      network: { subnetId: 'subnet_id' },
+      osProfile: { windowsConfiguration: {} },
+      enableResourceIdentity: true,
+      jitAccess: { entraLogin: true, disableLocalAccount },
+    });
+    await settle(pulumi, vm.id);
+    return captured;
+  }
+
+  test('local account on: login and password reach the vault, not retained', async () => {
+    const captured = await deploy(false);
+
+    expect(secretNames(captured)).toEqual(expect.arrayContaining(['login', 'pass']));
+  });
+
+  test('disableLocalAccount: neither reaches the vault', async () => {
+    const captured = await deploy(true);
+
+    expect(captured.filter((c) => c.type === VAULT_SECRETS)).toHaveLength(0);
+  });
+});

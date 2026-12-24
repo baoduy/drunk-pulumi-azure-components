@@ -5,6 +5,7 @@ import * as nw from '@pulumi/azure-native/network';
 import * as inputs from '@pulumi/azure-native/types/input';
 import * as pulumi from '@pulumi/pulumi';
 import { AzRole, RoleAssignment } from '../azAd';
+import { VaultSecrets } from '../vault/VaultSecrets';
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import * as types from '../types';
 import { azureEnv, computeHelper, rsHelpers } from '../helpers';
@@ -54,7 +55,7 @@ export interface VirtualMachineArgs
   >;
   maintenance?: Partial<Pick<mnc.MaintenanceConfigurationArgs, 'recurEvery' | 'maintenanceScope'>> | false;
   /**
-   * Creates an Entra group whose members may start this VM on demand and reach it over Bastion.
+   * Creates an Entra group whose members may start, restart and stop this VM on demand and reach it over Bastion.
    * The group is created empty unless `members` is given, so membership can be granted just-in-time
    * from Entra/PIM without a redeploy.
    */
@@ -63,6 +64,17 @@ export interface VirtualMachineArgs
     owners?: pulumi.Input<string>[];
     /** Bastion host the members connect through; without it they get no Reader on the Bastion. */
     bastionId?: pulumi.Input<string>;
+    /**
+     * Windows only, needs `enableResourceIdentity`. Installs the AADLoginForWindows extension and grants the group
+     * `Virtual Machine Administrator Login`, so members sign in with their Entra account (Bastion portal, RDP).
+     * The extension and the run command below need the VM running while deploying.
+     */
+    entraLogin?: boolean;
+    /**
+     * Needs `entraLogin`. Disables the local admin inside Windows and removes its login/password from the vault.
+     * Turn it on only after one Entra sign-in has worked. Setting it back to false re-enables the account.
+     */
+    disableLocalAccount?: boolean;
   };
 }
 
@@ -73,12 +85,17 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
 
   constructor(name: string, args: VirtualMachineArgs, opts?: pulumi.ComponentResourceOptions) {
     super('VirtualMachine', name, args, opts);
+    const { jitAccess } = args;
+    if (jitAccess?.disableLocalAccount && !jitAccess.entraLogin)
+      throw new Error(`VirtualMachine "${name}": jitAccess.disableLocalAccount needs jitAccess.entraLogin.`);
+    if (jitAccess?.entraLogin && (!args.osProfile?.windowsConfiguration || !args.enableResourceIdentity))
+      throw new Error(`VirtualMachine "${name}": jitAccess.entraLogin needs a Windows VM with enableResourceIdentity.`);
 
-    const { vm, nic } = this.createVM();
+    const { vm, nic, login } = this.createVM();
     this.createSchedule(vm);
     this.createExtensions(vm);
     this.createMaintenance(vm);
-    this.jitGroup = this.createJitAccess(vm, nic);
+    this.jitGroup = this.createJitAccess(vm, nic, login);
 
     this.id = vm.id;
     this.resourceName = vm.name;
@@ -286,7 +303,7 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
       },
     );
 
-    return { vm, nic };
+    return { vm, nic, login: credential.login };
   }
 
   private createCredentials() {
@@ -296,10 +313,18 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
 
     const password = this.createPassword();
 
-    this.addSecrets({
-      login: adminLogin,
-      pass: password.value,
-    });
+    // Not addSecrets: these must not be retained, so disableLocalAccount deletes them from the vault.
+    if (this.args.vaultInfo && !this.args.jitAccess?.disableLocalAccount) {
+      const contentType = `VirtualMachine ${this.name}`; // the value addSecrets used, so the stored secrets do not diff
+      new VaultSecrets(
+        this.name,
+        {
+          vaultInfo: this.args.vaultInfo,
+          secrets: { login: { value: adminLogin, contentType }, pass: { value: password.value, contentType } },
+        },
+        { ...this.childOpts, parent: this, retainOnDelete: false },
+      );
+    }
 
     return { login: adminLogin, pass: password.value };
   }
@@ -318,11 +343,11 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
   }
 
   /**
-   * Bastion checks Reader on the VM, its NIC and the Bastion host itself, and starting the VM needs
-   * `virtualMachines/start/action` — carried by the built-in power-on role without the delete and disk
-   * rights that Virtual Machine Contributor would also hand over.
+   * Bastion checks Reader on the VM, its NIC and the Bastion host itself. Start, restart, powerOff and
+   * deallocate come from the built-in power on/off role, without the delete and disk rights that
+   * Virtual Machine Contributor would also hand over.
    */
-  private createJitAccess(vm: compute.VirtualMachine, nic: nw.NetworkInterface) {
+  private createJitAccess(vm: compute.VirtualMachine, nic: nw.NetworkInterface, login: pulumi.Output<string>) {
     const { jitAccess } = this.args;
     if (!jitAccess) return undefined;
 
@@ -331,18 +356,23 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
       {
         members: jitAccess.members,
         owners: jitAccess.owners,
-        description: `Just-in-time start and Bastion access to ${this.name}`,
+        description: `Just-in-time power and Bastion access to ${this.name}`,
       },
       { ...this.childOpts, parent: this },
     );
 
     const grants: Array<{ suffix: string; scope: pulumi.Input<string>; roleName: string }> = [
-      { suffix: 'start', scope: vm.id, roleName: 'Desktop Virtualization Power On Contributor' },
+      // a new suffix, so the old start-only assignment is replaced rather than its role changed in place
+      { suffix: 'power', scope: vm.id, roleName: 'Desktop Virtualization Power On Off Contributor' },
       { suffix: 'vm-reader', scope: vm.id, roleName: 'Reader' },
       { suffix: 'nic-reader', scope: nic.id, roleName: 'Reader' },
     ];
     if (jitAccess.bastionId) {
       grants.push({ suffix: 'bastion-reader', scope: jitAccess.bastionId, roleName: 'Reader' });
+    }
+    if (jitAccess.entraLogin) {
+      grants.push({ suffix: 'admin-login', scope: vm.id, roleName: 'Virtual Machine Administrator Login' });
+      this.createEntraLogin(vm, login);
     }
 
     grants.forEach(({ suffix, scope, roleName }) => {
@@ -360,6 +390,42 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
     });
 
     return group.getOutputs();
+  }
+
+  /**
+   * The extension joins the VM to Entra through its system-assigned identity. The local admin cannot be
+   * removed from `osProfile` (Windows requires it and it is immutable), so it is switched off inside the guest.
+   * Break-glass: set disableLocalAccount back to false, or use "Reset password" in the portal.
+   */
+  private createEntraLogin(vm: compute.VirtualMachine, login: pulumi.Output<string>) {
+    const { rsGroup, jitAccess } = this.args;
+
+    const extension = new compute.VirtualMachineExtension(
+      `${this.name}-aad-login`,
+      {
+        ...rsGroup,
+        vmName: vm.name,
+        vmExtensionName: 'AADLoginForWindows',
+        publisher: 'Microsoft.Azure.ActiveDirectory',
+        type: 'AADLoginForWindows',
+        typeHandlerVersion: '2.2',
+        autoUpgradeMinorVersion: true,
+      },
+      { ...this.childOpts, parent: this, dependsOn: vm, deletedWith: vm },
+    );
+
+    const cmd = jitAccess?.disableLocalAccount ? 'Disable-LocalUser' : 'Enable-LocalUser';
+    new compute.VirtualMachineRunCommandByVirtualMachine(
+      `${this.name}-local-account`,
+      {
+        ...rsGroup,
+        vmName: vm.name,
+        runCommandName: 'local-account',
+        source: { script: pulumi.interpolate`${cmd} -Name '${login}' -ErrorAction Stop` },
+        treatFailureAsDeploymentFailure: true,
+      },
+      { ...this.childOpts, parent: this, dependsOn: extension, deletedWith: vm },
+    );
   }
 
   private createSchedule(vm: compute.VirtualMachine) {

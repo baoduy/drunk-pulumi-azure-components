@@ -187,7 +187,9 @@ describe('VirtualMachine — just-in-time access group', () => {
     });
     await pulumi.output(vm.id).promise();
     if (props.jitAccess) await pulumi.output(vm.jitGroup!.objectId).promise();
-    await waitFor(() => groupAssignments().length >= (props.jitAccess ? (props.jitAccess.bastionId ? 4 : 3) : 0));
+    const jit = props.jitAccess;
+    const expected = jit ? 3 + (jit.bastionId ? 1 : 0) + (jit.entraLogin ? 1 : 0) : 0;
+    await waitFor(() => groupAssignments().length >= expected);
     return vm;
   }
 
@@ -211,7 +213,7 @@ describe('VirtualMachine — just-in-time access group', () => {
     expect(groupAssignments()).toHaveLength(0);
   });
 
-  test('jitAccess grants start on the VM plus Reader on the VM, its NIC and the Bastion', async () => {
+  test('jitAccess grants start/restart/stop on the VM plus Reader on the VM, its NIC and the Bastion', async () => {
     await createVmAndSettle('jit-full', { jitAccess: { bastionId: 'bastion_id' } });
 
     expect(captured.filter((c) => c.type === 'azuread:index/group:Group')).toHaveLength(1);
@@ -224,10 +226,66 @@ describe('VirtualMachine — just-in-time access group', () => {
     ).toEqual([
       'jit-full-jit-bastion-reader',
       'jit-full-jit-nic-reader',
-      'jit-full-jit-start',
+      'jit-full-jit-power',
       'jit-full-jit-vm-reader',
     ]);
     expect(groupAssignments().map((a) => a.inputs.scope)).toContain('bastion_id');
+  });
+
+  test('the power grant is the on/off role, not the start-only one', async () => {
+    await createVmAndSettle('jit-power', { jitAccess: {} });
+    const { getRoleDefinitionByName } = require('../../src/azAd/helpers/rolesBuiltIn');
+    const power = groupAssignments().find((a) => a.name === 'jit-power-jit-power');
+    expect(power?.inputs.roleDefinitionId).toBe(
+      getRoleDefinitionByName('Desktop Virtualization Power On Off Contributor').id,
+    );
+  });
+
+  const windowsJit = (jitAccess: object) => ({
+    osProfile: { windowsConfiguration: {} },
+    enableResourceIdentity: true,
+    vaultInfo: { id: 'vault_id', resourceName: 'vault', resourceGroupName: 'rg' },
+    jitAccess,
+  });
+  const ofType = (type: string) => captured.filter((c) => c.type === type);
+  const runCommandScript = async () => {
+    await waitFor(() => ofType('azure-native:compute:VirtualMachineRunCommandByVirtualMachine').length > 0);
+    return ofType('azure-native:compute:VirtualMachineRunCommandByVirtualMachine')[0]?.inputs.source.script;
+  };
+
+  test('entraLogin installs AADLoginForWindows and grants the group admin login; the local admin stays on', async () => {
+    await createVmAndSettle('jit-entra', windowsJit({ entraLogin: true }));
+
+    const ext = ofType('azure-native:compute:VirtualMachineExtension').find((e) => e.name === 'jit-entra-aad-login');
+    expect(ext?.inputs).toMatchObject({ publisher: 'Microsoft.Azure.ActiveDirectory', type: 'AADLoginForWindows' });
+    expect(groupAssignments().map((a) => a.name)).toContain('jit-entra-jit-admin-login');
+    expect(await runCommandScript()).toMatch(/^Enable-LocalUser -Name '/);
+  });
+
+  test('disableLocalAccount disables the local admin inside Windows', async () => {
+    await createVmAndSettle('jit-nolocal', windowsJit({ entraLogin: true, disableLocalAccount: true }));
+
+    expect(await runCommandScript()).toMatch(/^Disable-LocalUser -Name '.+' -ErrorAction Stop$/);
+  });
+
+  test('disableLocalAccount without entraLogin, or entraLogin on Linux, is refused', () => {
+    expect(
+      () =>
+        new VirtualMachine('bad1', {
+          ...windowsJit({ disableLocalAccount: true }),
+          rsGroup: { resourceGroupName: 'rg', location: 'eastus' },
+          network: { subnetId: 's' },
+        } as any),
+    ).toThrow(/needs jitAccess.entraLogin/);
+    expect(
+      () =>
+        new VirtualMachine('bad2', {
+          enableResourceIdentity: true,
+          jitAccess: { entraLogin: true },
+          rsGroup: { resourceGroupName: 'rg', location: 'eastus' },
+          network: { subnetId: 's' },
+        } as any),
+    ).toThrow(/needs a Windows VM/);
   });
 
   test('without a bastionId the Bastion assignment is left out', async () => {

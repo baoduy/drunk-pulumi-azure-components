@@ -232,6 +232,25 @@ describe('VirtualMachine — just-in-time access group', () => {
     expect(groupAssignments().map((a) => a.inputs.scope)).toContain('bastion_id');
   });
 
+  // Azure deletes only VM-scoped assignments with the VM: a deletedWith on the NIC or Bastion ones would orphan them
+  test('only the VM-scoped jit grants are deletedWith the VM', async () => {
+    const { captureResourceParents } = require('../testUtils/pulumiParentSpy');
+    const spy = captureResourceParents();
+    try {
+      await createVmAndSettle('jit-del', { jitAccess: { bastionId: 'bastion_id' } });
+    } finally {
+      spy.restore();
+    }
+    const deletedWith = (suffix: string) =>
+      spy.captured.find(
+        (c: any) => c.type === 'azure-native:authorization:RoleAssignment' && c.name === `jit-del-jit-${suffix}`,
+      )?.opts.deletedWith;
+    expect(deletedWith('power')).toBeDefined();
+    expect(deletedWith('vm-reader')).toBeDefined();
+    expect(deletedWith('nic-reader')).toBeUndefined();
+    expect(deletedWith('bastion-reader')).toBeUndefined();
+  });
+
   test('the power grant is the on/off role, not the start-only one', async () => {
     await createVmAndSettle('jit-power', { jitAccess: {} });
     const { getRoleDefinitionByName } = require('../../src/azAd/helpers/rolesBuiltIn');

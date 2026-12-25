@@ -137,12 +137,13 @@ export abstract class BaseResourceComponent<TArgs extends BaseArgs> extends Base
       return new RoleAssignment(
         n,
         {
-          principalId: id,
+          // pass the original inputs, not the resolved strings: they carry the dependency that deletes this first
+          principalId,
           principalType,
           roleName: role,
-          scope: s,
+          scope,
         },
-        { parent: this, deletedWith: this },
+        { parent: this },
       );
     });
   }

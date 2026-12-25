@@ -940,7 +940,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
               roleName: 'Container Registry Repository Reader',
               scope: attachToAcr.id,
             },
-            { dependsOn: aks.resource, deletedWith: aks.resource, parent: this },
+            { dependsOn: aks.resource, parent: this },
           ),
       );
     }

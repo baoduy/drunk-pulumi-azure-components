@@ -24,7 +24,7 @@ export class RoleAssignment extends BaseComponent<RoleAssignmentArgs> {
         ...props,
         roleDefinitionId: role.id,
       },
-      { ...opts, deletedWith: this, parent: this },
+      { ...opts, parent: this },
     );
 
     this.id = assignment.id;

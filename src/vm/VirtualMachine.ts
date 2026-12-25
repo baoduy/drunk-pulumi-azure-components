@@ -387,7 +387,8 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
           // a just-created group has not replicated yet: without this the assignment fails PrincipalNotFound
           principalType: 'Group',
         },
-        { ...this.childOpts, parent: this, dependsOn: group, deletedWith: vm },
+        // only a VM-scoped assignment goes with the VM: the NIC and Bastion ones must be deleted explicitly
+        { ...this.childOpts, parent: this, dependsOn: group, deletedWith: scope === vm.id ? vm : undefined },
       );
     });
 

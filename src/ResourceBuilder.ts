@@ -190,7 +190,7 @@ export class ResourceBuilder extends BaseComponent<ResourceBuilderArgs> {
         new RoleAssignment(
           `${this.name}-${role}-${id}`,
           {
-            principalId: id,
+            principalId, // the original input, so the assignment depends on the principal and is deleted first
             principalType,
             roleName: role,
             scope: resourceId,

@@ -201,7 +201,7 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
         type: 'keyVault',
         ...network.privateLink,
       },
-      { dependsOn: vault, deletedWith: vault, parent: this },
+      { dependsOn: vault, parent: this },
     );
   }
 

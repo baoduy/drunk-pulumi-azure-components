@@ -299,7 +299,7 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
             type: 'storage',
             storageType: t,
           },
-          { dependsOn: stg, deletedWith: stg, parent: this },
+          { dependsOn: stg, parent: this },
         ),
     );
   }

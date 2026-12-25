@@ -205,7 +205,7 @@ export class AppJob extends BaseResourceComponent<AppJobArgs> {
           volumes: template.volumes,
         },
       },
-      { ...this.opts, parent: this, deletedWith: this },
+      { ...this.opts, parent: this },
     );
   }
 }

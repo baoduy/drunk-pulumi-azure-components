@@ -308,7 +308,7 @@ export class AppRegistration extends BaseComponent<AppRegistrationArgs> {
         new RoleAssignment(
           `${this.name}-${role.roleName}`,
           { ...role, principalId: sv.objectId, principalType: 'ServicePrincipal' },
-          { dependsOn: sv, deletedWith: sv, parent: this },
+          { dependsOn: sv, parent: this },
         ),
     );
   }

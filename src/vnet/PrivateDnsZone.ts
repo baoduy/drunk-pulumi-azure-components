@@ -120,7 +120,7 @@ export class PrivateDnsZone extends BaseComponent<PrivateDnsZoneArgs> {
             registrationEnabled: false,
             virtualNetwork: { id: v.vnetId },
           },
-          { dependsOn: zone, deletedWith: zone, deleteBeforeReplace: true, parent: this },
+          { dependsOn: zone, deleteBeforeReplace: true, parent: this },
         );
       }),
     );

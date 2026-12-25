@@ -74,6 +74,8 @@ export const createGitRunnerJob = ({
     configuration: {
       registries: configuration.registries,
       triggerType: 'Event',
+      // A retried replica reuses an already-consumed registration token and can never register.
+      replicaRetryLimit: 0,
       eventTriggerConfig: {
         parallelism: 1,
         replicaCompletionCount: 1,
@@ -129,6 +131,93 @@ export const createGitRunnerJob = ({
               value: pulumi.interpolate`https://api.github.com/repos/${configuration.gitRepoOwner}/${configuration.gitRepoName}/actions/runners/registration-token`,
             },
           ],
+        },
+      ],
+    },
+  };
+};
+
+/**
+ * Self-hosted Azure Pipelines agent as an event-driven Container Apps job (KEDA `azure-pipelines` scaler).
+ * https://learn.microsoft.com/en-us/azure/container-apps/tutorial-ci-cd-runners-jobs?pivots=container-apps-jobs-self-hosted-ci-cd-azure-pipelines
+ *
+ * Pipelines fail on a pool with no agent registered, so also create one job with `placeholder: true`
+ * and start it once (`az containerapp job start`): it registers an offline agent and exits.
+ * The PAT needs only "Agent Pools (Read & manage)". The image must honour AZP_PLACEHOLDER and run a single job.
+ */
+export const createAzureDevOpsAgentJob = ({
+  enableResourceIdentity,
+  configuration,
+  container,
+  placeholder,
+}: types.WithResourceIdentityFlag & {
+  configuration: {
+    /** e.g. https://dev.azure.com/my-org */
+    organizationUrl: pulumi.Input<string>;
+    poolName: pulumi.Input<string>;
+    registries?: pulumi.Input<pulumi.Input<inputs.app.RegistryCredentialsArgs>[]>;
+    azpTokenSecret: Omit<AppSecretArgs, 'name'>;
+  };
+  container: {
+    image: pulumi.Input<string>;
+    resources?: pulumi.Input<inputs.app.ContainerResourcesArgs>;
+  };
+  /** Manual one-shot job that only registers the offline placeholder agent. */
+  placeholder?: boolean;
+}): ContainerJobsArgs => {
+  const env: inputs.app.EnvironmentVarArgs[] = [
+    { name: 'AZP_TOKEN', secretRef: 'personal-access-token' },
+    { name: 'AZP_URL', secretRef: 'organization-url' },
+    { name: 'AZP_POOL', value: configuration.poolName },
+  ];
+  if (placeholder) {
+    env.push({ name: 'AZP_PLACEHOLDER', value: '1' }, { name: 'AZP_AGENT_NAME', value: 'placeholder-agent' });
+  }
+
+  return {
+    enableResourceIdentity,
+    configuration: {
+      registries: configuration.registries,
+      replicaRetryLimit: 0,
+      ...(placeholder
+        ? { triggerType: 'Manual', replicaTimeout: 300, manualTriggerConfig: {} }
+        : {
+            triggerType: 'Event',
+            eventTriggerConfig: {
+              scale: {
+                minExecutions: 0,
+                maxExecutions: 10,
+                pollingInterval: 30,
+                rules: [
+                  {
+                    name: 'azure-pipelines',
+                    type: 'azure-pipelines',
+                    metadata: { poolName: configuration.poolName, targetPipelinesQueueLength: '1' },
+                    auth: [
+                      { triggerParameter: 'personalAccessToken', secretRef: 'personal-access-token' },
+                      { triggerParameter: 'organizationURL', secretRef: 'organization-url' },
+                    ],
+                  },
+                ],
+              },
+            },
+          }),
+      secrets: [
+        { ...configuration.azpTokenSecret, name: 'personal-access-token' },
+        {
+          name: 'organization-url',
+          // The agent and the scaler both break on a trailing slash.
+          value: pulumi.output(configuration.organizationUrl).apply((u) => u.replace(/\/+$/, '')),
+        },
+      ],
+    },
+    template: {
+      containers: [
+        {
+          name: 'azp-agent',
+          image: container.image,
+          resources: container.resources ?? { cpu: 2, memory: '4.0Gi' },
+          env,
         },
       ],
     },

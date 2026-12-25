@@ -112,7 +112,6 @@ export class PrivateEndpoint extends BaseComponent<PrivateEndpointArgs> {
         },
         {
           dependsOn: privateEndpoint,
-          deletedWith: privateEndpoint,
           parent: this,
         },
       ).getOutputs();

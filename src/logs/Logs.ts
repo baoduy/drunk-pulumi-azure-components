@@ -225,7 +225,7 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
           { name: `${this.name}-ampls-conn`, groupIds: ['azuremonitor'], privateLinkServiceId: scope.id },
         ],
       },
-      { dependsOn: scope, deletedWith: scope, parent: this },
+      { dependsOn: scope, parent: this },
     );
 
     const vnetId = pulumi

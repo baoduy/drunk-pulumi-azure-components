@@ -314,7 +314,7 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
         type: 'azApi',
         resourceInfo: service,
       },
-      { dependsOn: service, deletedWith: service, parent: this },
+      { dependsOn: service, parent: this },
     );
   }
 

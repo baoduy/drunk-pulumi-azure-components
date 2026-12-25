@@ -268,7 +268,7 @@ export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
           terminationGracePeriodSeconds: template.terminationGracePeriodSeconds ?? 30,
         },
       },
-      { ...this.opts, parent: this, deletedWith: this },
+      { ...this.opts, parent: this },
     );
   }
 

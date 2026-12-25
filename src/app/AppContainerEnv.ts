@@ -428,7 +428,7 @@ export class AppContainerEnv extends BaseResourceComponent<AppContainerEnvArgs> 
             defaultUAssignedId: appArgs.defaultUAssignedId ?? defaultUAssignedId,
             managedEnvironmentId: env.id,
           },
-          { dependsOn: [env, ...envResources], deletedWith: env, parent: this },
+          { dependsOn: [env, ...envResources], parent: this },
         ),
       ]),
     );
@@ -451,7 +451,7 @@ export class AppContainerEnv extends BaseResourceComponent<AppContainerEnvArgs> 
             defaultUAssignedId: appArgs.defaultUAssignedId ?? defaultUAssignedId,
             managedEnvironmentId: env.id,
           },
-          { dependsOn: [env, ...envResources], deletedWith: env, parent: this },
+          { dependsOn: [env, ...envResources], parent: this },
         ),
     );
   }

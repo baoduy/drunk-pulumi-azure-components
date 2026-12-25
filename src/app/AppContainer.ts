@@ -12,6 +12,21 @@ export type AppSecretArgs = {
   keyVaultUrl?: pulumi.Input<string>;
   identity?: pulumi.Input<string>;
 };
+
+export type AppCustomDomainArgs = Omit<inputs.app.CustomDomainArgs, 'certificateId'> & {
+  certificateId?: pulumi.Input<string>;
+  /** Name of a certificate uploaded to the managed environment (e.g. an `AppContainerEnv.certificates` key). */
+  certificateName?: pulumi.Input<string>;
+};
+
+/** Resolves `certificateName` to the environment certificate's id and binds it with SNI unless told otherwise. */
+export const resolveCustomDomains = (managedEnvironmentId: pulumi.Input<string>, domains?: AppCustomDomainArgs[]) =>
+  domains?.map(({ certificateName, ...domain }) => {
+    const certificateId =
+      domain.certificateId ??
+      (certificateName ? pulumi.interpolate`${managedEnvironmentId}/certificates/${certificateName}` : undefined);
+    return { ...domain, certificateId, bindingType: domain.bindingType ?? (certificateId ? 'SniEnabled' : undefined) };
+  });
 /**
  * Azure Container App component providing secure, serverless container execution
  * with auto-scaling, ingress, and managed environment integration.
@@ -46,7 +61,12 @@ export interface AppContainerArgs
     /** Revision suffix */
     revisionSuffix?: pulumi.Input<string>;
     /** Service bindings */
-    serviceBinds?: pulumi.Input<pulumi.Input<inputs.app.ServiceBindArgs>[]>;
+    serviceBinds?: Array<
+      inputs.app.ServiceBindArgs & {
+        /** Name of a Java component on the managed environment (e.g. an `AppContainerEnv.javaComponents` key). */
+        javaComponentName?: pulumi.Input<string>;
+      }
+    >;
     /** Graceful termination period (seconds) */
     terminationGracePeriodSeconds?: pulumi.Input<number>;
   };
@@ -62,7 +82,6 @@ export interface AppContainerArgs
         | 'allowInsecure'
         | 'clientCertificateMode'
         | 'corsPolicy'
-        | 'customDomains'
         | 'exposedPort'
         | 'ipSecurityRestrictions'
         | 'stickySessions'
@@ -75,6 +94,8 @@ export interface AppContainerArgs
       external?: boolean;
       /** Target port */
       targetPort?: number;
+      /** Custom domains; `certificateName` refers to an environment certificate by name. */
+      customDomains?: AppCustomDomainArgs[];
       /** Traffic weights */
       traffic?: pulumi.Input<pulumi.Input<inputs.app.TrafficWeightArgs>[]>;
     };
@@ -102,6 +123,11 @@ export interface AppContainerArgs
     /** Max inactive revisions */
     maxInactiveRevisions?: pulumi.Input<number>;
   };
+
+  /** Built-in authentication (Easy Auth), created as the app's `current` auth config. */
+  authConfig?: Omit<app.ContainerAppsAuthConfigArgs, 'authConfigName' | 'containerAppName' | 'resourceGroupName'>;
+  /** Service-discovery resiliency policy (preview API), created as the app's `default` policy. */
+  resiliency?: Omit<app.AppResiliencyArgs, 'appName' | 'name' | 'resourceGroupName'>;
 }
 
 export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
@@ -115,6 +141,8 @@ export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
     super('AppContainer', name, args, opts);
 
     const containerApp = this.createContainerApp();
+    this.createAuthConfig(containerApp);
+    this.createResiliency(containerApp);
 
     this.id = containerApp.id;
     this.resourceName = containerApp.name;
@@ -148,6 +176,8 @@ export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
       managedEnvironmentId,
       template,
       configuration,
+      authConfig,
+      resiliency,
       ...props
     } = this.args;
 
@@ -179,6 +209,7 @@ export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
                     targetPort: configuration.ingress.targetPort ?? 80,
                     allowInsecure: configuration.ingress.allowInsecure ?? false,
                     traffic: configuration.ingress.traffic,
+                    customDomains: resolveCustomDomains(managedEnvironmentId, configuration.ingress.customDomains),
                   }
                 : undefined,
               dapr: configuration.dapr?.enabled
@@ -226,11 +257,45 @@ export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
           scale: template.scale,
           volumes: template.volumes,
           revisionSuffix: template.revisionSuffix,
-          serviceBinds: template.serviceBinds,
+          serviceBinds: template.serviceBinds?.map(({ javaComponentName, ...bind }) => ({
+            ...bind,
+            serviceId:
+              bind.serviceId ??
+              (javaComponentName
+                ? pulumi.interpolate`${managedEnvironmentId}/javaComponents/${javaComponentName}`
+                : undefined),
+          })),
           terminationGracePeriodSeconds: template.terminationGracePeriodSeconds ?? 30,
         },
       },
       { ...this.opts, parent: this, deletedWith: this },
+    );
+  }
+
+  private createAuthConfig(containerApp: app.ContainerApp) {
+    const { rsGroup, authConfig } = this.args;
+    if (!authConfig) return;
+
+    new app.ContainerAppsAuthConfig(
+      `${this.name}-auth`,
+      {
+        ...authConfig,
+        authConfigName: 'current',
+        containerAppName: containerApp.name,
+        resourceGroupName: rsGroup.resourceGroupName,
+      },
+      { dependsOn: containerApp, deletedWith: containerApp, parent: this },
+    );
+  }
+
+  private createResiliency(containerApp: app.ContainerApp) {
+    const { rsGroup, resiliency } = this.args;
+    if (!resiliency) return;
+
+    new app.AppResiliency(
+      `${this.name}-resiliency`,
+      { ...resiliency, name: 'default', appName: containerApp.name, resourceGroupName: rsGroup.resourceGroupName },
+      { dependsOn: containerApp, deletedWith: containerApp, parent: this },
     );
   }
 }

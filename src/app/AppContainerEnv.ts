@@ -72,7 +72,7 @@ export interface AppContainerEnvArgs
   vnetConfiguration?: {
     /** Subnet resource info for infrastructure components */
     infrastructureSubnet: types.SubResourceInputs;
-    /** Enable internal-only ingress */
+    /** Internal-only environment (no public IP). Default `true`. Outbound follows the subnet's route table / NAT gateway. */
     internal?: boolean;
     /** Platform-reserved CIDR (e.g., '10.0.0.0/23') - must not overlap with infrastructure subnet */
     platformReservedCidr?: pulumi.Input<string>;
@@ -166,13 +166,22 @@ export class AppContainerEnv extends BaseResourceComponent<AppContainerEnvArgs> 
       logs,
       workloadProfiles,
       zoneRedundant,
-      ...props
+      publicNetworkAccess,
+      customDomainConfiguration,
+      infrastructureResourceGroup,
+      peerAuthentication,
+      peerTrafficConfiguration,
     } = this.args;
 
     return new app.ManagedEnvironment(
       this.name,
       {
-        ...props,
+        // Listed, not spread: the args also carry apps, certificates and Dapr secrets that are not environment inputs.
+        customDomainConfiguration,
+        infrastructureResourceGroup,
+        peerAuthentication,
+        peerTrafficConfiguration,
+        publicNetworkAccess: publicNetworkAccess ?? 'Disabled',
         ...rsGroup,
 
         workloadProfiles: workloadProfiles ?? [
@@ -198,7 +207,8 @@ export class AppContainerEnv extends BaseResourceComponent<AppContainerEnvArgs> 
         vnetConfiguration: vnetConfiguration
           ? {
               infrastructureSubnetId: vnetConfiguration.infrastructureSubnet.id,
-              internal: vnetConfiguration.internal ?? false,
+              // Internal: no public IP, and no asymmetric return path when the subnet routes egress to a firewall.
+              internal: vnetConfiguration.internal ?? true,
               platformReservedCidr: vnetConfiguration.platformReservedCidr,
               platformReservedDnsIP: vnetConfiguration.platformReservedDnsIP,
             }

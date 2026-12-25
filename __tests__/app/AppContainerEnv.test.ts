@@ -41,6 +41,31 @@ describe('AppContainerEnv sub-resources', () => {
     );
   });
 
+  test('the environment is private by default and gets no app, certificate or Dapr props', async () => {
+    const captured = await buildEnv({
+      vnetConfiguration: { infrastructureSubnet: { id: 'subnet_id' } },
+      certificates: { wildcard: { value: 'pfx', password: 'pw' } },
+      daprComponents: { pubsub: { componentType: 'pubsub.azure.servicebus', secrets: [{ name: 's', value: 'v' }] } },
+      containerApps: { api: app() },
+    });
+
+    const env = registrationOf(captured, T('ManagedEnvironment'), 'cae');
+    expect(env.publicNetworkAccess).toBe('Disabled');
+    expect(env.vnetConfiguration.internal).toBe(true);
+    for (const key of ['certificates', 'daprComponents', 'containerApps', 'vaultInfo']) expect(env).not.toHaveProperty(key);
+  });
+
+  test('explicit public access and an external VNet are kept', async () => {
+    const captured = await buildEnv({
+      publicNetworkAccess: 'Enabled',
+      vnetConfiguration: { infrastructureSubnet: { id: 'subnet_id' }, internal: false },
+    });
+
+    const env = registrationOf(captured, T('ManagedEnvironment'), 'cae');
+    expect(env.publicNetworkAccess).toBe('Enabled');
+    expect(env.vnetConfiguration.internal).toBe(false);
+  });
+
   test('a custom domain certificateName resolves to the environment certificate id; a raw id passes through', async () => {
     const captured = await buildEnv({
       certificates: { wildcard: { value: 'pfx', password: 'pw' } },

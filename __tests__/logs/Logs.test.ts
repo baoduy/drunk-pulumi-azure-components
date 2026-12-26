@@ -313,12 +313,12 @@ describe('Logs — its own ReadOnly group is the only query access', () => {
     expect(wp!.inputs.features.enableLogAccessUsingOnlyResourcePermissions).toBe(false);
   });
 
-  test('the env contributor group joins it, the env readOnly group does not', async () => {
-    const { captured } = await deploy({ workspace: { enabled: true } });
+  test('the env groups never join it; groupMembers.readOnly does', async () => {
+    const { captured } = await deploy({ workspace: { enabled: true }, groupMembers: { readOnly: ['reader_oid'] } });
     const members = captured
       .filter((c) => c.type === 'azuread:index/groupMember:GroupMember')
       .map((m) => m.inputs.memberObjectId);
-    expect(members).toEqual(['env_contributor_oid']);
+    expect(members).toEqual(['reader_oid']);
   });
 
   test('no workspace, no group', async () => {

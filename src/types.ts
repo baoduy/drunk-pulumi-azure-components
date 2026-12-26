@@ -154,6 +154,13 @@ export type WithGroupRolesArgs = {
   groupRoles?: GroupRoleOutputTypes;
 };
 
+/**
+ * Members (user, group or principal object IDs) of a component's own access groups, keyed by group.
+ * A component with its own groups never links them to the env `groupRoles`, so the caller names everyone here,
+ * the deployer included.
+ */
+export type GroupMembersArgs<K extends string = GroupRoleTypes> = Partial<Record<K, pulumi.Input<string>[]>>;
+
 export type WorkspaceType = ResourceType & { customerId: string };
 export type WorkspaceInputs = AsInput<WorkspaceType>;
 export type WorkspaceOutputs = AsOutput<WorkspaceType>;

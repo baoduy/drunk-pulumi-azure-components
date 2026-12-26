@@ -150,6 +150,8 @@ export interface AzKubernetesArgs
   };
   /** An existing storage account that receives the cluster's resource logs. It must be in the same region as the cluster. */
   logStorage?: types.ResourceInputs;
+  /** Members of the cluster's own admin/contributor/readOnly groups. They are never linked to the env `groupRoles`. */
+  groupMembers?: types.GroupMembersArgs<types.GroupRoleTypes | 'admin'>;
 }
 
 export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
@@ -347,13 +349,26 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
    */
   private createAksGroupRoles() {
     const n = this.name.toUpperCase().includes('AKS') ? this.name : `${this.name}-AKS`;
-    const groups = new GroupRole(n, { preventDuplicateNames: true }, { ...this.childOpts, parent: this });
+    const { groupMembers } = this.args;
+    const groups = new GroupRole(
+      n,
+      {
+        preventDuplicateNames: true,
+        contributor: { members: groupMembers?.contributor },
+        readOnly: { members: groupMembers?.readOnly },
+      },
+      { ...this.childOpts, parent: this },
+    );
 
     // The cluster's own admin group, named as before GroupRole so the live `ROL <stack> AKS-ADMIN` is kept.
     // The alias covers stacks deployed while it briefly lived inside `groups`.
     const admin = new AzRole(
       `${n}-ADMIN`,
-      { preventDuplicateNames: true, description: `The Admin Group for AKS Cluster ${this.name}` },
+      {
+        preventDuplicateNames: true,
+        description: `The Admin Group for AKS Cluster ${this.name}`,
+        members: groupMembers?.admin,
+      },
       { ...this.childOpts, parent: this, aliases: [{ parent: groups }] },
     );
     new azAd.GroupMember(
@@ -361,10 +376,6 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
       { groupObjectId: groups.contributor.objectId, memberObjectId: admin.group.objectId },
       { dependsOn: admin, parent: this, retainOnDelete: true, aliases: [{ parent: groups }] },
     );
-
-    // Only the admin tier joins the org-wide read-only group, as it always has. The other two
-    // get what they need from this cluster alone, so neither gains rights outside it.
-    this.addMemberToGroupRole('readOnly', admin.group.objectId);
 
     return { groups: groups.getOutputs(), adminGroup: admin.getOutputs() };
   }

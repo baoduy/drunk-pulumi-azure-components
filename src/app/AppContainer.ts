@@ -1,6 +1,7 @@
 import * as app from '@pulumi/azure-native/app';
 import * as inputs from '@pulumi/azure-native/types/input';
 import * as pulumi from '@pulumi/pulumi';
+import crypto from 'crypto';
 
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import * as types from '../types';
@@ -181,6 +182,19 @@ export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
       ...props
     } = this.args;
 
+    // Secrets live in `configuration`, and Azure starts no new revision when only they change: running replicas keep
+    // the old values. Their hash in the template forces a new revision. A Key Vault secret is tracked by its versioned
+    // keyVaultUrl, which changes with the value; an unversioned URL is not covered.
+    const secretsHash = configuration?.secrets?.length
+      ? pulumi
+          .all(configuration.secrets.map((s) => s.keyVaultUrl ?? s.value))
+          .apply((v) => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16))
+      : undefined;
+    const withSecretsHash = (env: inputs.app.ContainerArgs['env']) =>
+      secretsHash
+        ? pulumi.all([env, secretsHash]).apply(([e, h]) => [...(e ?? []), { name: 'SECRETS_HASH', value: h }])
+        : env;
+
     return new app.ContainerApp(
       this.name,
       {
@@ -239,12 +253,13 @@ export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
               cpu: 0.25,
               memory: '0.5Gi',
             },
-            env:
+            env: withSecretsHash(
               c.env ??
-              configuration?.secrets?.map((s) => ({
-                name: s.name,
-                secretRef: s.name,
-              })),
+                configuration?.secrets?.map((s) => ({
+                  name: s.name,
+                  secretRef: s.name,
+                })),
+            ),
           })),
 
           initContainers: template.initContainers?.map((ic) => ({

@@ -358,6 +358,16 @@ describe('Logs — privateLink', () => {
   }
   const of = (captured: any[], type: string) => captured.filter((c) => c.type === type);
 
+  test('privateLinkScopedKind sets the kind of every scoped resource', async () => {
+    const captured = await deploy({
+      privateLink: { subnetInfo: { subnetId } },
+      privateLinkScopedKind: 'platformMetrics',
+      workspace: { enabled: true, appInsightEnabled: true },
+    });
+    const scoped = of(captured, 'azure-native:monitor:PrivateLinkScopedResource');
+    expect(scoped.map((r) => r.inputs.kind)).toEqual(['platformMetrics', 'platformMetrics']);
+  });
+
   test('scopes workspace + App Insights into an AMPLS, blocks public query, keeps public ingestion', async () => {
     const captured = await deploy({
       privateLink: { subnetInfo: { subnetId }, vnetLinks: [{ vnetId: spokeId }] },
@@ -371,6 +381,10 @@ describe('Logs — privateLink', () => {
         .map((r) => r.inputs.linkedResourceId)
         .sort(),
     ).toEqual(['logs1-ais_id', 'logs1-wp_id']);
+    // Azure's 2023-06-01-preview API rejects a scoped resource without a kind.
+    of(captured, 'azure-native:monitor:PrivateLinkScopedResource').forEach((r) =>
+      expect(r.inputs.kind).toBe('resource'),
+    );
 
     for (const type of ['azure-native:operationalinsights:Workspace', 'azure-native:applicationinsights:Component']) {
       const [rs] = of(captured, type);

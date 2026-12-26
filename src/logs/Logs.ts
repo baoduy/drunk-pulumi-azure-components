@@ -27,6 +27,11 @@ export interface LogsArgs extends BaseArgs, types.WithResourceGroupInputs {
    * `vnetLinks` links every private DNS zone to those VNets as well as the subnet's own.
    */
   privateLink?: PrivateEndpointType;
+  /**
+   * The `kind` of the workspace and App Insights links in the Private Link Scope. Default `resource`; Azure's API
+   * (2023-06-01-preview) rejects a link without one, and names `resource` or `platformMetrics` as the values.
+   */
+  privateLinkScopedKind?: az.monitor.PrivateLinkScopedResourceArgs['kind'];
 
   workspace?: {
     enabled: boolean;
@@ -188,7 +193,7 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
     wp: az.operationalinsights.Workspace | undefined,
     appInsight: az.applicationinsights.Component | undefined,
   ) {
-    const { privateLink, rsGroup } = this.args;
+    const { privateLink, privateLinkScopedKind = 'resource', rsGroup } = this.args;
     if (!wp || !privateLink) return;
 
     const scope = new az.monitor.PrivateLinkScope(
@@ -211,7 +216,12 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
         rs &&
         new az.monitor.PrivateLinkScopedResource(
           `${this.name}-ampls-${suffix}`,
-          { resourceGroupName: rsGroup.resourceGroupName, scopeName: scope.name, linkedResourceId: rs.id },
+          {
+            resourceGroupName: rsGroup.resourceGroupName,
+            scopeName: scope.name,
+            linkedResourceId: rs.id,
+            kind: privateLinkScopedKind,
+          },
           { dependsOn: [scope, rs], deletedWith: scope, parent: this },
         ),
     );

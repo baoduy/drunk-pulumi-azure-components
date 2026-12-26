@@ -81,12 +81,12 @@ describe('EntraIDResources', () => {
     ).toThrow(/joins unknown group 'biz-app'. Known groups: biz-apps\./);
   });
 
-  test('memberOfGroups without servicePrincipal.enable throws instead of silently skipping', () => {
+  test('memberOfGroups with servicePrincipal disabled throws instead of silently skipping', () => {
     expect(
       () =>
         new EntraIDResources('entra', {
           groups: { 'biz-apps': {} },
-          appRegistrations: { api: { memberOfGroups: ['biz-apps'] } },
+          appRegistrations: { api: { memberOfGroups: ['biz-apps'], servicePrincipal: { enable: false } } },
         }),
     ).toThrow(/servicePrincipal\.enable/);
   });

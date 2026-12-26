@@ -16,7 +16,7 @@ export interface EntraIDResourcesArgs extends types.WithVaultInfo {
       /**
        * Groups of this component the app's service principal joins: a `groups` key,
        * or `<groupRoles key>.contributor` / `<groupRoles key>.readOnly`.
-       * Added to `memberof`. Requires `servicePrincipal.enable`: the service principal is the member.
+       * Added to `memberof`. The service principal is the member, so `servicePrincipal.enable` must not be `false`.
        */
       memberOfGroups?: string[];
     }
@@ -43,10 +43,9 @@ export class EntraIDResources extends BaseComponent<EntraIDResourcesArgs> {
     }
 
     this.appRegistrations = mapValues(appRegistrations, (key, { memberOfGroups, ...app }) => {
-      // Not enabled on the caller's behalf: the service principal also gets a password (a new credential).
-      if (memberOfGroups?.length && !app.servicePrincipal?.enable)
+      if (memberOfGroups?.length && app.servicePrincipal?.enable === false)
         throw new Error(
-          `EntraIDResources '${name}': app registration '${key}' sets memberOfGroups but not servicePrincipal.enable.`,
+          `EntraIDResources '${name}': app registration '${key}' sets memberOfGroups but servicePrincipal.enable is false.`,
         );
       const joined = (memberOfGroups ?? []).map((ref) => {
         if (!refs[ref])

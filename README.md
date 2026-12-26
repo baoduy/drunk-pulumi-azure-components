@@ -106,7 +106,7 @@ const rs = new ResourceBuilder('my-stack', {
 const identities = new EntraIDResources('my-stack-apps', {
   vaultInfo: rs.vaultInfo,
   appRegistrations: {
-    api: { appType: 'native', servicePrincipal: { enable: true }, memberof: [entra.groups.ops] },
+    api: { servicePrincipal: { enable: true }, memberof: [entra.groups.ops] },
   },
 });
 
@@ -187,6 +187,7 @@ Group names follow `ROL <STACK> <NAME>`, upper case. `→` means "is a member of
 | **AzSql** (`src/database/AzSql.ts`) | `<name>-SQL-ADMIN` (`<name>-ADMIN` when the name has `sql`) | The server's Entra administrator (`administrators`), with Entra-only auth unless `administrators.azureAdOnlyAuthentication: false`. | `groupMembers.admin` |
 | **Postgres** (`src/database/Postgres.ts`) | `<name>-POSTGRES-ADMIN` (`<name>-ADMIN` when the name has `postgres`), only when `enableAzureADAdmin` | The server's Microsoft Entra administrator. | `groupMembers.admin` |
 | **MySql** (`src/database/MySql.ts`) | `<name>-MYSQL-ADMIN` (`<name>-ADMIN` when the name has `mysql`), only when `enableAzureADAdmin` | The server's Azure AD administrator. | `groupMembers.admin` |
+| **AppRegistration** (`src/azAd/AppRegistration.ts`) | `<app>-<role value>`, one per enabled app role that allows `User` | Assigned to its app role on the app's service principal. Declaring any app role forces `appRoleAssignmentRequired: true`, so only assigned principals can sign in. | `appRoles[].members` (users or service principals: nested groups are ignored by Entra ID) |
 | **VirtualMachine** (`src/vm/VirtualMachine.ts`) | `<name> JIT`, only when `jitAccess` is set | `Desktop Virtualization Power On Off Contributor` (VM), `Reader` (VM, NIC, and `jitAccess.bastionId`), and `Virtual Machine Administrator Login` (VM) when `jitAccess.entraLogin`. | `jitAccess.members` / `jitAccess.owners` |
 
 ### Who joins a Key Vault's groups

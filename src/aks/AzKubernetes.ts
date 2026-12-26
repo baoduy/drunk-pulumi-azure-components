@@ -259,10 +259,11 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
     return new AppRegistration(
       `${this.name}-identity`,
       {
-        redirectUris: extensions?.argoCd
-          ? [pulumi.interpolate`https://${extensions?.argoCd.argoCdDomain}/auth/callback`]
-          : undefined,
-        appType: 'web',
+        web: {
+          redirectUris: extensions?.argoCd
+            ? [pulumi.interpolate`https://${extensions?.argoCd.argoCdDomain}/auth/callback`]
+            : undefined,
+        },
         vaultInfo,
         //memberof: groupRoles ? [groupRoles.readOnly] : undefined,
         enableClientSecret: true,

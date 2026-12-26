@@ -34,6 +34,8 @@ export interface MySqlArgs
   };
   enableAzureADAdmin: boolean;
   databases?: Array<{ name: string }>;
+  /** Members of the server's own Entra admin group. It is never linked to the env `groupRoles`. */
+  groupMembers?: types.GroupMembersArgs<'admin'>;
 }
 
 export class MySql extends BaseResourceComponent<MySqlArgs> {
@@ -217,10 +219,10 @@ export class MySql extends BaseResourceComponent<MySqlArgs> {
       {
         preventDuplicateNames: true,
         description: `The Admin Group for Azure MySql ${this.name}`,
+        members: this.args.groupMembers?.admin,
       },
       { ...this.childOpts, parent: this },
     );
-    this.addMemberToGroupRole('readOnly', adminGroup.group.objectId);
 
     return adminGroup.getOutputs();
   }

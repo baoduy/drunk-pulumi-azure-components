@@ -32,6 +32,8 @@ export interface LogsArgs extends BaseArgs, types.WithResourceGroupInputs {
    * (2023-06-01-preview) rejects a link without one, and names `resource` or `platformMetrics` as the values.
    */
   privateLinkScopedKind?: az.monitor.PrivateLinkScopedResourceArgs['kind'];
+  /** Members of the Logs ReadOnly group, the only group allowed to query these logs. */
+  groupMembers?: types.GroupMembersArgs<'readOnly'>;
 
   workspace?: {
     enabled: boolean;
@@ -144,18 +146,16 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
 
   /**
    * The only group allowed to query these logs: `Log Analytics Reader` on the workspace and App Insights.
-   * Like the Key Vault groups, the env contributor group (the deployer) joins it; the env readOnly group does not.
+   * Never linked to the env `groupRoles`: members come from `groupMembers.readOnly` only.
    */
   private createReadOnlyGroup(
     wp: az.operationalinsights.Workspace | undefined,
     appInsight: az.applicationinsights.Component | undefined,
   ) {
     if (!wp) return undefined;
-    const { groupRoles } = this.args;
-
     const group = new AzRole(
       `${this.name}-LOGS readOnly`,
-      { preventDuplicateNames: true, members: groupRoles ? [groupRoles.contributor.objectId] : undefined },
+      { preventDuplicateNames: true, members: this.args.groupMembers?.readOnly },
       { ...this.childOpts, parent: this },
     ).getOutputs();
 

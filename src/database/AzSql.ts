@@ -107,6 +107,8 @@ export interface AzSqlArgs
     retentionDays?: number;
   };
   databases?: Record<string, AzSqlDbType>;
+  /** Members of the server's own Entra admin group. It is never linked to the env `groupRoles`. */
+  groupMembers?: types.GroupMembersArgs<'admin'>;
 }
 
 /** Only plain-string SKU values are classified; an unresolved `Input` counts as unknown. */
@@ -165,17 +167,15 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
 
   private createAdminGroupRole() {
     const n = this.name.toLowerCase().includes('sql') ? `${this.name}-ADMIN` : `${this.name}-SQL-ADMIN`;
-    const aksAdminGroup = new AzRole(
+    return new AzRole(
       n,
       {
         preventDuplicateNames: true,
         description: `The Admin Group for Azure SQL ${this.name}`,
+        members: this.args.groupMembers?.admin,
       },
       { ...this.childOpts, parent: this },
     );
-    this.addMemberToGroupRole('readOnly', aksAdminGroup.group.objectId);
-
-    return aksAdminGroup;
   }
 
   private createSql() {

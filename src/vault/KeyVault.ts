@@ -34,6 +34,8 @@ export interface KeyVaultArgs
   };
 
   additionalSecrets?: { [key: string]: SecretItemArgs };
+  /** Members of the vault's own groups. Writing secrets (`additionalSecrets`, other components' secrets) needs the deployer in `contributor`. */
+  groupMembers?: types.GroupMembersArgs;
 }
 
 export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
@@ -125,18 +127,19 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
 
   /**
    * One Contributor and one ReadOnly group per vault (GroupRole nests contributor -> readOnly).
-   * The org-wide contributor group joins the vault contributor group so the deployer can still write
-   * secrets/keys/certs. The shared default identity joins readOnly. Every other component that reads
-   * the vault joins readOnly itself through `addMemberToVaultRole`.
+   * Never linked to the env `groupRoles`: members come from `groupMembers`, plus the shared default identity
+   * in readOnly. Every other component that reads the vault joins readOnly itself through `addMemberToVaultRole`.
    */
   private createGroupRoles() {
-    const { groupRoles, defaultUAssignedId } = this.args;
+    const { groupMembers, defaultUAssignedId } = this.args;
     return new GroupRole(
       `${this.name}-KV`,
       {
         preventDuplicateNames: true,
-        contributor: { members: groupRoles ? [groupRoles.contributor.objectId] : undefined },
-        readOnly: { members: defaultUAssignedId ? [defaultUAssignedId.principalId] : undefined },
+        contributor: { members: groupMembers?.contributor },
+        readOnly: {
+          members: [...(defaultUAssignedId ? [defaultUAssignedId.principalId] : []), ...(groupMembers?.readOnly ?? [])],
+        },
       },
       { ...this.childOpts, parent: this },
     ).getOutputs();
@@ -219,7 +222,7 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
         },
         secrets: additionalSecrets,
       },
-      // The deployer writes through the vault contributor role, which no longer exists at resource-group level.
+      // The deployer writes through the vault contributor group, so it must be in `groupMembers.contributor`.
       { dependsOn: [vault, ...roleAssignments], retainOnDelete: true, deletedWith: vault, parent: this },
     );
   }

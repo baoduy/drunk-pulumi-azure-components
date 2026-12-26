@@ -92,6 +92,13 @@ describe('Postgres — Entra administrator and login secret (DRK-1819)', () => {
     expect(captured.filter((c) => c.type === ENTRA_ADMIN_TYPE)).toHaveLength(1);
   });
 
+  test('S3b — the admin group takes groupMembers.admin and never joins the env readOnly group', async () => {
+    const captured = await buildPostgres({ enableAzureADAdmin: true, groupRoles, groupMembers: { admin: ['DBA-OID'] } });
+    const members = captured.filter((c) => c.type === 'azuread:index/groupMember:GroupMember');
+    expect(members.map((m) => m.inputs.memberObjectId)).toEqual(['DBA-OID']);
+    expect(members.some((m) => m.inputs.groupObjectId === groupRoles.readOnly.objectId)).toBe(false);
+  });
+
   test('S4 — omitted administratorLogin writes the generated login to the login secret', async () => {
     const captured = await buildPostgres({ vaultInfo, administratorLogin: undefined });
 

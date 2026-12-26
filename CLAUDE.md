@@ -42,6 +42,7 @@ Package manager is **pnpm** (`packageManager: pnpm@11.3.0`). Do not run `npm ins
 ## Editing Rules
 
 - **Security-sensitive surface**: `src/vault/`, `src/azAd/`, anything touching `keyvault-*`, RBAC role assignments, network ACLs (`netmask`), or `openpgp`. Treat changes here as security-reviewable — no widening of IAM scope, no public endpoints, no plaintext secret handling without explicit ask.
+- **Env roles vs dedicated roles**: the env `groupRoles` (contributor/readOnly) are the shared roles for components that have **no** access groups of their own. A component that creates its own groups (`GroupRole`/`AzRole`, e.g. KeyVault, Logs, AKS, AzSql/Postgres/MySql admin) must never link them to the env roles in either direction: do not put an env group into its groups' `members`, and do not `addMemberToGroupRole` one of its groups into an env group. Expose a `groupMembers?: types.GroupMembersArgs<...>` prop instead and let the caller name every member, the deployer included. When you add or change a dedicated group, its roles or who joins a vault group, update the "Access Groups and Roles" tables in `README.md`.
 - **Build output**: never edit `bin/`. If `bin/` looks wrong, fix the source and rebuild.
 - **Lockfile**: mutate `pnpm-lock.yaml` only via `pnpm install` / `pnpm update`. Never hand-edit.
 - **Azure SDK shapes shift between minor versions of `@pulumi/azure-native`**. When in doubt about a resource's property names or enum values, consult Microsoft Learn / Pulumi registry rather than guessing.

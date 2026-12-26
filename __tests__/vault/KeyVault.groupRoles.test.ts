@@ -77,13 +77,18 @@ describe('KeyVault — its own access groups', () => {
     expect(readOnlyDataActions).not.toContain('Microsoft.KeyVault/vaults/certificates/read');
   });
 
-  test('the org contributor group (the deployer) joins the vault contributor group, the org read-only group does not', async () => {
-    const { vault, captured } = deployVault();
+  test('the env groups never join the vault groups; groupMembers does', async () => {
+    const { vault, captured } = deployVault({
+      groupMembers: { contributor: ['deployer_oid'], readOnly: ['reader_oid'] },
+    });
     await settle(require('@pulumi/pulumi'), vault.id);
 
-    const members = ofType(captured, 'azuread:index/groupMember:GroupMember').map((m) => m.inputs.memberObjectId);
-    expect(members).toContain('org_contributor_oid');
-    expect(members).not.toContain('org_readonly_oid');
+    const members = ofType(captured, 'azuread:index/groupMember:GroupMember');
+    const groupOf = (oid: string) => String(members.find((m) => m.inputs.memberObjectId === oid)?.inputs.groupObjectId);
+    expect(members.map((m) => m.inputs.memberObjectId)).not.toContain('org_contributor_oid');
+    expect(members.map((m) => m.inputs.memberObjectId)).not.toContain('org_readonly_oid');
+    expect(groupOf('deployer_oid')).toMatch(/-contributor_oid$/i);
+    expect(groupOf('reader_oid')).toMatch(/-readonly_oid$/i);
   });
 
   test('the shared default identity joins the vault read-only group, and the groups are in the outputs', async () => {

@@ -110,6 +110,44 @@ See `pulumi-test/samples/` for more usage examples.
 - **app/**: App Service, IoT Hub, Logic Apps, SignalR
 - **services/**: Automation, Search, Service Bus
 
+## Access Groups and Roles
+
+Access is "add someone to an Entra group", not "assign a role by hand". There are two kinds of group.
+
+### Env roles (shared)
+
+The env `groupRoles` (`contributor`, `readOnly`) are made once per stack by `ResourceBuilder` (`groupRolesCreate`) and passed to components. They are the shared roles for components that have **no** groups of their own. `RsGroup` grants them the lists in `rsRoleDefinitions` (`src/azAd/helpers/rsRoleDefinition.ts`) at resource-group scope, but only the lists passed in its `roleAssignments`; by default it grants nothing (the `rsGroup` list is empty on purpose, so env readOnly cannot query every Log Analytics workspace).
+
+### Dedicated groups
+
+These components create their own groups and grant roles on themselves only. Their groups are **never linked to the env roles**, in either direction: no env group is a member of them, and none of them joins an env group. Set members through each component's `groupMembers` prop (`types.GroupMembersArgs`), the deployer included.
+
+Group names follow `ROL <STACK> <NAME>`, upper case. `→` means "is a member of", so the left group gets everything the right one has.
+
+| Component | Groups | Roles / permissions (scope) | Members |
+|---|---|---|---|
+| **KeyVault** (`src/vault/KeyVault.ts`) | `<name>-KV CONTRIBUTOR` → `<name>-KV READONLY` | **readOnly** (vault): `Key Vault Crypto Service Encryption User`, plus the custom `Key Vault Read By Url (<vault>)` (`secrets/getSecret/action` only: secrets and certs are read by URL, never listed).<br>**contributor** (vault): `Key Vault Certificates Officer`, `Key Vault Crypto Officer`, `Key Vault Secrets Officer`. | `groupMembers.contributor` / `.readOnly`. The shared default identity joins readOnly. **The deployer must be in `contributor`** to write `additionalSecrets` or any component's vault secrets. |
+| **Logs** (`src/logs/Logs.ts`) | `<name>-LOGS READONLY` (only when a workspace is created) | `Log Analytics Reader` (workspace and App Insights). The workspace is in workspace-permission mode, so this group is the only way to query. | `groupMembers.readOnly` |
+| **AzKubernetes** (`src/aks/AzKubernetes.ts`) | `<name>-AKS ADMIN` → `<name>-AKS CONTRIBUTOR` → `<name>-AKS READONLY` | **admin**: cluster-admin inside Kubernetes via `aadProfile.adminGroupObjectIDs` (set only when `groupRoles` is passed).<br>**contributor** (cluster): `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Writer` (core objects and secrets, not CRDs or RBAC).<br>**readOnly** (cluster): `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Reader`. | `groupMembers.admin` / `.contributor` / `.readOnly` |
+| **AzSql** (`src/database/AzSql.ts`) | `<name>-SQL-ADMIN` (`<name>-ADMIN` when the name has `sql`) | The server's Entra administrator (`administrators`), with Entra-only auth unless `administrators.azureAdOnlyAuthentication: false`. | `groupMembers.admin` |
+| **Postgres** (`src/database/Postgres.ts`) | `<name>-POSTGRES-ADMIN` (`<name>-ADMIN` when the name has `postgres`), only when `enableAzureADAdmin` | The server's Microsoft Entra administrator. | `groupMembers.admin` |
+| **MySql** (`src/database/MySql.ts`) | `<name>-MYSQL-ADMIN` (`<name>-ADMIN` when the name has `mysql`), only when `enableAzureADAdmin` | The server's Azure AD administrator. | `groupMembers.admin` |
+| **VirtualMachine** (`src/vm/VirtualMachine.ts`) | `<name> JIT`, only when `jitAccess` is set | `Desktop Virtualization Power On Off Contributor` (VM), `Reader` (VM, NIC, and `jitAccess.bastionId`), and `Virtual Machine Administrator Login` (VM) when `jitAccess.entraLogin`. | `jitAccess.members` / `jitAccess.owners` |
+
+### Who joins a Key Vault's groups
+
+Components reach a vault only through its own groups (`addMemberToVaultRole`); the vault's roles are not granted at resource-group level.
+
+| Joiner | Vault group | Why |
+|---|---|---|
+| `ResourceBuilder` default user-assigned identity | `defaultUAssignedIdCreate.memberof` (default `readOnly`) | Apps read vault secrets with it. |
+| StorageAccount, AzSql, DiskEncryptionSet identity (`enableResourceIdentity`) | readOnly | Unwraps its CMK / TDE key. |
+| Postgres, MySql CMK identity | readOnly | Unwraps the CMK key. |
+| Automation identity (CMK, no default identity) | readOnly | Unwraps the CMK key. |
+| AzCdn identity (`enableResourceIdentity`) | readOnly | Reads its custom-domain certificates. |
+| AKS Key Vault secrets provider identity (`features.enableAzureKeyVault`) | readOnly | The CSI driver reads secrets. |
+| AppCert: the `Microsoft.Azure.CertificateRegistration` service principal | contributor | Writes the App Service certificate into the vault. |
+
 ## GitHub Copilot Skills
 
 This project includes a comprehensive set of **GitHub Copilot Skills** to help developers work more efficiently with the library. These skills provide context-aware guidance for common tasks and best practices.

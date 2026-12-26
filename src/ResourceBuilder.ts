@@ -50,6 +50,8 @@ export interface ResourceBuilderArgs extends Omit<RsGroupArgs, types.CommonProps
   /**
    * Definition to create a new set of Azure AD groups / roles (reader, contributor, etc.).
    * Provide when you want the builder to provision standard role groups automatically.
+   * @deprecated Create the group roles with `EntraIDResources` (`groupRoles`) and pass one pair in `groupRoles`.
+   * Moving an existing stack recreates the groups unless the resources are aliased.
    */
   groupRolesCreate?: types.WithName & GroupRoleArgs;
 
@@ -83,6 +85,8 @@ export interface ResourceBuilderArgs extends Omit<RsGroupArgs, types.CommonProps
   /**
    * Create a default App Registration + Service Principal. `memberof` optionally assigns it a role group (defaults 'readOnly').
    * Vault info (if created) is passed for secret references.
+   * @deprecated Create the app with `EntraIDResources` (`appRegistrations`), passing this builder's `vaultInfo`.
+   * Moving an existing stack recreates the app registration unless the resources are aliased.
    */
   defaultAppIdentityCreate?: types.WithName &
     Omit<AppRegistrationArgs, types.CommonProps | 'memberof'> & {

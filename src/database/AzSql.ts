@@ -190,6 +190,8 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
       administratorLogin,
       logWorkspace,
       logStorage,
+      logCategories,
+      metricCategories,
       ...props
     } = this.args;
 
@@ -435,12 +437,13 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
       storage?: { endpoint: pulumi.Input<string>; key?: pulumi.Input<string> };
     },
   ) {
-    const { rsGroup } = this.args;
+    const { rsGroup, logWorkspace, logStorage } = this.args;
+    // The category overrides are for the user databases: the server audit needs these two on master.
     const diagnostic = this.createDiagnosticSetting(
       `${this.name}-diag`,
       pulumi.interpolate`${server.id}/databases/master`,
       ['SQLSecurityAuditEvents', 'DevOpsOperationsAudit'],
-      this.args,
+      { logWorkspace, logStorage },
     );
     const storage = va?.storage;
     if (!diagnostic && !storage) return undefined;

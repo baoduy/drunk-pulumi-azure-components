@@ -122,6 +122,8 @@ export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
       disableLocalAuth,
       logWorkspace,
       logStorage,
+      logCategories,
+      metricCategories,
       ...props
     } = this.args;
     const encryptionKey = enableEncryption && props.sku.name === 'Premium' ? this.getEncryptionKey() : undefined;

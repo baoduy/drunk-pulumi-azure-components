@@ -70,6 +70,7 @@ type AksCluster = {
 export interface AzKubernetesArgs
   extends
     CommonBaseArgs,
+    types.WithDiagnosticLogs,
     types.WithEncryptionEnabler,
     types.WithGroupRolesArgs,
     types.WithUserAssignedIdentity,
@@ -411,6 +412,8 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
       network,
       logWorkspace,
       logStorage,
+      logCategories,
+      metricCategories,
       sku,
       autoScalerProfile,
       extraAgentPoolProfiles,

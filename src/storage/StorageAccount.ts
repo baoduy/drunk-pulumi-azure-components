@@ -85,6 +85,8 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
       containers,
       logWorkspace,
       logStorage,
+      logCategories,
+      metricCategories,
       defender,
       ...props
     } = args;

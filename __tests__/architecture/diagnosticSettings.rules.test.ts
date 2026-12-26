@@ -307,4 +307,33 @@ describe('Diagnostic settings — rules beyond the acceptance tests', () => {
     expect(setting.inputs.storageAccountId).toBe(LOG_STORAGE.id);
     expect(setting.inputs.workspaceId).toBeUndefined();
   });
+
+  test('R8: logCategories and metricCategories replace the component defaults', async () => {
+    const captured = await deploy('dev', '../../src/vault/KeyVault', 'KeyVault', 'kv-dev-01', {
+      logWorkspace: { id: LOG_WORKSPACE.id },
+      logCategories: ['AzurePolicyEvaluationDetails'],
+      metricCategories: ['AllMetrics'],
+    });
+
+    const [setting] = ofType(captured, DIAGNOSTIC_SETTING);
+    expect(setting.inputs.logs).toEqual([{ category: 'AzurePolicyEvaluationDetails', enabled: true }]);
+    expect(setting.inputs.metrics).toEqual([{ category: 'AllMetrics', enabled: true }]);
+    expect(ofType(captured, 'azure-native:keyvault:Vault')[0].inputs.logCategories).toBeUndefined();
+  });
+
+  test('R8: SQL category overrides reach the user databases, not the master audit setting', async () => {
+    const captured = await deploy('prd', '../../src/database/AzSql', 'AzSql', 'sql-prd-01', {
+      administrators: { azureAdOnlyAuthentication: true },
+      databases: { orders: {} },
+      logWorkspace: LOG_WORKSPACE,
+      logCategories: ['QueryStoreRuntimeStatistics'],
+    });
+
+    const settings = ofType(captured, DIAGNOSTIC_SETTING);
+    const master = settings.find((s) => String(s.inputs.resourceUri).endsWith('/databases/master'))!;
+    const orders = settings.find((s) => s.inputs.resourceUri === 'sql-prd-01-orders_id')!;
+    expect(master.inputs.logs.map((l: any) => l.category)).toEqual(['SQLSecurityAuditEvents', 'DevOpsOperationsAudit']);
+    expect(orders.inputs.logs).toEqual([{ category: 'QueryStoreRuntimeStatistics', enabled: true }]);
+    expect(ofType(captured, 'azure-native:sql:Server')[0].inputs.logCategories).toBeUndefined();
+  });
 });

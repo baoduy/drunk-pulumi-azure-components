@@ -11,7 +11,10 @@ import { AppSecretArgs } from './AppContainer';
  * with auto-scaling, managed environment integration, and multiple trigger types.
  */
 export interface AppJobArgs
-  extends CommonBaseArgs, Partial<Pick<app.JobArgs, 'workloadProfileName' | 'extendedLocation'>> {
+  extends
+    CommonBaseArgs,
+    types.WithDiagnosticLogs,
+    Partial<Pick<app.JobArgs, 'workloadProfileName' | 'extendedLocation'>> {
   /** Resource ID of the Container Apps Managed Environment */
   managedEnvironmentId: pulumi.Input<string>;
 
@@ -87,6 +90,8 @@ export class AppJob extends BaseResourceComponent<AppJobArgs> {
     super('AppJob', name, args, opts);
 
     const job = this.createJob();
+    // Jobs have no log categories: their console and system logs come from the environment.
+    this.createDiagnosticSetting(`${name}-diag`, job.id, [], args, ['AllMetrics']);
 
     this.id = job.id;
     this.resourceName = job.name;
@@ -117,6 +122,10 @@ export class AppJob extends BaseResourceComponent<AppJobArgs> {
       managedEnvironmentId,
       template,
       configuration,
+      logWorkspace,
+      logStorage,
+      logCategories,
+      metricCategories,
       ...props
     } = this.args;
 

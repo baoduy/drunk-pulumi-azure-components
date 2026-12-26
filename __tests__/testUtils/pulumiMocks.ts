@@ -8,6 +8,7 @@
  * makes the new stack name take effect.
  */
 
+import { closeInspectorSessions } from './inspectorSessions';
 import { captureResourceParents, RegisteredResource } from './pulumiParentSpy';
 
 export type Captured = { type: string; name: string; inputs: any };
@@ -64,6 +65,8 @@ export function withStack<T>(
   extraCall?: (args: { token: string; inputs: any }) => object | undefined,
 ): T & { captured: Captured[] } {
   process.env.PULUMI_NODEJS_STACK = stackName;
+  // The previous case's `@pulumi/pulumi` copy is abandoned here, so its debugger session can go with it.
+  closeInspectorSessions();
   jest.resetModules();
   const pulumi: typeof import('@pulumi/pulumi') = require('@pulumi/pulumi');
 

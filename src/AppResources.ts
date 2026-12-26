@@ -5,6 +5,8 @@ import { getComponentResourceType } from './base/helpers';
 import { StorageAccount, StorageAccountArgs } from './storage';
 import { Automation, AutomationArgs, AzSearch, AzSearchArgs, ServiceBus, ServiceBusArgs } from './services';
 import { Apim, ApimArgs } from './apim';
+import { AzKubernetes, AzKubernetesArgs, ContainerRegistry, ContainerRegistryArgs } from './aks';
+import { VirtualMachine, VirtualMachineArgs } from './vm';
 import {
   AppCert,
   AppCertArgs,
@@ -12,6 +14,8 @@ import {
   AppConfigArgs,
   AppContainerEnv,
   AppContainerEnvArgs,
+  AppService,
+  AppServiceArgs,
   IoTHub,
   IoTHubArgs,
   LogicApp,
@@ -22,6 +26,10 @@ import {
 import { AzSql, AzSqlArgs, MySql, MySqlArgs, Postgres, PostgresArgs, Redis, RedisArgs } from './database';
 import { KeyVault, KeyVaultArgs } from './vault';
 
+/**
+ * `network` is shared: every child (and the `vaultCreate` vault) whose slot has no `network` of its own uses it.
+ * `aks` and `virtualMachine` never get it, because their network settings have a different shape.
+ */
 export interface AppResourcesArgs
   extends CommonBaseArgs, types.WithNetworkArgs, types.WithEncryptionEnabler, types.WithDiskEncryptSet {
   vaultCreate?: types.WithName & Partial<KeyVaultArgs>;
@@ -33,6 +41,10 @@ export interface AppResourcesArgs
   appCert?: types.WithName & Partial<AppCertArgs> & Pick<AppCertArgs, 'domain' | 'productType'>;
   appConfig?: types.WithName & Partial<AppConfigArgs>;
   appContainerEnv?: types.WithName & Partial<AppContainerEnvArgs>;
+  appService?: types.WithName & Partial<AppServiceArgs> & Pick<AppServiceArgs, 'webApps'>;
+  containerRegistry?: types.WithName & Partial<ContainerRegistryArgs> & Pick<ContainerRegistryArgs, 'sku'>;
+  aks?: types.WithName & Partial<AzKubernetesArgs> & Pick<AzKubernetesArgs, 'features'>;
+  virtualMachine?: types.WithName & Partial<VirtualMachineArgs> & Pick<VirtualMachineArgs, 'network'>;
   iotHub?: types.WithName & Partial<IoTHubArgs> & Pick<IoTHubArgs, 'sku'>;
   logicApp?: types.WithName & Partial<LogicAppArgs> & Pick<LogicAppArgs, 'integrationAccount' | 'workflow'>;
   signalR?: types.WithName & Partial<SignalRArgs> & Pick<SignalRArgs, 'sku'>;
@@ -53,6 +65,10 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
   public readonly appCert?: AppCert;
   public readonly appConfig?: AppConfig;
   public readonly appContainerEnv?: AppContainerEnv;
+  public readonly appService?: AppService;
+  public readonly containerRegistry?: ContainerRegistry;
+  public readonly aks?: AzKubernetes;
+  public readonly virtualMachine?: VirtualMachine;
   public readonly iotHub?: IoTHub;
   public readonly logicApp?: LogicApp;
   public readonly signalR?: SignalR;
@@ -75,6 +91,10 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
       appCert,
       appConfig,
       appContainerEnv,
+      appService,
+      containerRegistry,
+      aks,
+      virtualMachine,
       iotHub,
       logicApp,
       signalR,
@@ -82,6 +102,8 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
       mySql,
       postgres,
       redis,
+      // Read by createVault() only; must not leak into the child components via `others`.
+      vaultCreate: _vaultCreate,
       ...others
     } = args;
 
@@ -146,6 +168,41 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
       ? new AppContainerEnv(
           appContainerEnv.name ?? name,
           { ...others, ...appContainerEnv, vaultInfo: this.vaultInfo },
+          { ...this.childOpts, parent: this },
+        )
+      : undefined;
+
+    // AKS and VM define `network` differently; AppService also spreads its args into the plan resource.
+    const { network: _network, ...noNetworkArgs } = others;
+    const { enableEncryption: _enc, diskEncryptionSet: _des, ...baseArgs } = noNetworkArgs;
+    this.appService = appService
+      ? new AppService(
+          appService.name ?? name,
+          { ...baseArgs, ...appService, vaultInfo: this.vaultInfo },
+          { ...this.childOpts, parent: this },
+        )
+      : undefined;
+
+    this.containerRegistry = containerRegistry
+      ? new ContainerRegistry(
+          containerRegistry.name ?? name,
+          { ...others, ...containerRegistry, vaultInfo: this.vaultInfo },
+          { ...this.childOpts, parent: this },
+        )
+      : undefined;
+
+    this.aks = aks
+      ? new AzKubernetes(
+          aks.name ?? name,
+          { ...noNetworkArgs, ...aks, vaultInfo: this.vaultInfo },
+          { ...this.childOpts, parent: this },
+        )
+      : undefined;
+
+    this.virtualMachine = virtualMachine
+      ? new VirtualMachine(
+          virtualMachine.name ?? name,
+          { ...noNetworkArgs, ...virtualMachine, vaultInfo: this.vaultInfo },
           { ...this.childOpts, parent: this },
         )
       : undefined;
@@ -220,6 +277,10 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
       appCert: this.appCert?.getOutputs(),
       appConfig: this.appConfig?.getOutputs(),
       appContainerEnv: this.appContainerEnv?.getOutputs(),
+      appService: this.appService?.getOutputs(),
+      containerRegistry: this.containerRegistry?.getOutputs(),
+      aks: this.aks?.getOutputs(),
+      virtualMachine: this.virtualMachine?.getOutputs(),
       iotHub: this.iotHub?.getOutputs(),
       logicApp: this.logicApp?.getOutputs(),
       signalR: this.signalR?.getOutputs(),

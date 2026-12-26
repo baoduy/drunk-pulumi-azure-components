@@ -19,11 +19,14 @@ export function createCloudflareAzIdentity(
     {
       ...props,
       enableClientSecret: true,
-      appType: 'web',
-      redirectUris: [`https://${name}.cloudflareaccess.com/cdn-cgi/access/callback`],
-      implicitGrant: {
-        accessTokenIssuanceEnabled: true,
-        idTokenIssuanceEnabled: true,
+      // Entra ID may already have created it on first sign-in.
+      servicePrincipal: { useExisting: true },
+      web: {
+        redirectUris: [`https://${name}.cloudflareaccess.com/cdn-cgi/access/callback`],
+        implicitGrant: {
+          accessTokenIssuanceEnabled: true,
+          idTokenIssuanceEnabled: true,
+        },
       },
       requiredResourceAccesses: [
         {

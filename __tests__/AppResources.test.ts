@@ -34,11 +34,17 @@ jest.mock('../src/services', () => ({
   AzSearch: mockComponent('azSearch'),
   ServiceBus: mockComponent('serviceBus'),
 }));
+jest.mock('../src/aks', () => ({
+  AzKubernetes: mockComponent('aks'),
+  ContainerRegistry: mockComponent('containerRegistry'),
+}));
+jest.mock('../src/vm', () => ({ VirtualMachine: mockComponent('virtualMachine') }));
 jest.mock('../src/apim', () => ({ Apim: mockComponent('apim') }));
 jest.mock('../src/app', () => ({
   AppCert: mockComponent('appCert'),
   AppConfig: mockComponent('appConfig'),
   AppContainerEnv: mockComponent('appContainerEnv'),
+  AppService: mockComponent('appService'),
   IoTHub: mockComponent('iotHub'),
   LogicApp: mockComponent('logicApp'),
   SignalR: mockComponent('signalR'),
@@ -68,6 +74,10 @@ const allOptionalArgs = {
   appCert: {},
   appConfig: {},
   appContainerEnv: {},
+  appService: {},
+  containerRegistry: {},
+  aks: {},
+  virtualMachine: {},
   iotHub: {},
   logicApp: {},
   signalR: {},
@@ -96,6 +106,10 @@ describe('AppResources — registerOutputs (PULUMI-PKG-002)', () => {
     expect(outputs.appCert).toBeDefined();
     expect(outputs.appConfig).toBeDefined();
     expect(outputs.appContainerEnv).toBeDefined();
+    expect(outputs.appService).toBeDefined();
+    expect(outputs.containerRegistry).toBeDefined();
+    expect(outputs.aks).toBeDefined();
+    expect(outputs.virtualMachine).toBeDefined();
     expect(outputs.iotHub).toBeDefined();
     expect(outputs.logicApp).toBeDefined();
     expect(outputs.signalR).toBeDefined();
@@ -104,6 +118,9 @@ describe('AppResources — registerOutputs (PULUMI-PKG-002)', () => {
     expect(outputs.postgres).toBeDefined();
     expect(outputs.redis).toBeDefined();
     expect(outputs.vaultInfo).toBeDefined();
+    // vaultCreate belongs to AppResources' own vault; children only get the resulting vaultInfo.
+    expect((outputs.storage as any).args).not.toHaveProperty('vaultCreate');
+    expect((outputs.serviceBus as any).args).not.toHaveProperty('vaultCreate');
 
     spy.mockRestore();
   });
@@ -120,6 +137,28 @@ describe('AppResources — registerOutputs (PULUMI-PKG-002)', () => {
     expect(outputs.vaultInfo).toBeUndefined();
 
     spy.mockRestore();
+  });
+
+  test('the shared network reaches children without their own; a slot network replaces it; aks and vm never get it', () => {
+    const network = { privateLink: { subnetId: 'pe-subnet' } };
+    const redisNetwork = { publicNetworkAccess: 'Disabled' };
+    const vmNetwork = { subnetId: 'vm-subnet' };
+
+    const outputs = new AppResources('app-net', {
+      rsGroup,
+      network,
+      vaultCreate: { name: 'kv' },
+      storageAccount: {},
+      redis: { network: redisNetwork },
+      aks: {},
+      virtualMachine: { network: vmNetwork },
+    } as any).getOutputs() as any;
+
+    expect(outputs.storage.args.network).toBe(network);
+    expect(outputs.redis.args.network).toBe(redisNetwork);
+    expect(outputs.aks.args).not.toHaveProperty('network');
+    expect(outputs.virtualMachine.args.network).toBe(vmNetwork);
+    expect(outputs.vaultInfo.args.network).toBe(network);
   });
 
   test('createVault reuses a pre-existing vaultInfo instead of creating a new KeyVault', () => {

@@ -15,7 +15,7 @@ const RS_GROUP_LINE = "  rsGroup: { resourceGroupName: 'payments-rg', location: 
 /** Team "payments" creates APIM "pay-apim" on tier `tier` with capacity 1. */
 const apimOnTier = (tier: string) =>
   [
-    "import { Apim } from '../../../src';",
+    "import { Apim } from '../../../src/apim';",
     "new Apim('pay-apim', {",
     RS_GROUP_LINE,
     "  publisherName: 'payments',",
@@ -29,7 +29,7 @@ const apimOnTier = (tier: string) =>
 
 /** Team "payments" creates APIM "pay-apim" with no SKU. */
 const apimWithNoSku = [
-  "import { Apim } from '../../../src';",
+  "import { Apim } from '../../../src/apim';",
   "new Apim('pay-apim', {",
   RS_GROUP_LINE,
   "  publisherName: 'payments',",

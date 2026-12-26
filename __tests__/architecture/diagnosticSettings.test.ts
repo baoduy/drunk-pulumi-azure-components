@@ -275,7 +275,6 @@ describe('Feature: Resource logs sent to the destinations a stack names', () => 
         'azuread:index/groupMember:GroupMember',
         'azuread:index/groupMember:GroupMember',
         'azuread:index/servicePrincipal:ServicePrincipal',
-        'azuread:index/servicePrincipalPassword:ServicePrincipalPassword',
         'drunk:azure:AppRegistration',
         'drunk:azure:AzKubernetes',
         'drunk:azure:AzRole',

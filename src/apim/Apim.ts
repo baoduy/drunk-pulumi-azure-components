@@ -261,8 +261,11 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
       {
         vaultInfo,
         enableClientSecret: true,
+        // Entra ID may already have created it on first sign-in.
+        servicePrincipal: { useExisting: true },
       },
-      { dependsOn: service, deletedWith: service, parent: this },
+      // No deletedWith: Entra ID keeps the app (and its vaulted secret) when the APIM service is deleted.
+      { dependsOn: service, parent: this },
     );
 
     return new apim.IdentityProvider(
@@ -278,7 +281,8 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
         allowedTenants: [azureEnv.tenantId],
         signinTenant: azureEnv.tenantId,
       },
-      { dependsOn: identity, deletedWith: identity, parent: this },
+      // Deleted with the APIM service, not with the Entra app.
+      { dependsOn: identity, deletedWith: service, parent: this },
     );
   }
 

@@ -139,7 +139,7 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
     // sub-fields (vmSize/sku/offer) can only be read inside .apply() — never synchronously.
     const hardwareProfile = pulumi.output(props.hardwareProfile ?? {}).apply((hp) => ({
       ...hp,
-      vmSize: hp.vmSize ?? defaultVmSize,
+      vmSize: hp?.vmSize ?? defaultVmSize,
     }));
 
     const imageReference = pulumi.all([props.hardwareProfile, storageProfile?.imageReference]).apply(([hp, ref]) => {

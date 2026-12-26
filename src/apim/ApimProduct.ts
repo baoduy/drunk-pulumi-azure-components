@@ -16,6 +16,8 @@ export type ApimApiSetType = Omit<
 export interface ApimProductArgs
   extends CommonBaseArgs, Omit<apim.ProductArgs, types.CommonProps | 'displayName' | 'subscriptionRequired'> {
   displayName?: pulumi.Input<string>;
+  /** Narrowed from azure-native's Input<string | undefined> so `productId ?? name` stays a string. */
+  productId?: pulumi.Input<string>;
   subscriptionRequired?: boolean;
   enableDiagnostic?: boolean;
   policyBuilder?: (policy: ApimPolicyBuilder) => ApimPolicyBuilder;

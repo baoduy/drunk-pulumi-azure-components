@@ -33,8 +33,9 @@ const DEFAULT_PRD_ZONES: string[] = ["1", "2", "3"];
  */
 
 export function getDefaultZones(
-  zones?: pulumi.Input<pulumi.Input<string>[]>
-): pulumi.Input<pulumi.Input<string>[]> | undefined {
+  // azure-native >= 3.25 types optional inputs as Input<T | undefined>
+  zones?: pulumi.Input<pulumi.Input<string>[] | undefined>
+): pulumi.Input<pulumi.Input<string>[] | undefined> | undefined {
   // If zones are explicitly provided, always use them (allows override)
   if (zones !== undefined) {
     return zones;

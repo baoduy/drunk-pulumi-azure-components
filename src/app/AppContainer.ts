@@ -33,7 +33,10 @@ export const resolveCustomDomains = (managedEnvironmentId: pulumi.Input<string>,
  * with auto-scaling, ingress, and managed environment integration.
  */
 export interface AppContainerArgs
-  extends CommonBaseArgs, Partial<Pick<app.ContainerAppArgs, 'workloadProfileName' | 'extendedLocation'>> {
+  extends
+    CommonBaseArgs,
+    types.WithDiagnosticLogs,
+    Partial<Pick<app.ContainerAppArgs, 'workloadProfileName' | 'extendedLocation'>> {
   /** Resource ID of the Container Apps Managed Environment */
   managedEnvironmentId: pulumi.Input<string>;
 
@@ -144,6 +147,8 @@ export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
     const containerApp = this.createContainerApp();
     this.createAuthConfig(containerApp);
     this.createResiliency(containerApp);
+    // Apps have no log categories: their console and system logs come from the environment.
+    this.createDiagnosticSetting(`${name}-diag`, containerApp.id, [], args, ['AllMetrics']);
 
     this.id = containerApp.id;
     this.resourceName = containerApp.name;
@@ -179,6 +184,10 @@ export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
       configuration,
       authConfig,
       resiliency,
+      logWorkspace,
+      logStorage,
+      logCategories,
+      metricCategories,
       ...props
     } = this.args;
 

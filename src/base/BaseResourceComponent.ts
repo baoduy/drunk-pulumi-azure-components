@@ -207,20 +207,24 @@ export abstract class BaseResourceComponent<TArgs extends BaseArgs> extends Base
 
   /**
    * Sends the given resource logs of `resourceUri` to the caller's Log Analytics workspace and/or storage account.
-   * Each log is enabled by category name; no metrics are sent.
+   * Each log and metric is enabled by category name. The caller's `logCategories` / `metricCategories` replace the defaults.
    * @param name - The Pulumi resource name of the diagnostic setting
    * @param resourceUri - The id of the resource whose logs are sent
-   * @param categories - The log categories to send
-   * @param dest - The destinations; a missing `id` means that destination is not used
+   * @param categories - The default log categories to send
+   * @param dest - The destinations and category overrides; a missing `id` means that destination is not used
+   * @param metrics - The default metric categories to send, e.g. `AllMetrics`
    * @returns The diagnostic setting, or undefined when neither destination is given
    */
   protected createDiagnosticSetting(
     name: string,
     resourceUri: pulumi.Input<string>,
     categories: string[],
-    { logWorkspace, logStorage }: types.WithDiagnosticLogs,
+    { logWorkspace, logStorage, logCategories, metricCategories }: types.WithDiagnosticLogs,
+    metrics: string[] = [],
   ) {
     if (!logWorkspace?.id && !logStorage?.id) return undefined;
+    const logs = logCategories ?? categories;
+    const metricList = metricCategories ?? metrics;
 
     return new monitor.DiagnosticSetting(
       name,
@@ -229,7 +233,8 @@ export abstract class BaseResourceComponent<TArgs extends BaseArgs> extends Base
         resourceUri,
         workspaceId: logWorkspace?.id,
         storageAccountId: logStorage?.id,
-        logs: categories.map((category) => ({ category, enabled: true })),
+        logs: logs.map((category) => ({ category, enabled: true })),
+        metrics: metricList.length ? metricList.map((category) => ({ category, enabled: true })) : undefined,
       },
       { parent: this },
     );

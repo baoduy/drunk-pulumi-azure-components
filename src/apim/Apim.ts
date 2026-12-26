@@ -139,6 +139,8 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
       network,
       logWorkspace,
       logStorage,
+      logCategories,
+      metricCategories,
       ...others
     } = this.args;
 

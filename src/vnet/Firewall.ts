@@ -171,7 +171,19 @@ export class Firewall extends BaseResourceComponent<FirewallArgs> {
   }
 
   private createFirewall(firewallPolicy: network.FirewallPolicy) {
-    const { rsGroup, sku, logs, policy, snat, additionalProperties, logWorkspace, logStorage, ...props } = this.args;
+    const {
+      rsGroup,
+      sku,
+      logs,
+      policy,
+      snat,
+      additionalProperties,
+      logWorkspace,
+      logStorage,
+      logCategories,
+      metricCategories,
+      ...props
+    } = this.args;
     const properties: Record<string, pulumi.Input<string>> = {
       ...additionalProperties,
       //autoLearnPrivateRanges: 'Enabled',

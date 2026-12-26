@@ -180,10 +180,14 @@ export type WithLogs = {
 
 /** Destinations for the component's Azure Monitor resource logs. No destination means no diagnostic setting. */
 export type WithDiagnosticLogs = {
-  /** An existing Log Analytics workspace that receives the resource logs. */
-  logWorkspace?: ResourceInputs;
+  /** An existing Log Analytics workspace that receives the resource logs. Only its `id` is used. */
+  logWorkspace?: Pick<ResourceInputs, 'id'>;
   /** An existing storage account that receives the resource logs. It must be in the same region as the logged resource. */
-  logStorage?: ResourceInputs;
+  logStorage?: Pick<ResourceInputs, 'id'>;
+  /** Log categories to send; replaces the component's default list. */
+  logCategories?: string[];
+  /** Metric categories to send, e.g. `AllMetrics`; replaces the component's default list. */
+  metricCategories?: string[];
 };
 
 export type LogsOutputs = {

@@ -61,6 +61,8 @@ export interface AzSqlArgs
         'administratorLogin' | 'federatedClientId' | 'isIPv6Enabled' | 'restrictOutboundNetworkAccess' | 'version'
       >
     > {
+  /** Narrowed from azure-native's Input<string | undefined> so the generated fallback stays a string. */
+  administratorLogin?: pulumi.Input<string>;
   administrators: {
     azureAdOnlyAuthentication: boolean;
     useDefaultUAssignedIdForConnection?: boolean;

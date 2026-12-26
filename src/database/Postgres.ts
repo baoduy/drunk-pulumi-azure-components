@@ -16,6 +16,8 @@ export interface PostgresArgs
     Partial<
       Pick<postgresql.ServerArgs, 'storage' | 'maintenanceWindow' | 'backup' | 'highAvailability' | 'availabilityZone'>
     > {
+  /** Narrowed from azure-native's Input<string | undefined> so the generated fallback stays a string. */
+  administratorLogin?: pulumi.Input<string>;
   version: pulumi.Input<string | postgresql.PostgresMajorVersion>;
   sku: {
     /** The name of postgres: Standard_B2ms,  */

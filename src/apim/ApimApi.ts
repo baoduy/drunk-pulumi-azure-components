@@ -22,6 +22,8 @@ export interface ApimApiArgs
       | 'protocols'
     > {
   apiVersion: 'v1' | 'v2' | 'v3' | string;
+  /** Narrowed from azure-native's Input<string | undefined> so `apiId ?? name` stays a string. */
+  apiId?: pulumi.Input<string>;
   productId?: pulumi.Input<string>;
   enableDiagnostic?: boolean;
   openSpecUrl?: string[];
@@ -30,9 +32,10 @@ export interface ApimApiArgs
   operations?: Array<
     Omit<
       apim.ApiOperationArgs,
-      'policies' | 'apiId' | 'resourceGroupName' | 'serviceName' | 'method' | 'displayName'
+      'policies' | 'apiId' | 'operationId' | 'resourceGroupName' | 'serviceName' | 'method' | 'displayName'
     > & {
       name: string;
+      operationId?: pulumi.Input<string>;
       displayName?: pulumi.Input<string>;
       policyBuilder?: (policy: ApimPolicyBuilder) => ApimPolicyBuilder;
       method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD' | 'OPTIONS' | 'TRACE';

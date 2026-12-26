@@ -1,4 +1,4 @@
-import { withStack, restoreStack } from '../testUtils/pulumiMocks';
+import { withStack, restoreStack, settle } from '../testUtils/pulumiMocks';
 
 // DRK-1818 build-stage pin: Postgres guards HA on `sku?.tier`, so a server with no SKU is not
 // Burstable and still gets the default HA block (the frozen ATs only cover explicit SKUs).
@@ -21,7 +21,7 @@ describe('Postgres — high availability defaults with no SKU (DRK-1818)', () =>
     });
 
     const pg = new Postgres('pg1', baseArgs as any);
-    await pulumi.output(pg.id).promise();
+    await settle(pulumi, pg.id);
     return captured.find((c) => c.type === 'azure-native:dbforpostgresql:Server')!.inputs;
   }
 

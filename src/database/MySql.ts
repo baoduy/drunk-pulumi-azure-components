@@ -19,6 +19,8 @@ export interface MySqlArgs
         'version' | 'storage' | 'maintenanceWindow' | 'backup' | 'highAvailability' | 'availabilityZone'
       >
     > {
+  /** Narrowed from azure-native's Input<string | undefined> so the generated fallback stays a string. */
+  administratorLogin?: pulumi.Input<string>;
   version?: pulumi.Input<string | mysql.ServerVersion>;
   sku: {
     /**

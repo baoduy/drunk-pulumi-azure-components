@@ -4,6 +4,7 @@ import * as pulumi from '@pulumi/pulumi';
 
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import * as types from '../types';
+import { AppSecretArgs } from './AppContainer';
 
 /**
  * Azure Container App Job component providing scheduled or event-driven job execution
@@ -69,13 +70,10 @@ export interface AppJobArgs
     registries?: pulumi.Input<pulumi.Input<inputs.app.RegistryCredentialsArgs>[]>;
 
     /** Secrets for environment variables or registry auth */
-    secrets?: Array<{
-      name: string;
-      /** Plain value OR keyVaultUrl (prefer Key Vault) */
-      value?: pulumi.Input<string>;
-      keyVaultUrl?: pulumi.Input<string>;
-      identity?: pulumi.Input<string>;
-    }>;
+    secrets?: Array<AppSecretArgs>;
+
+    /** Per-identity settings, e.g. limit an identity to the `Init` or `Main` lifecycle stage */
+    identitySettings?: pulumi.Input<pulumi.Input<inputs.app.IdentitySettingsArgs>[]>;
   };
 }
 
@@ -170,6 +168,7 @@ export class AppJob extends BaseResourceComponent<AppJobArgs> {
               }
             : undefined,
           registries: configuration.registries,
+          identitySettings: configuration.identitySettings,
           secrets: configuration.secrets?.map((s) => ({
             name: s.name,
             value: s.value,

@@ -45,15 +45,22 @@ describe('ManagedRedis — child resource options (DRK-2601)', () => {
   test('each identity gets an assignment named after it, replaced when its objectId changes', async () => {
     const { component, of } = await deploy({
       defaultUAssignedId: { id: 'uid-id', clientId: 'c', principalId: 'PRINCIPAL-DEFAULT', resourceName: 'uid' },
-      additionalUserAssignedIds: [{ name: 'app-1', principalId: 'PRINCIPAL-APP1' }],
+      additionalUserAssignedIds: [
+        { name: 'app-1', principalId: 'PRINCIPAL-APP1' },
+        { name: 'a'.repeat(61), principalId: 'PRINCIPAL-LONG' },
+      ],
     });
     const [cluster] = of('azure-native:redisenterprise:RedisEnterprise');
     const [database] = of('azure-native:redisenterprise:Database');
     const assignments = of('azure-native:redisenterprise:AccessPolicyAssignment');
 
-    expect(assignments.map((a) => a.name)).toEqual(['cache1-default-uid-policy', 'cache1-app-1-policy']);
-    // Azure's pattern for the assignment name is ^[A-Za-z0-9]{1,60}$.
-    expect(assignments.map((a) => a.props.accessPolicyAssignmentName)).toEqual(['defaultuid', 'app1']);
+    expect(assignments.map((a) => a.name)).toEqual([
+      'cache1-default-uid-policy',
+      'cache1-app-1-policy',
+      `cache1-${'a'.repeat(61)}-policy`,
+    ]);
+    // Azure's pattern for the assignment name is ^[A-Za-z0-9]{1,60}$: dashes dropped, cut at 60.
+    expect(assignments.map((a) => a.props.accessPolicyAssignmentName)).toEqual(['defaultuid', 'app1', 'a'.repeat(60)]);
     assignments.forEach((a) => {
       expect(a.parent).toBe(component);
       expect(a.opts.dependsOn).toHaveLength(1);

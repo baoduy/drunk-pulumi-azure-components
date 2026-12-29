@@ -23,7 +23,17 @@ import {
   SignalR,
   SignalRArgs,
 } from './app';
-import { AzSql, AzSqlArgs, MySql, MySqlArgs, Postgres, PostgresArgs, Redis, RedisArgs } from './database';
+import {
+  AzSql,
+  AzSqlArgs,
+  ManagedRedisArgs,
+  MySql,
+  MySqlArgs,
+  Postgres,
+  PostgresArgs,
+  Redis,
+  RedisArgs,
+} from './database';
 import { KeyVault, KeyVaultArgs } from './vault';
 
 /**
@@ -56,6 +66,7 @@ export interface AppResourcesArgs
     Partial<PostgresArgs> &
     Pick<PostgresArgs, 'sku' | 'administratorLogin' | 'enableAzureADAdmin' | 'version'>;
   redis?: types.WithName & Partial<RedisArgs> & Pick<RedisArgs, 'sku' | 'disableAccessKeyAuthentication'>;
+  managedRedis?: types.WithName & Partial<ManagedRedisArgs>;
 }
 
 export class AppResources extends BaseComponent<AppResourcesArgs> {

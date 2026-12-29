@@ -15,6 +15,7 @@ export type PrivateEndpointServices =
   | 'azurecr'
   | 'containerapp'
   | 'keyVault'
+  | 'managedRedis'
   | 'mysql'
   | 'postgres'
   | 'redis'

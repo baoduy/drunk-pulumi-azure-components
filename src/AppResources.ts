@@ -91,7 +91,7 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
   public readonly azSql?: AzSql;
   public readonly mySql?: MySql;
   public readonly postgres?: Postgres;
-  /** @deprecated Built from the deprecated `redis` slot; use `managedRedis` instead. */
+  /** @deprecated Azure Cache for Redis retires (Basic, Standard and Premium on 30 Sep 2028); use `managedRedis`. */
   public readonly redis?: Redis;
   public readonly managedRedis?: ManagedRedis;
   public serviceBus?: ServiceBus;

@@ -145,6 +145,8 @@ export class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
             resourceGroupName: rsGroup.resourceGroupName,
             clusterName: cluster.name,
             databaseName: DATABASE_NAME,
+            // Azure accepts only ^[A-Za-z0-9]{1,60}$ here, and Pulumi's autoname would add a dash.
+            accessPolicyAssignmentName: u.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 60),
             accessPolicyName: 'default',
             user: { objectId: u.principalId },
           },
@@ -180,9 +182,7 @@ export class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
   }
 
   private addSecretsToVault() {
-    if (!this.args.vaultInfo) return;
-
-    // Secrets must be collected synchronously: registerOutputs() flushes them to the vault once.
+    // Collected synchronously: registerOutputs() writes them to the vault once, and skips it without `vaultInfo`.
     const { host: h, port, password: key } = this.credentials;
     const userInfo = key ? pulumi.interpolate`:${key}@` : '';
     const passwordPart = key ? pulumi.interpolate`password=${key},` : '';

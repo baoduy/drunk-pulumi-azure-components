@@ -55,16 +55,14 @@ export class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
     this.registerOutputs();
   }
 
-  public getOutputs(): types.ResourceOutputs & {
-    privateLink?: ReturnType<vnet.PrivateEndpoint['getOutputs']>;
-    credentials: ManagedRedis['credentials'];
-  } {
+  public getOutputs(): types.ResourceOutputs & Pick<ManagedRedis, 'privateLink' | 'credentials'> {
+    const { id, resourceName, privateLink, credentials } = this;
     return {
-      id: this.id,
-      resourceName: this.resourceName,
+      id,
+      resourceName,
       resourceGroupName: pulumi.output(this.args.rsGroup.resourceGroupName),
-      privateLink: this.privateLink,
-      credentials: this.credentials,
+      privateLink,
+      credentials,
     };
   }
 

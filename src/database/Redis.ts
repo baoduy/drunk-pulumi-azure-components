@@ -8,6 +8,10 @@ import { convertToIpRange } from './helpers';
 import { zoneHelper } from '../helpers';
 import * as types from '../types';
 
+/**
+ * @deprecated Azure Cache for Redis retires (Basic, Standard and Premium on 30 Sep 2028; Enterprise on 31 Mar 2027).
+ * Use `ManagedRedis` / `ManagedRedisArgs` (Azure Managed Redis) instead.
+ */
 export interface RedisArgs
   extends
     CommonBaseArgs,
@@ -45,6 +49,10 @@ export interface RedisArgs
   };
 }
 
+/**
+ * @deprecated Azure Cache for Redis retires (Basic, Standard and Premium on 30 Sep 2028; Enterprise on 31 Mar 2027).
+ * Use `ManagedRedis` (Azure Managed Redis) instead.
+ */
 export class Redis extends BaseResourceComponent<RedisArgs> {
   public readonly id: pulumi.Output<string>;
   public readonly resourceName: pulumi.Output<string>;

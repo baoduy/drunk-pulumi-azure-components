@@ -171,6 +171,11 @@ export class PrivateEndpoint extends BaseComponent<PrivateEndpointArgs> {
           privateDnsZoneName: 'privatelink.vaultcore.azure.net',
           linkServiceGroupIds: ['vault'],
         };
+      case 'managedRedis':
+        return {
+          privateDnsZoneName: 'privatelink.redis.azure.net',
+          linkServiceGroupIds: ['redisEnterprise'],
+        };
       case 'mysql':
         return {
           privateDnsZoneName: 'mysql.database.azure.com',

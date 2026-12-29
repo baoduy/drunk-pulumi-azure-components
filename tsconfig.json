@@ -78,6 +78,7 @@
     "src/common/SshGenerator.ts",
     "src/common/index.ts",
     "src/database/AzSql.ts",
+    "src/database/ManagedRedis.ts",
     "src/database/MySql.ts",
     "src/database/Postgres.ts",
     "src/database/Redis.ts",

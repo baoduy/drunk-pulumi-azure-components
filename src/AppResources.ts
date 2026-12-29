@@ -71,6 +71,7 @@ export interface AppResourcesArgs
    * (Azure Managed Redis) instead.
    */
   redis?: types.WithName & Partial<RedisArgs> & Pick<RedisArgs, 'sku' | 'disableAccessKeyAuthentication'>;
+  /** Give it its own `name` while `redis` is still in the stack, else both write the same vault secrets. */
   managedRedis?: types.WithName & Partial<ManagedRedisArgs>;
 }
 

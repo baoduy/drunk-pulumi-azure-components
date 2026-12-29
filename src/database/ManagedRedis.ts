@@ -41,11 +41,12 @@ export class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
   constructor(name: string, args: ManagedRedisArgs, opts?: pulumi.ComponentResourceOptions) {
     super('ManagedRedis', name, args, opts);
     networkGuard.assertPrdNetworkRestricted('ManagedRedis', name, args.network, { privateLinkOnly: true });
+    const identities = this.getAccessIdentities();
 
     const cluster = this.createCluster();
     const database = this.createDatabase(cluster);
     this.createPrivateLink(cluster);
-    this.createAccessPolicyAssignments(cluster, database);
+    this.createAccessPolicyAssignments(identities, cluster, database);
     this.credentials = this.getCredentials(cluster, database);
     this.addSecretsToVault();
 
@@ -130,13 +131,42 @@ export class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
     ).getOutputs();
   }
 
-  // Like Redis: an assignment's objectId is treated as immutable, so a change replaces it.
-  private createAccessPolicyAssignments(cluster: redis.RedisEnterprise, database: redis.Database) {
-    const { rsGroup, defaultUAssignedId, additionalUserAssignedIds = [] } = this.args;
-    const identities = defaultUAssignedId
-      ? [{ name: 'default-uid', principalId: defaultUAssignedId.principalId }, ...additionalUserAssignedIds]
-      : additionalUserAssignedIds;
+  /**
+   * The identities that get the `default` access policy, each with the assignment name Azure accepts
+   * (`^[A-Za-z0-9]{1,60}$`, compared without case). Throws on an empty or shared name, before any resource exists.
+   */
+  private getAccessIdentities() {
+    const { defaultUAssignedId, additionalUserAssignedIds = [] } = this.args;
+    const identities = [
+      ...(defaultUAssignedId
+        ? [{ name: 'default-uid', label: 'defaultUAssignedId', principalId: defaultUAssignedId.principalId }]
+        : []),
+      ...additionalUserAssignedIds.map((u) => ({ ...u, label: u.name })),
+    ].map((u) => ({ ...u, assignmentName: u.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 60) }));
 
+    const seen = new Map<string, string>();
+    for (const { label, assignmentName } of identities) {
+      if (!assignmentName)
+        throw new Error(
+          `ManagedRedis '${this.name}': identity '${label}' has no letter or digit for its access policy assignment name.`,
+        );
+      const other = seen.get(assignmentName.toLowerCase());
+      if (other)
+        throw new Error(
+          `ManagedRedis '${this.name}': '${other}' and '${label}' give the same access policy assignment name '${assignmentName}'. Rename one of them.`,
+        );
+      seen.set(assignmentName.toLowerCase(), label);
+    }
+    return identities;
+  }
+
+  // Like Redis: an assignment's objectId is treated as immutable, so a change replaces it.
+  private createAccessPolicyAssignments(
+    identities: ReturnType<ManagedRedis['getAccessIdentities']>,
+    cluster: redis.RedisEnterprise,
+    database: redis.Database,
+  ) {
+    const { rsGroup } = this.args;
     identities.forEach(
       (u) =>
         new redis.AccessPolicyAssignment(
@@ -145,8 +175,7 @@ export class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
             resourceGroupName: rsGroup.resourceGroupName,
             clusterName: cluster.name,
             databaseName: DATABASE_NAME,
-            // Azure accepts only ^[A-Za-z0-9]{1,60}$ here, and Pulumi's autoname would add a dash.
-            accessPolicyAssignmentName: u.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 60),
+            accessPolicyAssignmentName: u.assignmentName,
             accessPolicyName: 'default',
             user: { objectId: u.principalId },
           },

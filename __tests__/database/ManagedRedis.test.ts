@@ -181,10 +181,12 @@ describe('ManagedRedis (DRK-2601)', () => {
     });
 
     test('R5 enableAccessKeyAuthentication true → Enabled, key fetched once and secret-marked in the outputs', async () => {
-      const { pulumi, component, byType, listKeysCalls } = await deploy({ enableAccessKeyAuthentication: true });
+      const { pulumi, component, byType, listKeysCalls, cluster } = await deploy({
+        enableAccessKeyAuthentication: true,
+      });
 
       expect(byType(DATABASE).map((d) => d.inputs.accessKeysAuthentication)).toEqual(['Enabled']);
-      expect(listKeysCalls).toEqual([expect.objectContaining({ resourceGroupName: 'rg' })]);
+      expect(listKeysCalls).toEqual([{ clusterName: cluster.name, databaseName: 'default', resourceGroupName: 'rg' }]);
       expect(await resolve(pulumi, component.getOutputs().credentials)).toEqual({
         host: HOST,
         port: '10000',

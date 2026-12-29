@@ -81,8 +81,9 @@ export class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
       {
         ...rsGroup,
         sku: sku ?? { name: 'Balanced_B0' },
-        highAvailability:
-          (highAvailability ?? azureEnv.isPrd) ? redis.HighAvailability.Enabled : redis.HighAvailability.Disabled,
+        highAvailability: Boolean(highAvailability ?? azureEnv.isPrd)
+          ? redis.HighAvailability.Enabled
+          : redis.HighAvailability.Disabled,
         minimumTlsVersion: redis.TlsVersion.TlsVersion_1_2,
         publicNetworkAccess: network?.publicNetworkAccess
           ? redis.PublicNetworkAccess.Enabled

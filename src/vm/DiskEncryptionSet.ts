@@ -25,17 +25,15 @@ export class DiskEncryptionSet extends BaseResourceComponent<DiskEncryptionSetAr
           encryptionType !== compute.DiskEncryptionSetType.ConfidentialVmEncryptedWithCustomerKey,
         encryptionType: encryptionType ?? compute.DiskEncryptionSetType.EncryptionAtRestWithPlatformAndCustomerKeys,
 
-        identity:
-          enableResourceIdentity || defaultUAssignedId
-            ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? compute.ResourceIdentityType.SystemAssigned_UserAssigned
-                    : compute.ResourceIdentityType.UserAssigned
-                  : compute.ResourceIdentityType.SystemAssigned,
-                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-              }
-            : undefined,
+        // It always encrypts with a key, so it always has an identity to unwrap it with.
+        identity: {
+          type: defaultUAssignedId
+            ? enableResourceIdentity
+              ? compute.ResourceIdentityType.SystemAssigned_UserAssigned
+              : compute.ResourceIdentityType.UserAssigned
+            : compute.ResourceIdentityType.SystemAssigned,
+          userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+        },
 
         activeKey: { keyUrl: encryptionKey.id },
       },
@@ -47,8 +45,8 @@ export class DiskEncryptionSet extends BaseResourceComponent<DiskEncryptionSetAr
       },
     );
 
-    // The identity only unwraps its CMK key, so it joins the vault's read-only group, not the env one.
-    if (enableResourceIdentity)
+    // Without the shared default identity, its own identity unwraps the CMK key: it joins the vault readOnly group only.
+    if (!defaultUAssignedId)
       this.addMemberToVaultRole(
         'readOnly',
         diskEncrypt.identity.apply((i) => i?.principalId),

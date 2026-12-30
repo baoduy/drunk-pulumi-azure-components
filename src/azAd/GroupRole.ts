@@ -31,6 +31,8 @@ export class GroupRole extends BaseComponent<GroupRoleArgs> {
           {
             owners: args.owners,
             members: args[role]?.members,
+            // `||`, not `??`: an empty description counts as not given.
+            description: args[role]?.description || `${role} group of ${name}.`,
             preventDuplicateNames: args.preventDuplicateNames ?? true,
           },
           { ...this.childOpts, parent: this },

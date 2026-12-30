@@ -23,7 +23,18 @@ import {
   SignalR,
   SignalRArgs,
 } from './app';
-import { AzSql, AzSqlArgs, MySql, MySqlArgs, Postgres, PostgresArgs, Redis, RedisArgs } from './database';
+import {
+  AzSql,
+  AzSqlArgs,
+  ManagedRedis,
+  ManagedRedisArgs,
+  MySql,
+  MySqlArgs,
+  Postgres,
+  PostgresArgs,
+  Redis,
+  RedisArgs,
+} from './database';
 import { KeyVault, KeyVaultArgs } from './vault';
 
 /**
@@ -55,7 +66,13 @@ export interface AppResourcesArgs
   postgres?: types.WithName &
     Partial<PostgresArgs> &
     Pick<PostgresArgs, 'sku' | 'administratorLogin' | 'enableAzureADAdmin' | 'version'>;
+  /**
+   * @deprecated Azure Cache for Redis retires (Basic, Standard and Premium on 30 Sep 2028). Use `managedRedis`
+   * (Azure Managed Redis) instead.
+   */
   redis?: types.WithName & Partial<RedisArgs> & Pick<RedisArgs, 'sku' | 'disableAccessKeyAuthentication'>;
+  /** Give it its own `name` while `redis` is still in the stack, else both write the same vault secrets. */
+  managedRedis?: types.WithName & Partial<ManagedRedisArgs>;
 }
 
 export class AppResources extends BaseComponent<AppResourcesArgs> {
@@ -75,7 +92,9 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
   public readonly azSql?: AzSql;
   public readonly mySql?: MySql;
   public readonly postgres?: Postgres;
+  /** @deprecated Azure Cache for Redis retires (Basic, Standard and Premium on 30 Sep 2028); use `managedRedis`. */
   public readonly redis?: Redis;
+  public readonly managedRedis?: ManagedRedis;
   public serviceBus?: ServiceBus;
   public apim?: Apim;
   public vaultInfo?: types.VaultInfoOutputs;
@@ -102,6 +121,7 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
       mySql,
       postgres,
       redis,
+      managedRedis,
       // Read by createVault() only; must not leak into the child components via `others`.
       vaultCreate: _vaultCreate,
       ...others
@@ -263,6 +283,14 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
         )
       : undefined;
 
+    this.managedRedis = managedRedis
+      ? new ManagedRedis(
+          managedRedis.name ?? name,
+          { ...others, ...managedRedis, vaultInfo: this.vaultInfo },
+          { ...this.childOpts, parent: this },
+        )
+      : undefined;
+
     this.registerOutputs();
   }
 
@@ -288,6 +316,7 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
       mySql: this.mySql?.getOutputs(),
       postgres: this.postgres?.getOutputs(),
       redis: this.redis?.getOutputs(),
+      managedRedis: this.managedRedis?.getOutputs(),
     };
   }
 

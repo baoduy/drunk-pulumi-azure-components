@@ -15,6 +15,7 @@ export type PrivateEndpointServices =
   | 'azurecr'
   | 'containerapp'
   | 'keyVault'
+  | 'managedRedis'
   | 'mysql'
   | 'postgres'
   | 'redis'
@@ -52,6 +53,7 @@ export class PrivateEndpoint extends BaseComponent<PrivateEndpointArgs> {
     super(getComponentResourceType('PrivateEndpoint'), name, args, opts);
 
     const linkInfo = this.getPrivateEndpointProps();
+    const zoneName = this.getZoneName(linkInfo.privateDnsZoneName);
 
     const privateEndpoint = new network.PrivateEndpoint(
       name,
@@ -93,7 +95,7 @@ export class PrivateEndpoint extends BaseComponent<PrivateEndpointArgs> {
 
     const privateIpAddresses = privateEndpoint.customDnsConfigs.apply((c) => c!.flatMap((i) => i!.ipAddresses!));
 
-    const zone = pulumi.output(args.resourceInfo.id).apply((rsId) => {
+    const zone = zoneName.apply((name) => {
       const mainVnetId = pulumi
         .output(args.subnetInfo.subnetId)
         .apply((id) => ({ vnetId: helpers.getVnetIdFromSubnetId(id) }));
@@ -101,7 +103,7 @@ export class PrivateEndpoint extends BaseComponent<PrivateEndpointArgs> {
       const vnetLinks = args.vnetLinks ? [...args.vnetLinks, mainVnetId] : [mainVnetId];
 
       return new PrivateDnsZone(
-        `${rsHelpers.getRsNameFromId(rsId)}.${linkInfo.privateDnsZoneName}`,
+        name,
         {
           rsGroup: args.rsGroup,
           vnetLinks,
@@ -132,6 +134,21 @@ export class PrivateEndpoint extends BaseComponent<PrivateEndpointArgs> {
       privateEndpoint: this.privateEndpoint,
       privateDnsZone: this.privateDnsZone,
     };
+  }
+
+  /** `<resource name>.<zone>`; for Managed Redis the private name of its `<cluster>.<region>.redis.azure.net` host. */
+  private getZoneName(privateDnsZoneName: string): pulumi.Output<string> {
+    const { type, resourceInfo } = this.args;
+    if (type !== 'managedRedis')
+      return pulumi.output(resourceInfo.id).apply((rsId) => `${rsHelpers.getRsNameFromId(rsId)}.${privateDnsZoneName}`);
+
+    const { hostName } = resourceInfo as pulumi.CustomResource & { hostName?: pulumi.Output<string> };
+    if (!hostName)
+      throw new Error(`PrivateEndpoint '${this.name}': a managedRedis target must have a \`hostName\` output.`);
+    return hostName.apply((host) => {
+      const [cluster, region] = host.split('.');
+      return `${cluster}.${region}.${privateDnsZoneName}`;
+    });
   }
 
   private getPrivateEndpointProps(): {
@@ -169,6 +186,11 @@ export class PrivateEndpoint extends BaseComponent<PrivateEndpointArgs> {
         return {
           privateDnsZoneName: 'privatelink.vaultcore.azure.net',
           linkServiceGroupIds: ['vault'],
+        };
+      case 'managedRedis':
+        return {
+          privateDnsZoneName: 'privatelink.redis.azure.net',
+          linkServiceGroupIds: ['redisEnterprise'],
         };
       case 'mysql':
         return {

@@ -32,8 +32,10 @@ export interface StorageAccountArgs
     storageEndpointTypes?: vnet.StorageEndpointTypes[];
   };
   policies?: {
-    staticWebsite?: Partial<Pick<vnet.AzCdnArgs, 'endpoint'>> & {
+    /** Static website hosting; with `endpoint` set it is served through Azure Front Door (`vnet.AzFrontDoor`). */
+    staticWebsite?: Partial<Pick<vnet.AzFrontDoorArgs, 'endpoint'>> & {
       enabled: boolean;
+      /** Must be an Azure Front Door Standard/Premium profile; the endpoint is created in it and its resource group. */
       existingProfile?: types.ResourceWithGroupType;
     };
     keyExpirationPeriodInDays?: pulumi.Input<number>;
@@ -356,8 +358,8 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
     );
 
     if (policies.staticWebsite.endpoint) {
-      new vnet.AzCdn(
-        `${this.name}-cdn`,
+      new vnet.AzFrontDoor(
+        `${this.name}-afd`,
         {
           endpoint: policies.staticWebsite.endpoint,
           rsGroup: policies.staticWebsite.existingProfile?.rsGroup ?? this.args.rsGroup,

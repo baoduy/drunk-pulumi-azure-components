@@ -189,6 +189,8 @@ describe('StorageAccount — network rules, private link, static website, vault 
 
     expect(captured.find((c) => c.type.includes('PrivateEndpoint'))).toBeDefined();
     expect(captured.find((c) => c.type === 'azure-native:storage:StorageAccountStaticWebsite')).toBeDefined();
+    // DRK-2602 S3: `enabled` without `endpoint` builds no CDN or Front Door resource (S1 is the presence sibling).
+    expect(captured.filter((c) => c.type.startsWith('azure-native:cdn:'))).toEqual([]);
     expect(captured.find((c) => c.type === 'azure-native:storage:BlobContainer')?.inputs.publicAccess).toBe('Blob');
     expect(captured.find((c) => c.type === 'azure-native:storage:Queue')?.inputs.queueName).toBe('myqueue');
     expect(captured.find((c) => c.type === 'azure-native:storage:FileShare')?.inputs.shareName).toBe('myshare');

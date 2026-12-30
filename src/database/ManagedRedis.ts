@@ -28,7 +28,8 @@ export interface ManagedRedisArgs extends CommonBaseArgs {
   /**
    * Object IDs of Entra users or service principals made Redis users of this cache, each with the `default`
    * access policy (full data access). A group object ID grants nobody: Redis does not support Entra groups, and
-   * no Entra group is created.
+   * no Entra group is created. Pass plain-string IDs to keep each Redis user's name stable: an ID only known at
+   * deploy time (an Output) is named by its list position (`admin<i>`). An ID listed twice fails the deploy.
    */
   groupMembers?: types.GroupMembersArgs<'admin'>;
 }

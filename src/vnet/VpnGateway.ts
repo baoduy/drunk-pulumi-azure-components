@@ -5,6 +5,11 @@ import { getComponentResourceType } from '../base/helpers';
 import { azureEnv } from '../helpers';
 import * as types from '../types';
 
+const VPN_GATEWAY_SKUS = ['VpnGw1AZ', 'VpnGw2AZ', 'VpnGw3AZ', 'VpnGw4AZ', 'VpnGw5AZ'] as const;
+
+/** The zone-redundant VPN gateway SKUs; Azure retires the non-AZ and legacy ones. */
+export type VpnGatewaySku = (typeof VPN_GATEWAY_SKUS)[number];
+
 export interface VpnGatewayArgs
   extends
     types.WithResourceGroupInputs,
@@ -12,7 +17,11 @@ export interface VpnGatewayArgs
       nw.VirtualNetworkGatewayArgs,
       'id' | 'location' | 'ipConfigurations' | 'resourceGroupName' | 'sku' | 'virtualNetworkGatewayName'
     > {
-  sku: nw.VirtualNetworkGatewaySkuName;
+  /**
+   * Zone-redundant SKUs only (`VpnGw1AZ`–`VpnGw5AZ`); any other value throws at construction.
+   * Replace a non-AZ `VpnGwN` with `VpnGwNAZ`. An existing non-AZ gateway must be migrated on Azure first.
+   */
+  sku: VpnGatewaySku;
   publicIPAddress: types.SubResourceInputs;
   subnetId: pulumi.Input<string>;
 }
@@ -25,6 +34,11 @@ export class VpnGateway extends BaseComponent<VpnGatewayArgs> {
     super(getComponentResourceType('VpnGateway'), name, args, opts);
 
     const { rsGroup, sku, publicIPAddress, subnetId, ...props } = args;
+    // Casts and JS callers bypass the type, so check the value too.
+    if (!VPN_GATEWAY_SKUS.includes(sku))
+      throw new Error(
+        `VpnGateway '${name}': sku '${String(sku)}' is not allowed. Use one of ${VPN_GATEWAY_SKUS.join(', ')}.`,
+      );
 
     const vpn = new nw.VirtualNetworkGateway(
       name,
@@ -39,12 +53,7 @@ export class VpnGateway extends BaseComponent<VpnGatewayArgs> {
         ipConfigurations: [
           {
             name: 'vnetGatewayConfig',
-            publicIPAddress:
-              sku !== 'Basic'
-                ? {
-                    id: publicIPAddress.id,
-                  }
-                : undefined,
+            publicIPAddress: { id: publicIPAddress.id },
             subnet: {
               id: subnetId,
             },

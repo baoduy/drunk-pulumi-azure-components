@@ -276,7 +276,7 @@ export class Vnet extends BaseResourceComponent<VnetArgs> {
     const ipCreate: PublicIpCreateType | undefined =
       (natGatewayCreate || firewallCreate) && !publicIpCreate
         ? {
-            sku: { name: natGatewayCreate?.sku ?? 'Standard', tier: 'Regional' },
+            sku: { name: 'Standard', tier: 'Regional' },
             ipAddresses: [{ name: 'default-ip' }],
           }
         : publicIpCreate;

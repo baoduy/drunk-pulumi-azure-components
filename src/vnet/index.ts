@@ -1,4 +1,5 @@
 export * from './AzCdn';
+export * from './AzFrontDoor';
 export * from './Basion';
 export * from './DnsZone';
 export * from './Firewall';

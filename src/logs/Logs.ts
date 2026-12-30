@@ -38,6 +38,7 @@ export interface LogsArgs extends BaseArgs, types.WithResourceGroupInputs {
   workspace?: {
     enabled: boolean;
     appInsightEnabled?: boolean;
+    /** Default `PerGB2018`; non-PRD is capped at 0.1 GB/day unless `dailyQuotaGb` is set. `Free` only for existing workspaces. */
     sku?: az.operationalinsights.WorkspaceSkuNameEnum;
     dailyQuotaGb?: pulumi.Input<number>;
     publicNetworkAccessForIngestion?: pulumi.Input<'Disabled' | 'Enabled'>;
@@ -269,11 +270,7 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
     const { workspace, rsGroup, retentionInDays } = this.args;
     if (!workspace?.enabled) return undefined;
 
-    const sku =
-      workspace.sku ??
-      (azureEnv.isPrd
-        ? az.operationalinsights.WorkspaceSkuNameEnum.PerGB2018
-        : az.operationalinsights.WorkspaceSkuNameEnum.Free);
+    const sku = workspace.sku ?? az.operationalinsights.WorkspaceSkuNameEnum.PerGB2018;
     // PRD sends an explicit unlimited cap (-1) so ingestion never stops mid-day and an existing cap is lifted.
     const dailyQuotaGb = workspace.dailyQuotaGb ?? (azureEnv.isPrd ? -1 : 0.1);
 

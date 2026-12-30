@@ -75,12 +75,6 @@ export function checkAutomaticArgs(name: string, args: AzKubernetesArgs) {
   check('features.enableVerticalPodAutoscaler', features.enableVerticalPodAutoscaler, (v) => v !== false, alwaysOn);
   check('features.enableNodeAutoProvisioning', features.enableNodeAutoProvisioning, (v) => v !== false, alwaysOn);
   check(
-    'features.enablePodIdentity',
-    features.enablePodIdentity,
-    (v) => v !== true,
-    'cannot be true: an Automatic cluster uses workload identity',
-  );
-  check(
     'enableResourceIdentity',
     args.enableResourceIdentity,
     (v) => v !== true,

@@ -18,7 +18,8 @@ export class GroupRole extends BaseComponent<GroupRoleArgs> {
   public readonly readOnly: types.AsOutput<types.GroupRoleOutput>;
 
   constructor(name: string = stackInfo.stack, args: GroupRoleArgs = {}, opts?: pulumi.ComponentResourceOptions) {
-    super(getComponentResourceType('GroupRole'), name, args, opts);
+    // Entra ID deletes groups with nothing else, so a caller's deletedWith would only orphan them.
+    super(getComponentResourceType('GroupRole'), name, args, opts && { ...opts, deletedWith: undefined });
 
     const roles = ['contributor', 'readOnly'] as const;
 
@@ -32,7 +33,7 @@ export class GroupRole extends BaseComponent<GroupRoleArgs> {
             members: args[role]?.members,
             preventDuplicateNames: args.preventDuplicateNames ?? true,
           },
-          { ...this.childOpts, parent: this, deletedWith: this },
+          { ...this.childOpts, parent: this },
         ),
       ]),
     );

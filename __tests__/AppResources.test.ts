@@ -51,6 +51,7 @@ jest.mock('../src/app', () => ({
 }));
 jest.mock('../src/database', () => ({
   AzSql: mockComponent('azSql'),
+  ManagedRedis: mockComponent('managedRedis'),
   MySql: mockComponent('mySql'),
   Postgres: mockComponent('postgres'),
   Redis: mockComponent('redis'),
@@ -171,5 +172,39 @@ describe('AppResources — registerOutputs (PULUMI-PKG-002)', () => {
     expect(app.getOutputs().vaultInfo).toBeDefined();
 
     spy.mockRestore();
+  });
+});
+
+/**
+ * DRK-2601 S9 — the `managedRedis` slot builds a `ManagedRedis` like the `redis` slot builds a `Redis`:
+ * named by the slot (else the AppResources name), with the slot's args and the AppResources vault.
+ */
+describe('S9 — AppResources.managedRedis slot (DRK-2601)', () => {
+  const ManagedRedis: jest.Mock = jest.requireMock('../src/database').ManagedRedis;
+  const vaultInfo = { resourceName: 'vault1', id: 'vault-id', resourceGroupName: 'rg' };
+
+  beforeEach(() => ManagedRedis.mockClear());
+
+  test('absent → no ManagedRedis is built and the output is undefined', () => {
+    const app = new AppResources('app-no-mr', { rsGroup, vaultInfo } as any) as any;
+
+    expect(ManagedRedis).not.toHaveBeenCalled();
+    expect(app.managedRedis).toBeUndefined();
+    expect(app.getOutputs().managedRedis).toBeUndefined();
+  });
+
+  test.each([
+    ['cache1', { name: 'cache1', sku: { name: 'Balanced_B1' } }],
+    ['app-mr', { sku: { name: 'Balanced_B1' } }],
+  ])('present → ManagedRedis %s is built with the slot args and the AppResources vault', (expectedName, slot) => {
+    const app = new AppResources('app-mr', { rsGroup, vaultInfo, managedRedis: slot } as any) as any;
+
+    expect(ManagedRedis).toHaveBeenCalledTimes(1);
+    expect(app.managedRedis).toBe(ManagedRedis.mock.instances[0]);
+    const built = app.getOutputs().managedRedis;
+    expect(built.label).toBe('managedRedis');
+    expect(built.name).toBe(expectedName);
+    expect(built.args).toEqual(expect.objectContaining({ rsGroup, sku: { name: 'Balanced_B1' } }));
+    expect(built.args.vaultInfo).toBe(app.vaultInfo);
   });
 });

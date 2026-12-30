@@ -112,7 +112,6 @@ export interface AzKubernetesArgs
     enableKeda?: boolean;
     /** Enable workload identity and OIDC issuer for the AKS cluster */
     enableWorkloadIdentity?: boolean;
-    enablePodIdentity?: boolean;
     enableAzurePolicy?: boolean;
     enableAzureKeyVault?: boolean;
     enableNodeAutoProvisioning?: boolean;
@@ -611,13 +610,6 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
 
       nodeResourceGroup: nodeRg,
       oidcIssuerProfile: { enabled: Boolean(features?.enableWorkloadIdentity) },
-      podIdentityProfile: features?.enablePodIdentity
-        ? {
-            enabled: features.enablePodIdentity,
-            //Not allow pod to use kublet command
-            allowNetworkPluginKubenet: false,
-          }
-        : undefined,
 
       securityProfile: {
         // Defender for Containers: an explicit flag always wins; when absent it defaults on in PRD

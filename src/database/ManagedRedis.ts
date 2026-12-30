@@ -25,6 +25,12 @@ export interface ManagedRedisArgs extends CommonBaseArgs {
     principalId: pulumi.Input<string>;
   }>;
   network?: Pick<types.NetworkArgs, 'privateLink' | 'publicNetworkAccess'>;
+  /**
+   * Object IDs of Entra users or service principals made Redis users of this cache, each with the `default`
+   * access policy (full data access). A group object ID grants nobody: Redis does not support Entra groups, and
+   * no Entra group is created.
+   */
+  groupMembers?: types.GroupMembersArgs<'admin'>;
 }
 
 /**

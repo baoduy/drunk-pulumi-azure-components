@@ -336,7 +336,6 @@ describe('An Automatic cluster turns on its managed settings', () => {
         enableKeda: true,
         enableVerticalPodAutoscaler: true,
         enableNodeAutoProvisioning: true,
-        enablePodIdentity: false,
       }),
       enableResourceIdentity: false,
       enableEncryption: false,
@@ -350,6 +349,17 @@ describe('An Automatic cluster turns on its managed settings', () => {
       verticalPodAutoscaler: { enabled: true },
     });
     expect(properties.autoUpgradeProfile).toEqual({ upgradeChannel: 'stable', nodeOSUpgradeChannel: 'NodeImage' });
+  });
+});
+
+// DRK-2606 §6a D3: N2 — the retired pod identity add-on is no longer an option, so a leftover value is ignored.
+describe('An Automatic cluster ignores a leftover pod identity setting', () => {
+  test('N2 — a prd Automatic stack with a leftover enablePodIdentity: true previews with no podIdentityProfile', async () => {
+    const { captured } = await previewAks('prd', 'aks-orders', withFeatures({ enablePodIdentity: true }));
+    const properties = automaticProperties(captured);
+
+    expect(properties).not.toHaveProperty('podIdentityProfile');
+    expect(properties.securityProfile.workloadIdentity).toEqual({ enabled: true });
   });
 });
 
@@ -375,7 +385,6 @@ describe('An Automatic cluster refuses a contradicting setting', () => {
       'features.enableNodeAutoProvisioning',
       withFeatures({ enableNodeAutoProvisioning: false }),
     ],
-    ['pod identity turned on', 'features.enablePodIdentity', withFeatures({ enablePodIdentity: true })],
     [
       'virtual nodes in the subnet "snet-aci"',
       'network.virtualHostSubnetName',

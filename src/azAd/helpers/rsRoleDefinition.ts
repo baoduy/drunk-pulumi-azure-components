@@ -73,10 +73,11 @@ const rsRoles = {
     readOnly: ['App Configuration Data Reader'],
     contributor: ['App Configuration Data Owner'],
   },
+  // `ServiceBus` grants these through its own per-namespace groups; message access is held under PIM.
   serviceBus: {
-    allowResourceGroupScope: true,
-    readOnly: ['Azure Service Bus Data Receiver'],
-    contributor: ['Azure Service Bus Data Sender'],
+    allowResourceGroupScope: false,
+    readOnly: ['Reader'],
+    contributor: ['Azure Service Bus Data Sender', 'Azure Service Bus Data Receiver'],
   },
   // `SignalR App Server` is for the app, not people: `SignalR` grants it to its shared default identity.
   signalR: {

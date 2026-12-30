@@ -96,7 +96,7 @@ const entra = new EntraIDResources('my-stack', {
 // 2. Foundation: resource group, Key Vault and Log Analytics, granted to the env group roles from step 1.
 const rs = new ResourceBuilder('my-stack', {
   groupRoles: entra.groupRoles.env,
-  roleAssignments: [rsRoleDefinitions.storage, rsRoleDefinitions.serviceBus.getReadOnly()],
+  roleAssignments: [rsRoleDefinitions.storage],
   vaultCreate: { groupMembers: { contributor: [deployerObjectId] } },
   logsCreate: {},
 });
@@ -173,7 +173,7 @@ Access is "add someone to an Entra group", not "assign a role by hand". There ar
 
 The env `groupRoles` (`contributor`, `readOnly`) are made once per stack by `ResourceBuilder` (`groupRolesCreate`) and passed to components. They are the shared roles for components that have **no** groups of their own. `RsGroup` grants them the lists in `rsRoleDefinitions` (`src/azAd/helpers/rsRoleDefinition.ts`) at resource-group scope, but only the lists passed in its `roleAssignments`. A resource group given no list grants nothing (the `rsGroup` list is empty on purpose, so env readOnly cannot query every Log Analytics workspace).
 
-Every entry states in `allowResourceGroupScope` whether a resource group may grant it. An entry whose component has its own groups (`aks`, `keyVault`, `logs`) is refused: `RsGroup` fails the preview with an error that names the entry and says its component grants it through its own groups. The entry is refused in every form (the entry itself, `getReadOnly()`, `getContributor()`). A hand-built `{ readOnly: [...], contributor: [...] }` list is granted as given.
+Every entry states in `allowResourceGroupScope` whether a resource group may grant it. An entry whose component has its own groups (`aks`, `keyVault`, `logs`, `serviceBus`) is refused: `RsGroup` fails the preview with an error that names the entry and says its component grants it through its own groups. The entry is refused in every form (the entry itself, `getReadOnly()`, `getContributor()`). A hand-built `{ readOnly: [...], contributor: [...] }` list is granted as given.
 
 | Entry | readOnly | contributor | Resource-group scope |
 |---|---|---|---|
@@ -184,7 +184,7 @@ Every entry states in `allowResourceGroupScope` whether a resource group may gra
 | `storage` | `Storage Blob Data Reader`, `Storage Queue Data Reader`, `Storage Table Data Reader`, `Storage File Data SMB Share Reader` | `Storage Blob Data Contributor`, `Storage Queue Data Contributor`, `Storage Table Data Contributor`, `Storage File Data SMB Share Contributor` | yes |
 | `containerRegistry` | `Container Registry Repository Reader` | `Container Registry Repository Writer` | yes |
 | `appConfig` | `App Configuration Data Reader` | `App Configuration Data Owner` | yes |
-| `serviceBus` | `Azure Service Bus Data Receiver` | `Azure Service Bus Data Sender` | yes |
+| `serviceBus` | `Reader` | `Azure Service Bus Data Sender`, `Azure Service Bus Data Receiver` | **no** (ServiceBus groups) |
 | `signalR` | `SignalR REST API Reader` | `SignalR REST API Owner` | yes |
 | `redis` | none | `Redis Cache Contributor` | yes |
 | `virtualMachine` | none | `Virtual Machine User Login` | yes |
@@ -206,6 +206,8 @@ Every readOnly and contributor group the package creates in pairs says what it g
 | Key Vault contributor | `People, under PIM. Manages and lists secrets and certificates of vault <name>. Member of the vault readOnly group.` |
 | AKS readOnly | `Read-only access to cluster <name>: views Kubernetes objects.` |
 | AKS contributor | `Write access to cluster <name>: changes core Kubernetes objects and secrets. Member of the cluster readOnly group.` |
+| Service Bus readOnly | `Read-only view of Service Bus namespace <name>: queues, topics, subscriptions and message counts. Cannot read messages.` |
+| Service Bus contributor | `People, under PIM. Sends, receives and peeks messages of Service Bus namespace <name>, dead-letter queues included. Member of the namespace readOnly group.` |
 | A pair a caller creates (`GroupRole`, `EntraIDResources`) | the caller's `readOnly.description` / `contributor.description`, else `<tier> group of <name>.` |
 
 ### Dedicated groups
@@ -219,6 +221,7 @@ Group names follow `ROL <STACK> <NAME>`, upper case. `→` means "is a member of
 | **KeyVault** (`src/vault/KeyVault.ts`) | `<name>-KV CONTRIBUTOR` → `<name>-KV READONLY` | **readOnly** (vault): `Key Vault Crypto Service Encryption User`, plus the custom `Key Vault Read By Url (<vault>)` (`secrets/getSecret/action` only: secrets and certs are read by URL, never listed). For component identities only, no people.<br>**contributor** (vault): `Key Vault Secrets Officer`, `Key Vault Certificates Officer`. For people, under PIM: manages and lists secrets and certificates, never keys.<br>**deployer** (vault, direct): `Key Vault Crypto Officer` to the identity running `pulumi up`, only on a vault its own stack creates. | `groupMembers.contributor` / `.readOnly`. The shared default identity joins readOnly. **The deployer must be in `contributor`** to write `additionalSecrets` or any component's vault secrets. |
 | **Logs** (`src/logs/Logs.ts`) | `<name>-LOGS READONLY` (only when a workspace is created) | The `rsRoleDefinitions.logs` readOnly roles, `Log Analytics Reader` (workspace and App Insights). The workspace is in workspace-permission mode, so this group is the only way to query. | `groupMembers.readOnly` |
 | **AzKubernetes** (`src/aks/AzKubernetes.ts`) | `<name>-AKS ADMIN` → `<name>-AKS CONTRIBUTOR` → `<name>-AKS READONLY` | **admin**: cluster-admin inside Kubernetes via `aadProfile.adminGroupObjectIDs` (set only when `groupRoles` is passed).<br>**contributor** (cluster): `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Writer` (core objects and secrets, not CRDs or RBAC).<br>**readOnly** (cluster): `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Reader`. | `groupMembers.admin` / `.contributor` / `.readOnly` |
+| **ServiceBus** (`src/services/ServiceBus.ts`) | `<name>-SB CONTRIBUTOR` → `<name>-SB READONLY`, always | The `rsRoleDefinitions.serviceBus` roles.<br>**readOnly** (namespace): `Reader`. Sees queues, topics, subscriptions and message counts; no message access.<br>**contributor** (namespace): `Azure Service Bus Data Sender`, `Azure Service Bus Data Receiver`. For people, under PIM: sends, receives and peeks messages, dead-letter queues included. Both groups are in the outputs (`groupRoles`) for PIM setup. | `groupMembers.contributor` / `.readOnly`. The shared default identity joins neither group. |
 | **AzSql** (`src/database/AzSql.ts`) | `<name>-SQL-ADMIN` (`<name>-ADMIN` when the name has `sql`) | The server's Entra administrator (`administrators`), with Entra-only auth unless `administrators.azureAdOnlyAuthentication: false`. | `groupMembers.admin` |
 | **Postgres** (`src/database/Postgres.ts`) | `<name>-POSTGRES-ADMIN` (`<name>-ADMIN` when the name has `postgres`), only when `enableAzureADAdmin` | The server's Microsoft Entra administrator. | `groupMembers.admin` |
 | **MySql** (`src/database/MySql.ts`) | `<name>-MYSQL-ADMIN` (`<name>-ADMIN` when the name has `mysql`), only when `enableAzureADAdmin` | The server's Azure AD administrator. | `groupMembers.admin` |
@@ -245,7 +248,7 @@ With `joinVaultReadOnly: false`, nothing gives the shared default identity key a
 
 The least-privilege role map is a breaking change. Check each point before you upgrade:
 
-- **Refused entries.** A resource group given the `aks`, `keyVault` or `logs` entry now fails the preview. Remove it from `roleAssignments`: those components grant the roles through their own groups.
+- **Refused entries.** A resource group given the `aks`, `keyVault`, `logs` or `serviceBus` entry now fails the preview. Remove it from `roleAssignments`: those components grant the roles through their own groups.
 - **Removed roles.** These roles left the map and are removed from live stacks on the next `pulumi up`. Grant any you still need yourself:
   - `keyVault` contributor: `Key Vault Crypto Officer`. People in the vault contributor group can no longer create or delete keys.
   - `storage` contributor: `Storage Account Backup Contributor`, `Storage Account Contributor`, `Storage File Data Privileged Reader`, `Storage File Data SMB Share Elevated Contributor`, `Storage Queue Data Message Processor`, `Storage Queue Data Message Sender`.
@@ -257,6 +260,9 @@ The least-privilege role map is a breaking change. Check each point before you u
 - **`joinVaultReadOnly: false`.** The shared default identity joins no vault group, and a component that encrypts with it adds nobody. Grant that identity key access by hand.
 - **SignalR App Server.** Only the shared default identity given to `SignalR` gets it. Grant it yourself to any other app identity.
 - **Own identities of encrypting components.** On new stacks, a storage account, SQL server or disk encryption set given the shared default identity no longer adds its own identity to the vault group. A caller who reads the vault with that identity must grant access by hand.
+- **Service Bus data access.** App identities lose Service Bus data access through the env groups. The env groups no longer get any Service Bus role. A person grants `Azure Service Bus Data Sender` or `Azure Service Bus Data Receiver` to each app identity by hand, on the namespace it uses.
+- **Service Bus entry.** A resource group given the `serviceBus` entry now fails the preview. Remove it from `roleAssignments`. Each namespace grants the roles through its own `<name>-SB` groups.
+- **Service Bus shared access keys.** Connection strings in the vault still work when local auth is on.
 - **Memberships left behind.** The upgrade removes no vault group membership. You may remove these by hand: the own identities of storage accounts, SQL servers and disk encryption sets that also use the shared default identity.
 
 ## GitHub Copilot Skills

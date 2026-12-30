@@ -4,6 +4,9 @@ import * as types from '../types';
 import * as vault from '../vault';
 
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import { GroupRole } from '../azAd/GroupRole';
+import { RoleAssignment } from '../azAd/RoleAssignment';
+import { rsRoleDefinitions } from '../azAd/helpers/rsRoleDefinition';
 
 import { PrivateEndpoint } from '../vnet';
 import { azureEnv, networkGuard, zoneHelper } from '../helpers';
@@ -55,6 +58,8 @@ export interface ServiceBusArgs
     types.WithDiagnosticLogs,
     Partial<Pick<bus.NamespaceArgs, 'sku' | 'zoneRedundant' | 'alternateName' | 'premiumMessagingPartitions'>> {
   disableLocalAuth: boolean;
+  /** Members of the namespace's own groups. Never linked to the env `groupRoles`, so the caller names everyone. */
+  groupMembers?: types.GroupMembersArgs;
   sku: {
     /**
      * Messaging units for your service bus premium namespace. Valid capacities are {1, 2, 4, 8, 16} multiples of your properties.premiumMessagingPartitions setting. For example, If properties.premiumMessagingPartitions is 1 then possible capacity values are 1, 2, 4, 8, and 16. If properties.premiumMessagingPartitions is 4 then possible capacity values are 4, 8, 16, 32 and 64
@@ -86,12 +91,16 @@ const getPublicNetworkAccess = (network?: types.NetworkArgs) =>
 export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
   public readonly id: pulumi.Output<string>;
   public readonly resourceName: pulumi.Output<string>;
+  /** The namespace's own groups, returned so a person can put `contributor` under PIM. */
+  public readonly groupRoles: types.GroupRoleOutputTypes;
 
   constructor(name: string, args: ServiceBusArgs, opts?: pulumi.ComponentResourceOptions) {
     super('ServiceBus', name, args, opts);
     networkGuard.assertPrdNetworkRestricted('ServiceBus', name, args.network);
 
     const service = this.createBusNamespace();
+    this.groupRoles = this.createGroupRoles();
+    this.assignGroupRoles(service);
     this.createNetwork(service);
     this.createConnectionStrings(service);
 
@@ -103,12 +112,54 @@ export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
     this.registerOutputs();
   }
 
-  public getOutputs(): types.ResourceOutputs {
+  public getOutputs(): types.ResourceOutputs & { groupRoles: types.GroupRoleOutputTypes } {
     return {
       id: this.id,
       resourceName: this.resourceName,
       resourceGroupName: pulumi.output(this.args.rsGroup.resourceGroupName),
+      groupRoles: this.groupRoles,
     };
+  }
+
+  /**
+   * One readOnly and one contributor group per namespace (GroupRole nests contributor -> readOnly).
+   * Never linked to the env `groupRoles`, and the shared default identity never joins: members come from `groupMembers`.
+   */
+  private createGroupRoles() {
+    const { groupMembers } = this.args;
+    return new GroupRole(
+      `${this.name}-SB`,
+      {
+        preventDuplicateNames: true,
+        readOnly: {
+          members: groupMembers?.readOnly,
+          description: `Read-only view of Service Bus namespace ${this.name}: queues, topics, subscriptions and message counts. Cannot read messages.`,
+        },
+        contributor: {
+          members: groupMembers?.contributor,
+          description: `People, under PIM. Sends, receives and peeks messages of Service Bus namespace ${this.name}, dead-letter queues included. Member of the namespace readOnly group.`,
+        },
+      },
+      { ...this.childOpts, parent: this },
+    ).getOutputs();
+  }
+
+  /** The roles of `rsRoleDefinitions.serviceBus`, granted to the namespace's groups at this namespace's scope only. */
+  private assignGroupRoles(service: bus.Namespace) {
+    const tiers = [
+      { tier: 'readonly', group: this.groupRoles.readOnly, roles: rsRoleDefinitions.serviceBus.readOnly },
+      { tier: 'contributor', group: this.groupRoles.contributor, roles: rsRoleDefinitions.serviceBus.contributor },
+    ];
+    return tiers.flatMap(({ tier, group, roles }) =>
+      roles.map(
+        (roleName) =>
+          new RoleAssignment(
+            `${this.name}-${tier}-${roleName.toLowerCase().replace(/\s+/g, '-')}`,
+            { principalId: group.objectId, principalType: 'Group', roleName, scope: service.id },
+            { dependsOn: service, deletedWith: service, parent: this },
+          ),
+      ),
+    );
   }
 
   private createBusNamespace() {

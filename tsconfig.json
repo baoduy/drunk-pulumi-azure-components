@@ -120,6 +120,7 @@
     "src/vm/helpers.ts",
     "src/vm/index.ts",
     "src/vnet/AzCdn.ts",
+    "src/vnet/AzFrontDoor.ts",
     "src/vnet/Basion.ts",
     "src/vnet/DnsZone.ts",
     "src/vnet/Firewall.ts",

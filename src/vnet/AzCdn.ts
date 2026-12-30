@@ -9,6 +9,10 @@ import * as types from '../types';
 type ProfileResourceType = { resourceName: pulumi.Input<string> };
 type ResourceType = { resourceName: string; id: string };
 
+/**
+ * @deprecated Azure CDN Standard from Microsoft (classic) retires on 30 Sep 2027.
+ * Use `AzFrontDoor` / `AzFrontDoorArgs` (Azure Front Door Standard/Premium) instead.
+ */
 export interface AzCdnArgs
   extends BaseArgs, types.WithResourceGroupInputs, types.WithResourceIdentityFlag, types.WithUserAssignedIdentity {
   /** If not provided the new Cdn profile will be created */
@@ -24,6 +28,10 @@ export interface AzCdnArgs
   };
 }
 
+/**
+ * @deprecated Azure CDN Standard from Microsoft (classic) retires on 30 Sep 2027.
+ * Use `AzFrontDoor` (Azure Front Door Standard/Premium) instead.
+ */
 export class AzCdn extends BaseResourceComponent<AzCdnArgs> {
   public profile?: pulumi.Output<ResourceType>;
   public readonly endpoint: pulumi.Output<ResourceType>;

@@ -228,6 +228,10 @@ Group names follow `ROL <STACK> <NAME>`, upper case. `→` means "is a member of
 | **AppRegistration** (`src/azAd/AppRegistration.ts`) | `<app>-<role value>`, one per enabled app role that allows `User` | Assigned to its app role on the app's service principal. Declaring any app role forces `appRoleAssignmentRequired: true`, so only assigned principals can sign in. | `appRoles[].members` (users or service principals: nested groups are ignored by Entra ID) |
 | **VirtualMachine** (`src/vm/VirtualMachine.ts`) | `<name> JIT`, only when `jitAccess` is set | `Desktop Virtualization Power On Off Contributor` (VM), `Reader` (VM, NIC, and `jitAccess.bastionId`), and `Virtual Machine Administrator Login` (VM) when `jitAccess.entraLogin`. | `jitAccess.members` / `jitAccess.owners` |
 
+### Managed Redis admins
+
+`ManagedRedis` creates no Entra group: Redis does not support Entra groups. List admins in `groupMembers.admin` (`types.GroupMembersArgs<'admin'>`) as object IDs of Entra users or service principals. Each becomes its own Redis user on the cache with the `default` access policy (full data access), next to the shared default identity and `additionalUserAssignedIds`. A group object ID grants nothing. An admin taken off the list loses access on the next deploy; the other admins and the app identities keep their Redis users unchanged. An object ID listed twice, among the admins or equal to an app identity's principal ID (compared without case), fails the deploy with an error naming it. Pass object IDs as plain strings: an ID only known at deploy time is named by its list position.
+
 ### Who joins a Key Vault's groups
 
 Components reach a vault only through its readOnly group (`addMemberToVaultRole`); no component identity gets a direct key role, and the vault's roles are never granted at resource-group level. A vault the package did not create (it has no groups) gets no grant and no membership. A vault another stack created works the same way: components join its groups when it has them.

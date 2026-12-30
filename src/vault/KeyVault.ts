@@ -136,9 +136,13 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
       `${this.name}-KV`,
       {
         preventDuplicateNames: true,
-        contributor: { members: groupMembers?.contributor },
+        contributor: {
+          members: groupMembers?.contributor,
+          description: `People, under PIM. Manages and lists secrets and certificates of vault ${this.name}. Member of the vault readOnly group.`,
+        },
         readOnly: {
           members: [...(defaultUAssignedId ? [defaultUAssignedId.principalId] : []), ...(groupMembers?.readOnly ?? [])],
+          description: `Component identities only, no people. Reads secrets and certificates of vault ${this.name} by URL, and uses its keys to encrypt.`,
         },
       },
       { ...this.childOpts, parent: this },
@@ -189,7 +193,13 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
           ),
       ),
     );
-    return [readByUrlAssignment, ...builtIns];
+    // Pulumi creates and reads the keys as the deployer, so it manages the keys of the vault its own stack creates.
+    const deployerKeys = new RoleAssignment(
+      `${this.name}-deployer-key-vault-crypto-officer`,
+      { principalId: azureEnv.currentPrincipal, roleName: 'Key Vault Crypto Officer', scope: vault.id },
+      { dependsOn: vault, deletedWith: vault, parent: this },
+    );
+    return [readByUrlAssignment, ...builtIns, deployerKeys];
   }
 
   private createPrivateEndpoint(vault: keyvault.Vault) {
@@ -222,7 +232,7 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
         },
         secrets: additionalSecrets,
       },
-      // The deployer writes through the vault contributor group, so it must be in `groupMembers.contributor`.
+      // The deployer writes secrets through the vault contributor group, so it must be in `groupMembers.contributor`.
       { dependsOn: [vault, ...roleAssignments], retainOnDelete: true, deletedWith: vault, parent: this },
     );
   }

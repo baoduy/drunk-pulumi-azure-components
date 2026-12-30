@@ -354,8 +354,14 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
       n,
       {
         preventDuplicateNames: true,
-        contributor: { members: groupMembers?.contributor },
-        readOnly: { members: groupMembers?.readOnly },
+        contributor: {
+          members: groupMembers?.contributor,
+          description: `Write access to cluster ${this.name}: changes core Kubernetes objects and secrets. Member of the cluster readOnly group.`,
+        },
+        readOnly: {
+          members: groupMembers?.readOnly,
+          description: `Read-only access to cluster ${this.name}: views Kubernetes objects.`,
+        },
       },
       { ...this.childOpts, parent: this },
     );

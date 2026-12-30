@@ -2,6 +2,7 @@ import * as pulumi from '@pulumi/pulumi';
 import * as ss from '@pulumi/azure-native/signalrservice';
 import * as types from '../types';
 
+import { RoleAssignment } from '../azAd/RoleAssignment';
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import { VaultSecrets } from '../vault';
 
@@ -105,6 +106,7 @@ export class SignalR extends BaseResourceComponent<SignalRArgs> {
 
     this.createPrivateLink(service);
     this.addSecretsToVault(service);
+    this.grantAppServer(service);
 
     this.id = service.id;
     this.resourceName = service.name;
@@ -118,6 +120,26 @@ export class SignalR extends BaseResourceComponent<SignalRArgs> {
       resourceName: this.resourceName,
       resourceGroupName: pulumi.output(this.args.rsGroup.resourceGroupName),
     };
+  }
+
+  /**
+   * `SignalR App Server` to the shared default identity, on this SignalR only. A caller's own `identity` gets nothing:
+   * the caller grants it.
+   */
+  private grantAppServer(service: ss.SignalR) {
+    const { defaultUAssignedId } = this.args;
+    if (!defaultUAssignedId) return;
+
+    new RoleAssignment(
+      `${this.name}-app-server`,
+      {
+        principalId: defaultUAssignedId.principalId,
+        principalType: 'ServicePrincipal',
+        roleName: 'SignalR App Server',
+        scope: service.id,
+      },
+      { dependsOn: service, deletedWith: service, parent: this },
+    );
   }
 
   private createPrivateLink(service: ss.SignalR) {

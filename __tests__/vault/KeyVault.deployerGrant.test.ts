@@ -1,0 +1,102 @@
+import { dropExitListenerHooks, quietStackHooks } from '../testUtils/pulumiMocks';
+import {
+  ASSIGNMENT,
+  DEPLOYER,
+  deploySandbox,
+  KEY_VAULT_CRYPTO_OFFICER,
+  MEMBER,
+  ofType,
+  rsGroup,
+  STACK,
+} from '../testUtils/vaultAccess';
+
+/**
+ * DRK-2806 §3 Key Vault, rule R5, input domain D5 — the identity running `pulumi up` holds
+ * `Key Vault Crypto Officer` directly on each vault its own stack creates, and gets nothing on any other vault.
+ */
+
+const grantsTo = (captured: { type: string; inputs: any }[], principalId: string) =>
+  ofType(captured as any, ASSIGNMENT)
+    .filter((a) => a.inputs.principalId === principalId)
+    .map((a) => ({ roleDefinitionId: String(a.inputs.roleDefinitionId).split('/').pop(), scope: a.inputs.scope }));
+
+const assignmentsOn = (captured: { type: string; inputs: any }[], scope: string) =>
+  ofType(captured as any, ASSIGNMENT).filter((a) => a.inputs.scope === scope);
+
+describe('The identity running pulumi up and the vaults of its stack', () => {
+  quietStackHooks();
+  dropExitListenerHooks();
+
+  // @new
+  test('The identity running pulumi up manages the keys of its own vault', async () => {
+    const { captured } = await deploySandbox('vault/KeyVault', 'KeyVault', 'kv-sandbox', { rsGroup });
+
+    expect(grantsTo(captured, DEPLOYER)).toEqual([
+      { roleDefinitionId: KEY_VAULT_CRYPTO_OFFICER, scope: 'kv-sandbox_id' },
+    ]);
+  });
+
+  // @new — D5 row `vaultCreate`: the vault a ResourceBuilder creates is the stack's own.
+  test('a vault the stack creates through ResourceBuilder gives the identity running pulumi up Key Vault Crypto Officer', async () => {
+    const { captured } = await deploySandbox('ResourceBuilder', 'ResourceBuilder', STACK, {
+      groupRolesCreate: {},
+      vaultCreate: { name: 'kv-sandbox' },
+    });
+
+    expect(grantsTo(captured, DEPLOYER)).toEqual([
+      { roleDefinitionId: KEY_VAULT_CRYPTO_OFFICER, scope: 'kv-sandbox_id' },
+    ]);
+  });
+
+  // @existing — D5 row `vaultInfo` with groups: the default identity still joins it (gate note 2), no grant.
+  test("The identity running pulumi up gets nothing on another stack's vault", async () => {
+    const kvShared = {
+      id: 'kv-shared_id',
+      resourceName: 'kv-shared',
+      resourceGroupName: 'rg-shared',
+      groupRoles: {
+        readOnly: { objectId: 'kv-shared-readonly_oid', displayName: 'ROL SHARED KV-SHARED-KV READONLY' },
+        contributor: { objectId: 'kv-shared-contributor_oid', displayName: 'ROL SHARED KV-SHARED-KV CONTRIBUTOR' },
+      },
+    };
+    const { captured } = await deploySandbox('ResourceBuilder', 'ResourceBuilder', STACK, {
+      groupRolesCreate: {},
+      vaultInfo: kvShared,
+      defaultUAssignedIdCreate: { name: 'uid-sandbox' },
+    });
+
+    expect(assignmentsOn(captured, 'kv-shared_id')).toEqual([]);
+    expect(grantsTo(captured, DEPLOYER)).toEqual([]);
+    expect(
+      ofType(captured, MEMBER)
+        .filter((m) => m.inputs.groupObjectId === 'kv-shared-readonly_oid')
+        .map((m) => m.inputs.memberObjectId),
+    ).toEqual(['uid-sandbox_principal']);
+  });
+
+  // @existing
+  test('A vault the package did not create gets nothing', async () => {
+    const kvLegacy = { id: 'kv-legacy_id', resourceName: 'kv-legacy', resourceGroupName: 'rg-legacy' };
+    const { captured } = await deploySandbox('storage/StorageAccount', 'StorageAccount', 'stsandbox', {
+      rsGroup,
+      vaultInfo: kvLegacy,
+      enableEncryption: true,
+    });
+
+    expect(assignmentsOn(captured, 'kv-legacy_id')).toEqual([]);
+    expect(ofType(captured, MEMBER)).toEqual([]);
+  });
+
+  // @existing — D5 row `vaultInfo` without groups, through ResourceBuilder and its shared default identity.
+  test('a ResourceBuilder given a vault without groups adds no grant and no vault membership', async () => {
+    const kvLegacy = { id: 'kv-legacy_id', resourceName: 'kv-legacy', resourceGroupName: 'rg-legacy' };
+    const { captured } = await deploySandbox('ResourceBuilder', 'ResourceBuilder', STACK, {
+      vaultInfo: kvLegacy,
+      defaultUAssignedIdCreate: { name: 'uid-sandbox' },
+    });
+
+    expect(assignmentsOn(captured, 'kv-legacy_id')).toEqual([]);
+    expect(grantsTo(captured, DEPLOYER)).toEqual([]);
+    expect(ofType(captured, MEMBER)).toEqual([]);
+  });
+});

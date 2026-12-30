@@ -9,7 +9,7 @@ import { AzRole, AzRoleArgs } from './AzRole';
 export interface GroupRoleArgs
   extends
     Partial<Pick<AzRoleArgs, 'owners' | 'preventDuplicateNames'>>,
-    Partial<Record<types.GroupRoleTypes, Pick<AzRoleArgs, 'members'>>> {
+    Partial<Record<types.GroupRoleTypes, Pick<AzRoleArgs, 'members' | 'description'>>> {
   preventDuplicateNames?: pulumi.Input<boolean>;
 }
 
@@ -31,6 +31,8 @@ export class GroupRole extends BaseComponent<GroupRoleArgs> {
           {
             owners: args.owners,
             members: args[role]?.members,
+            // `||`, not `??`: an empty description counts as not given.
+            description: args[role]?.description || `${role} group of ${name}.`,
             preventDuplicateNames: args.preventDuplicateNames ?? true,
           },
           { ...this.childOpts, parent: this },

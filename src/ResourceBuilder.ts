@@ -19,6 +19,7 @@ import { Vnet, VnetArgs } from './vnet';
 
 import { BaseComponent } from './base';
 import { getComponentResourceType } from './base/helpers';
+import { stackInfo } from './helpers';
 import * as azAd from '@pulumi/azuread';
 
 export type ResourceBuilderOutputs = {
@@ -73,13 +74,18 @@ export interface ResourceBuilderArgs extends Omit<RsGroupArgs, types.CommonProps
   diskEncryptionCreate?: types.WithName & Omit<DiskEncryptionSetArgs, types.CommonProps>;
 
   /**
-   * Create a default User Assigned Managed Identity. `memberof` selects which generated group role (defaults to 'readOnly').
-   * If `groupRoles` / `groupRolesCreate` not provided, the identity will not have group memberships applied.
+   * Create a default User Assigned Managed Identity. `memberof` selects which env group it joins (defaults to 'readOnly').
+   * If `groupRoles` / `groupRolesCreate` not provided, the identity will not have env group memberships applied.
    */
   defaultUAssignedIdCreate?: types.WithName &
     Omit<UserAssignedIdentityArgs, types.CommonProps | 'memberof'> & {
-      /** Which group role key to map the identity into (e.g. 'readOnly', 'contributor'). */
+      /** Which env group the identity joins (e.g. 'readOnly', 'contributor'); it picks no vault group. */
       memberof?: types.GroupRoleTypes;
+      /**
+       * Joins the vault's readOnly group (default `true`); it never joins the vault contributor group.
+       * `false` keeps the identity out of every vault group: the caller then grants its key access by hand.
+       */
+      joinVaultReadOnly?: boolean;
     };
 
   /**
@@ -212,10 +218,29 @@ export class ResourceBuilder extends BaseComponent<ResourceBuilderArgs> {
     }
 
     if (groupRolesCreate) {
-      return new GroupRole(groupRolesCreate.name ?? this.name, groupRolesCreate, {
-        dependsOn: this.opts?.dependsOn,
-        parent: this,
-      }).getOutputs();
+      const { stack } = stackInfo;
+      return new GroupRole(
+        groupRolesCreate.name ?? this.name,
+        {
+          ...groupRolesCreate,
+          readOnly: {
+            ...groupRolesCreate.readOnly,
+            description:
+              groupRolesCreate.readOnly?.description ||
+              `Shared read access for stack ${stack}. Gets the readOnly roles that resource groups grant, for components without their own groups.`,
+          },
+          contributor: {
+            ...groupRolesCreate.contributor,
+            description:
+              groupRolesCreate.contributor?.description ||
+              `Shared write access for stack ${stack}. Gets the contributor roles that resource groups grant. Member of the env readOnly group.`,
+          },
+        },
+        {
+          dependsOn: this.opts?.dependsOn,
+          parent: this,
+        },
+      ).getOutputs();
     }
   }
 
@@ -244,27 +269,22 @@ export class ResourceBuilder extends BaseComponent<ResourceBuilderArgs> {
     const { defaultUAssignedIdCreate } = this.args;
     if (!defaultUAssignedIdCreate) return undefined;
 
+    const { memberof, joinVaultReadOnly, ...identityArgs } = defaultUAssignedIdCreate;
     const uid = new UserAssignedIdentity(
       defaultUAssignedIdCreate.name ?? this.name,
       {
-        ...defaultUAssignedIdCreate,
+        ...identityArgs,
         rsGroup: this.rsGroup,
         vaultInfo: this.vaultInfo,
-        memberof: this.groupRoles ? [this.groupRoles[defaultUAssignedIdCreate.memberof ?? 'readOnly']] : undefined,
+        memberof: this.groupRoles ? [this.groupRoles[memberof ?? 'readOnly']] : undefined,
       },
       {
         dependsOn: this.rsGroup,
         parent: this,
       },
     );
-    // The shared identity is the one apps read vault secrets with, so it joins the vault group of its tier.
-    addVaultGroupMember(
-      uid.name,
-      this.vaultInfo,
-      defaultUAssignedIdCreate.memberof ?? 'readOnly',
-      uid.principalId,
-      this,
-    );
+    // The shared identity reads vault secrets and unwraps keys for apps, so it joins the vault readOnly group only.
+    if (joinVaultReadOnly !== false) addVaultGroupMember(uid.name, this.vaultInfo, 'readOnly', uid.principalId, this);
     return uid;
   }
 

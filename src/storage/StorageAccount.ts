@@ -115,7 +115,8 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
         defaultToOAuthAuthentication: allowSharedKeyAccess.apply((allowed) => !allowed),
 
         identity:
-          enableResourceIdentity || defaultUAssignedId
+          // A CMK key without the shared default identity is unwrapped by the resource's own identity.
+          enableResourceIdentity || encryptionKey || defaultUAssignedId
             ? {
                 type: defaultUAssignedId
                   ? enableResourceIdentity
@@ -212,8 +213,8 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
         parent: this,
       },
     );
-    // The identity only unwraps its CMK key, so it joins the vault's read-only group, not the env one.
-    if (enableResourceIdentity)
+    // Without the shared default identity, its own identity unwraps the CMK key: it joins the vault readOnly group only.
+    if (encryptionKey && !defaultUAssignedId)
       this.addMemberToVaultRole(
         'readOnly',
         stg.identity.apply((i) => i?.principalId),

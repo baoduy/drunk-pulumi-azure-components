@@ -162,6 +162,22 @@ describe('Vnet — optional child resources (coverage)', () => {
     ).toHaveLength(0);
   });
 
+  // DRK-2605 N3 (R3, D6, D7): the default public IP is always Standard/Regional, whatever the NAT gateway SKU.
+  test.each([
+    ['a StandardV2 NAT gateway', { natGatewayCreate: { sku: 'StandardV2' } }],
+    ['a Standard NAT gateway', { natGatewayCreate: { sku: 'Standard' } }],
+    [
+      'a firewall without a NAT gateway',
+      { firewallCreate: { sku: { name: 'AZFW_VNet', tier: 'Standard' }, policy: {}, subnetPrefix: '10.0.4.0/26' } },
+    ],
+  ])('%s without publicIpCreate gets its default public IP as Standard/Regional', async (_kind, extra) => {
+    const { byType } = await deploy('ipsku', { ...(extra as any), vnet: { subnets: [{ ...APP_SUBNET }] } });
+
+    const ips = byType('azure-native:network:PublicIPAddress');
+    expect(ips.map((c) => c.name)).toEqual(['ipsku-ip-default-ip']);
+    expect(ips[0].inputs.sku).toEqual({ name: 'Standard', tier: 'Regional' });
+  });
+
   test('a NAT gateway without any public IP throws', () => {
     const { Vnet } = withStack('dev', () => ({ Vnet: require('../../src/vnet/VirtualNetwork').Vnet }));
 

@@ -6,9 +6,10 @@ import * as types from '../types';
 
 type IpSku = {
   /**
-   * Name of a public IP address SKU.
+   * `Standard` only; any other value throws at construction. Basic public IPs were retired on 30 Sep 2025:
+   * upgrade an existing Basic IP to Standard on Azure (Microsoft's Basic→Standard upgrade) first.
    */
-  name: network.PublicIPAddressSkuName | string;
+  name: 'Standard';
   /**
    * Tier of a public IP address SKU.
    */
@@ -45,6 +46,11 @@ export class IpAddresses extends BaseResourceComponent<IpAddressesArgs> {
     super('IpAddresses', name, args, opts);
 
     const { rsGroup, sku, defaultConfig, ipAddresses } = this.args;
+    // Casts and JS callers bypass the type, so check the value too, before any IP or prefix is registered.
+    for (const skuName of [sku.name, ...ipAddresses.flatMap((ip) => (ip.sku ? [ip.sku.name] : []))])
+      if (skuName !== 'Standard')
+        throw new Error(`IpAddresses '${name}': sku '${String(skuName)}' is not allowed. Use Standard.`);
+
     const prefix = this.createIpPrefix();
 
     ipAddresses.map((ip) => {

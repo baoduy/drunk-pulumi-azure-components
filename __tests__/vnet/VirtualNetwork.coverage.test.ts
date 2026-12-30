@@ -51,7 +51,7 @@ describe('Vnet — optional child resources (coverage)', () => {
       securityGroupCreate: { securityRules: [] },
       natGatewayCreate: { sku: 'Standard' },
       basion: { sku: 'Basic', subnetPrefix: '10.0.2.0/26' },
-      vpnGatewayCreate: { sku: 'VpnGw1', subnetPrefix: '10.0.3.0/27', publicIPAddress: { id: 'vpn-ip' } },
+      vpnGatewayCreate: { sku: 'VpnGw1AZ', subnetPrefix: '10.0.3.0/27', publicIPAddress: { id: 'vpn-ip' } },
       vnet: {
         subnets: [{ ...APP_SUBNET }],
         peeringCreate: { vnet: PEER_VNET, direction: 'Unidirectional' },
@@ -134,6 +134,32 @@ describe('Vnet — optional child resources (coverage)', () => {
     expect(configs[0].subnet).toEqual({ id: 'fwips-AzureFirewallSubnet_id' });
     expect(configs[1].subnet).toBeUndefined();
     expect(byType('azure-native:network:PublicIPAddress')).toHaveLength(0);
+  });
+
+  // DRK-2604 N3 (R3, D8): a non-AZ SKU on `vpnGatewayCreate` surfaces the VpnGateway rejection from `new Vnet`.
+  test("a VPN gateway with the non-AZ SKU 'VpnGw1' throws naming the gateway, the value and the five AZ SKUs", async () => {
+    const { Vnet, captured } = withStack('dev', () => ({ Vnet: require('../../src/vnet/VirtualNetwork').Vnet }));
+
+    let error: unknown;
+    try {
+      new Vnet('vpnhub', {
+        rsGroup: RS_GROUP,
+        vpnGatewayCreate: { sku: 'VpnGw1', subnetPrefix: '10.0.3.0/27', publicIPAddress: { id: 'vpn-ip' } },
+        vnet: { subnets: [{ ...APP_SUBNET }] },
+      });
+    } catch (e) {
+      error = e;
+    }
+    // Let the registrations already in flight reach this case's mocks before asserting there is no gateway.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toMatch(
+      /^VpnGateway 'vpnhub-vpn': .*'VpnGw1'.*VpnGw1AZ, VpnGw2AZ, VpnGw3AZ, VpnGw4AZ, VpnGw5AZ/,
+    );
+    expect(
+      (captured as Captured[]).filter((c) => c.type === 'azure-native:network:VirtualNetworkGateway'),
+    ).toHaveLength(0);
   });
 
   test('a NAT gateway without any public IP throws', () => {

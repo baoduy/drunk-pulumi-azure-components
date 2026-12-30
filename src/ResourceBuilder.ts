@@ -80,6 +80,8 @@ export interface ResourceBuilderArgs extends Omit<RsGroupArgs, types.CommonProps
     Omit<UserAssignedIdentityArgs, types.CommonProps | 'memberof'> & {
       /** Which group role key to map the identity into (e.g. 'readOnly', 'contributor'). */
       memberof?: types.GroupRoleTypes;
+      /** Joins the vault's readOnly group (default `true`); `false` keeps the identity out of every vault group. */
+      joinVaultReadOnly?: boolean;
     };
 
   /**

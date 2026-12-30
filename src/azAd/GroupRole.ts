@@ -9,7 +9,7 @@ import { AzRole, AzRoleArgs } from './AzRole';
 export interface GroupRoleArgs
   extends
     Partial<Pick<AzRoleArgs, 'owners' | 'preventDuplicateNames'>>,
-    Partial<Record<types.GroupRoleTypes, Pick<AzRoleArgs, 'members'>>> {
+    Partial<Record<types.GroupRoleTypes, Pick<AzRoleArgs, 'members' | 'description'>>> {
   preventDuplicateNames?: pulumi.Input<boolean>;
 }
 

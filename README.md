@@ -171,18 +171,53 @@ Access is "add someone to an Entra group", not "assign a role by hand". There ar
 
 ### Env roles (shared)
 
-The env `groupRoles` (`contributor`, `readOnly`) are made once per stack by `ResourceBuilder` (`groupRolesCreate`) and passed to components. They are the shared roles for components that have **no** groups of their own. `RsGroup` grants them the lists in `rsRoleDefinitions` (`src/azAd/helpers/rsRoleDefinition.ts`) at resource-group scope, but only the lists passed in its `roleAssignments`; by default it grants nothing (the `rsGroup` list is empty on purpose, so env readOnly cannot query every Log Analytics workspace).
+The env `groupRoles` (`contributor`, `readOnly`) are made once per stack by `ResourceBuilder` (`groupRolesCreate`) and passed to components. They are the shared roles for components that have **no** groups of their own. `RsGroup` grants them the lists in `rsRoleDefinitions` (`src/azAd/helpers/rsRoleDefinition.ts`) at resource-group scope, but only the lists passed in its `roleAssignments`. A resource group given no list grants nothing (the `rsGroup` list is empty on purpose, so env readOnly cannot query every Log Analytics workspace).
+
+Every entry states in `allowResourceGroupScope` whether a resource group may grant it. An entry whose component has its own groups (`aks`, `keyVault`, `logs`) is refused: `RsGroup` fails the preview with an error that names the entry and says its component grants it through its own groups. The entry is refused in every form (the entry itself, `getReadOnly()`, `getContributor()`). A hand-built `{ readOnly: [...], contributor: [...] }` list is granted as given.
+
+| Entry | readOnly | contributor | Resource-group scope |
+|---|---|---|---|
+| `rsGroup` | none | none | yes |
+| `aks` | `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Reader` | `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Writer` | **no** (AzKubernetes groups) |
+| `iotHub` | `IoT Hub Data Reader` | `IoT Hub Data Contributor` | yes |
+| `keyVault` | `Key Vault Crypto Service Encryption User` | `Key Vault Secrets Officer`, `Key Vault Certificates Officer` | **no** (KeyVault groups) |
+| `storage` | `Storage Blob Data Reader`, `Storage Queue Data Reader`, `Storage Table Data Reader`, `Storage File Data SMB Share Reader` | `Storage Blob Data Contributor`, `Storage Queue Data Contributor`, `Storage Table Data Contributor`, `Storage File Data SMB Share Contributor` | yes |
+| `containerRegistry` | `Container Registry Repository Reader` | `Container Registry Repository Writer` | yes |
+| `appConfig` | `App Configuration Data Reader` | `App Configuration Data Owner` | yes |
+| `serviceBus` | `Azure Service Bus Data Receiver` | `Azure Service Bus Data Sender` | yes |
+| `signalR` | `SignalR REST API Reader` | `SignalR REST API Owner` | yes |
+| `redis` | none | `Redis Cache Contributor` | yes |
+| `virtualMachine` | none | `Virtual Machine User Login` | yes |
+| `logs` | `Log Analytics Reader` | none | **no** (Logs group) |
+| `search` | `Search Index Data Reader` | `Search Index Data Contributor` | yes |
+| `apim` | `API Management Service Reader Role` | none | yes |
+
+`SignalR App Server` is in no list: the `SignalR` component grants it to the shared default identity it is given (`defaultUAssignedId`), on that SignalR only. With no default identity nobody gets it; grant it yourself to any other app identity.
+
+### Group descriptions
+
+Every readOnly and contributor group the package creates in pairs says what it grants and who belongs in it. An upgrade changes the description in place: each group keeps its name, object ID and members.
+
+| Group | Description |
+|---|---|
+| Env readOnly | `Shared read access for stack <stack>. Gets the readOnly roles that resource groups grant, for components without their own groups.` |
+| Env contributor | `Shared write access for stack <stack>. Gets the contributor roles that resource groups grant. Member of the env readOnly group.` |
+| Key Vault readOnly | `Component identities only, no people. Reads secrets and certificates of vault <name> by URL, and uses its keys to encrypt.` |
+| Key Vault contributor | `People, under PIM. Manages and lists secrets and certificates of vault <name>. Member of the vault readOnly group.` |
+| AKS readOnly | `Read-only access to cluster <name>: views Kubernetes objects.` |
+| AKS contributor | `Write access to cluster <name>: changes core Kubernetes objects and secrets. Member of the cluster readOnly group.` |
+| A pair a caller creates (`GroupRole`, `EntraIDResources`) | the caller's `readOnly.description` / `contributor.description`, else `<tier> group of <name>.` |
 
 ### Dedicated groups
 
-These components create their own groups and grant roles on themselves only. Their groups are **never linked to the env roles**, in either direction: no env group is a member of them, and none of them joins an env group. Set members through each component's `groupMembers` prop (`types.GroupMembersArgs`), the deployer included.
+These components create their own groups and grant roles on themselves only. Their groups are **never linked to the env roles**, in either direction: no env group is a member of them, and none of them joins an env group. Set members through each component's `groupMembers` prop (`types.GroupMembersArgs`).
 
 Group names follow `ROL <STACK> <NAME>`, upper case. `→` means "is a member of", so the left group gets everything the right one has.
 
 | Component | Groups | Roles / permissions (scope) | Members |
 |---|---|---|---|
-| **KeyVault** (`src/vault/KeyVault.ts`) | `<name>-KV CONTRIBUTOR` → `<name>-KV READONLY` | **readOnly** (vault): `Key Vault Crypto Service Encryption User`, plus the custom `Key Vault Read By Url (<vault>)` (`secrets/getSecret/action` only: secrets and certs are read by URL, never listed).<br>**contributor** (vault): `Key Vault Certificates Officer`, `Key Vault Crypto Officer`, `Key Vault Secrets Officer`. | `groupMembers.contributor` / `.readOnly`. The shared default identity joins readOnly. **The deployer must be in `contributor`** to write `additionalSecrets` or any component's vault secrets. |
-| **Logs** (`src/logs/Logs.ts`) | `<name>-LOGS READONLY` (only when a workspace is created) | `Log Analytics Reader` (workspace and App Insights). The workspace is in workspace-permission mode, so this group is the only way to query. | `groupMembers.readOnly` |
+| **KeyVault** (`src/vault/KeyVault.ts`) | `<name>-KV CONTRIBUTOR` → `<name>-KV READONLY` | **readOnly** (vault): `Key Vault Crypto Service Encryption User`, plus the custom `Key Vault Read By Url (<vault>)` (`secrets/getSecret/action` only: secrets and certs are read by URL, never listed). For component identities only, no people.<br>**contributor** (vault): `Key Vault Secrets Officer`, `Key Vault Certificates Officer`. For people, under PIM: manages and lists secrets and certificates, never keys.<br>**deployer** (vault, direct): `Key Vault Crypto Officer` to the identity running `pulumi up`, only on a vault its own stack creates. | `groupMembers.contributor` / `.readOnly`. The shared default identity joins readOnly. **The deployer must be in `contributor`** to write `additionalSecrets` or any component's vault secrets. |
+| **Logs** (`src/logs/Logs.ts`) | `<name>-LOGS READONLY` (only when a workspace is created) | The `rsRoleDefinitions.logs` readOnly roles, `Log Analytics Reader` (workspace and App Insights). The workspace is in workspace-permission mode, so this group is the only way to query. | `groupMembers.readOnly` |
 | **AzKubernetes** (`src/aks/AzKubernetes.ts`) | `<name>-AKS ADMIN` → `<name>-AKS CONTRIBUTOR` → `<name>-AKS READONLY` | **admin**: cluster-admin inside Kubernetes via `aadProfile.adminGroupObjectIDs` (set only when `groupRoles` is passed).<br>**contributor** (cluster): `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Writer` (core objects and secrets, not CRDs or RBAC).<br>**readOnly** (cluster): `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Reader`. | `groupMembers.admin` / `.contributor` / `.readOnly` |
 | **AzSql** (`src/database/AzSql.ts`) | `<name>-SQL-ADMIN` (`<name>-ADMIN` when the name has `sql`) | The server's Entra administrator (`administrators`), with Entra-only auth unless `administrators.azureAdOnlyAuthentication: false`. | `groupMembers.admin` |
 | **Postgres** (`src/database/Postgres.ts`) | `<name>-POSTGRES-ADMIN` (`<name>-ADMIN` when the name has `postgres`), only when `enableAzureADAdmin` | The server's Microsoft Entra administrator. | `groupMembers.admin` |
@@ -192,17 +227,37 @@ Group names follow `ROL <STACK> <NAME>`, upper case. `→` means "is a member of
 
 ### Who joins a Key Vault's groups
 
-Components reach a vault only through its own groups (`addMemberToVaultRole`); the vault's roles are not granted at resource-group level.
+Components reach a vault only through its readOnly group (`addMemberToVaultRole`); no component identity gets a direct key role, and the vault's roles are never granted at resource-group level. A vault the package did not create (it has no groups) gets no grant and no membership. A vault another stack created works the same way: components join its groups when it has them.
 
 | Joiner | Vault group | Why |
 |---|---|---|
-| `ResourceBuilder` default user-assigned identity | `defaultUAssignedIdCreate.memberof` (default `readOnly`) | Apps read vault secrets with it. |
-| StorageAccount, AzSql, DiskEncryptionSet identity (`enableResourceIdentity`) | readOnly | Unwraps its CMK / TDE key. |
-| Postgres, MySql CMK identity | readOnly | Unwraps the CMK key. |
+| `ResourceBuilder` default user-assigned identity | readOnly, unless `defaultUAssignedIdCreate.joinVaultReadOnly: false` (then none). `memberof` picks only its env group. | Apps read vault secrets with it; components encrypt with it. |
+| StorageAccount, AzSql, DiskEncryptionSet identity | readOnly, only when no shared default identity is given (the component then turns its own identity on). Given the default identity, it encrypts with that and adds nobody. | Unwraps its CMK / TDE key. |
+| Postgres, MySql CMK identity (no default identity) | readOnly | Unwraps the CMK key. Azure accepts only a user-assigned identity here. |
 | Automation identity (CMK, no default identity) | readOnly | Unwraps the CMK key. |
 | AzCdn identity (`enableResourceIdentity`) | readOnly | Reads its custom-domain certificates. |
 | AKS Key Vault secrets provider identity (`features.enableAzureKeyVault`) | readOnly | The CSI driver reads secrets. |
 | AppCert: the `Microsoft.Azure.CertificateRegistration` service principal | contributor | Writes the App Service certificate into the vault. |
+
+With `joinVaultReadOnly: false`, nothing gives the shared default identity key access: a component that encrypts with it adds nobody to the vault group, so grant the identity access by hand.
+
+### Migration (MINOR)
+
+The least-privilege role map is a breaking change. Check each point before you upgrade:
+
+- **Refused entries.** A resource group given the `aks`, `keyVault` or `logs` entry now fails the preview. Remove it from `roleAssignments`: those components grant the roles through their own groups.
+- **Removed roles.** These roles left the map and are removed from live stacks on the next `pulumi up`. Grant any you still need yourself:
+  - `keyVault` contributor: `Key Vault Crypto Officer`. People in the vault contributor group can no longer create or delete keys.
+  - `storage` contributor: `Storage Account Backup Contributor`, `Storage Account Contributor`, `Storage File Data Privileged Reader`, `Storage File Data SMB Share Elevated Contributor`, `Storage Queue Data Message Processor`, `Storage Queue Data Message Sender`.
+  - `containerRegistry`: `AcrPull` (readOnly); `AcrPush`, `Container Registry Repository Contributor`, `Container Registry Data Importer and Data Reader` (contributor).
+  - `signalR` contributor: `SignalR App Server`, replaced by `SignalR REST API Owner`.
+  - `virtualMachine`: `Virtual Machine User Login`, `Virtual Machine Local User Login` (readOnly); `Virtual Machine Contributor` (contributor). The contributor list is now `Virtual Machine User Login`.
+- **Deployer on another stack's vault.** The identity running `pulumi up` gets `Key Vault Crypto Officer` only on a vault its own stack creates. On a vault another stack created, a person grants it by hand.
+- **Default identity at the contributor tier.** A shared default identity with `memberof: 'contributor'` no longer joins the vault contributor group; it joins the vault readOnly group (unless `joinVaultReadOnly: false`).
+- **`joinVaultReadOnly: false`.** The shared default identity joins no vault group, and a component that encrypts with it adds nobody. Grant that identity key access by hand.
+- **SignalR App Server.** Only the shared default identity given to `SignalR` gets it. Grant it yourself to any other app identity.
+- **Own identities of encrypting components.** On new stacks, a storage account, SQL server or disk encryption set given the shared default identity no longer adds its own identity to the vault group. A caller who reads the vault with that identity must grant access by hand.
+- **Memberships left behind.** The upgrade removes no vault group membership. You may remove these by hand: the own identities of storage accounts, SQL servers and disk encryption sets that also use the shared default identity.
 
 ## GitHub Copilot Skills
 

@@ -22,7 +22,7 @@ const rs = (async () => {
     {
       lock: false,
       groupRoles,
-      roleAssignments: [rsRoleDefinitions.rsGroup.getReadOnly(), rsRoleDefinitions.keyVault],
+      roleAssignments: [rsRoleDefinitions.rsGroup.getReadOnly()],
     },
     { dependsOn: groupRoles },
   );

@@ -14,7 +14,7 @@ const rs = (async () => {
       vault: { sku: 'standard' },
       enableDefaultUAssignId: true,
       groupRoles,
-      roleAssignments: [rsRoleDefinitions.rsGroup.getReadOnly(), rsRoleDefinitions.keyVault],
+      roleAssignments: [rsRoleDefinitions.rsGroup.getReadOnly()],
     },
     { dependsOn: groupRoles },
   );

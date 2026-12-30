@@ -1,12 +1,24 @@
 import * as resources from '@pulumi/azure-native/resources';
 import * as pulumi from '@pulumi/pulumi';
-import { RoleAssignment, rsRoleDefinitions, RsRoleDefinitionType } from '../azAd';
+import { RoleAssignment, RsRoleDefinitionType } from '../azAd';
 import { BaseArgs, BaseResourceComponent } from '../base/BaseResourceComponent';
 import * as types from '../types';
 
 export interface RsGroupArgs extends BaseArgs, Omit<resources.ResourceGroupArgs, 'managedBy' | 'location'> {
-  /** if the role definition is not provided the readonly role will be added to this group by default  */
+  /**
+   * The role lists granted to the env `groupRoles` on this resource group. Given no list, it grants nothing.
+   * A map entry marked `allowResourceGroupScope: false` (`aks`, `keyVault`, `logs`) is refused: its component grants
+   * it through its own groups. A hand-built list is granted as given.
+   */
   roleAssignments?: RsRoleDefinitionType[];
+}
+
+function refuseOwnGroupEntries(name: string, roleAssignments: RsRoleDefinitionType[] | undefined) {
+  const refused = roleAssignments?.find((r) => r.allowResourceGroupScope === false);
+  if (refused)
+    throw new Error(
+      `RsGroup '${name}': the '${refused.entry}' role list cannot be granted at resource-group scope; its component grants it through its own groups.`,
+    );
 }
 
 export class RsGroup extends BaseResourceComponent<RsGroupArgs> {
@@ -16,6 +28,8 @@ export class RsGroup extends BaseResourceComponent<RsGroupArgs> {
 
   constructor(name: string, args: RsGroupArgs = {}, opts?: pulumi.ComponentResourceOptions) {
     super('RsGroup', name, args, opts);
+    // refused before the first child resource registers
+    refuseOwnGroupEntries(name, args.roleAssignments);
 
     const group = new resources.ResourceGroup(name, args, {
       ...opts,
@@ -57,9 +71,7 @@ export class RsGroup extends BaseResourceComponent<RsGroupArgs> {
       );
     };
 
-    const roles = roleAssignments ?? [rsRoleDefinitions.rsGroup.getReadOnly()];
-
-    roles.forEach((role) => {
+    roleAssignments.forEach((role) => {
       createRoles('readOnly', groupRoles.readOnly.objectId, role.readOnly);
       createRoles('contributor', groupRoles.contributor.objectId, role.contributor);
     });

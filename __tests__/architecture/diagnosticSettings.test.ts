@@ -216,8 +216,8 @@ describe('Feature: Resource logs sent to the destinations a stack names', () => 
       'Key Vault',
       'kv-dev-01',
       [
-        // The vault's own Contributor/ReadOnly groups, 4 built-in vault-scoped roles (1 read-only + 3 officer)
-        // and the read-only group's get-only custom role with its assignment.
+        // The vault's own Contributor/ReadOnly groups, 3 built-in vault-scoped roles (1 read-only + 2 officer),
+        // the read-only group's get-only custom role with its assignment, and the deployer's Key Vault Crypto Officer.
         ...Array(5).fill('azure-native:authorization:RoleAssignment'),
         'azure-native:authorization:RoleDefinition',
         'azure-native:keyvault:Vault',

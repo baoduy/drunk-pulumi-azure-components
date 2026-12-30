@@ -32,27 +32,35 @@ describe('KeyVault — its own access groups', () => {
   beforeEach(() => (logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined)));
   afterEach(() => logSpy.mockRestore());
 
-  test('grants the Key Vault roles to its own groups on the vault only', async () => {
+  // DRK-2806 §5: the expected role names are the spec's literals, so a change to the map cannot pass unnoticed.
+  async function vaultGroupRoles() {
     const { vault, captured } = deployVault();
     await settle(require('@pulumi/pulumi'), vault.id);
     const { getRoleDefinitionByName } = require('../../src/azAd/helpers/rolesBuiltIn');
-    const { rsRoleDefinitions } = require('../../src/azAd/helpers/rsRoleDefinition');
 
     const assignments = ofType(captured, 'azure-native:authorization:RoleAssignment');
-    expect(assignments.every((a) => a.inputs.scope === 'kv1_id')).toBe(true);
-
     const rolesOf = (oidSuffix: string) =>
       assignments
         .filter((a) => String(a.inputs.principalId).toLowerCase().endsWith(oidSuffix))
         .map((a) => a.inputs.roleDefinitionId)
         .sort();
     const idsOf = (names: string[]) => names.map((n) => getRoleDefinitionByName(n).id).sort();
+    return { assignments, rolesOf, idsOf };
+  }
 
+  test('Scenario: The vault readOnly group keeps everything components need — on the vault only', async () => {
+    const { assignments, rolesOf, idsOf } = await vaultGroupRoles();
+
+    expect(assignments.every((a) => a.inputs.scope === 'kv1_id')).toBe(true);
     expect(rolesOf('-readonly_oid')).toEqual(
-      [...idsOf(rsRoleDefinitions.keyVault.readOnly), 'kv1-read-by-url_id'].sort(),
+      [...idsOf(['Key Vault Crypto Service Encryption User']), 'kv1-read-by-url_id'].sort(),
     );
-    expect(rolesOf('-contributor_oid')).toEqual(idsOf(rsRoleDefinitions.keyVault.contributor));
-    expect(rsRoleDefinitions.keyVault.readOnly).not.toContain('Key Vault Reader');
+  });
+
+  test('Scenario: The vault contributor group can no longer manage keys', async () => {
+    const { rolesOf, idsOf } = await vaultGroupRoles();
+
+    expect(rolesOf('-contributor_oid')).toEqual(idsOf(['Key Vault Secrets Officer', 'Key Vault Certificates Officer']));
   });
 
   test('readOnly reads secrets and certs by URL through a get-only custom role, and nothing it holds can list them', async () => {
@@ -77,7 +85,7 @@ describe('KeyVault — its own access groups', () => {
     expect(readOnlyDataActions).not.toContain('Microsoft.KeyVault/vaults/certificates/read');
   });
 
-  test('the env groups never join the vault groups; groupMembers does', async () => {
+  test("Scenario Outline: A component's own groups are never linked to the env groups — vault; groupMembers joins them", async () => {
     const { vault, captured } = deployVault({
       groupMembers: { contributor: ['deployer_oid'], readOnly: ['reader_oid'] },
     });
@@ -87,6 +95,10 @@ describe('KeyVault — its own access groups', () => {
     const groupOf = (oid: string) => String(members.find((m) => m.inputs.memberObjectId === oid)?.inputs.groupObjectId);
     expect(members.map((m) => m.inputs.memberObjectId)).not.toContain('org_contributor_oid');
     expect(members.map((m) => m.inputs.memberObjectId)).not.toContain('org_readonly_oid');
+    // DRK-2806 "A component's own groups are never linked to the env groups": nor the other way round.
+    const vaultGroups = (m: Captured) => /-(readonly|contributor)_oid$/i.test(String(m.inputs.memberObjectId));
+    expect(members.filter(vaultGroups).map((m) => m.inputs.groupObjectId)).not.toContain('org_contributor_oid');
+    expect(members.filter(vaultGroups).map((m) => m.inputs.groupObjectId)).not.toContain('org_readonly_oid');
     expect(groupOf('deployer_oid')).toMatch(/-contributor_oid$/i);
     expect(groupOf('reader_oid')).toMatch(/-readonly_oid$/i);
   });

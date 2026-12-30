@@ -128,16 +128,21 @@ describe('Logs — workspace and appInsight outputs (pre-existing behaviour)', (
 /**
  * DRK-1822 S3 — Log Analytics workspace environment tiering (acceptance tests, DRK-1863).
  *
- * PRD workspaces default to `PerGB2018` with an explicit unlimited cap (`-1`), so ingestion never
- * stops mid-day and an existing 0.1 GB/day cap is lifted. Non-PRD keeps the cheap defaults: `Free`
- * (no capping, 7-day retention), and a paid SKU without a quota is capped at 0.1 GB/day.
- * A caller `sku` / `dailyQuotaGb` always wins — a caller `0` is a value.
+ * Every env defaults to `PerGB2018` (DRK-2603: Azure no longer accepts new `Free` workspaces).
+ * PRD sends an explicit unlimited cap (`-1`), so ingestion never stops mid-day and an existing
+ * 0.1 GB/day cap is lifted. Non-PRD keeps the cheap default cap of 0.1 GB/day and 30-day retention.
+ * A caller `sku` / `dailyQuotaGb` / top-level `retentionInDays` always wins — a caller `0` is a value;
+ * a caller `sku: 'Free'` keeps no capping and 7-day retention.
  */
 describe('Logs.createWorkspace — PRD PerGB2018 uncapped, non-PRD cheap defaults (DRK-1822)', () => {
   const ORIGINAL_STACK = process.env.PULUMI_NODEJS_STACK;
   afterEach(() => restoreStack(ORIGINAL_STACK));
 
-  async function deployWorkspace(stackName: string, workspace: Record<string, unknown>) {
+  async function deployWorkspace(
+    stackName: string,
+    workspace: Record<string, unknown>,
+    props: Record<string, unknown> = {},
+  ) {
     const { pulumi, Logs, captured } = withStack(
       stackName,
       (p) => {
@@ -148,7 +153,7 @@ describe('Logs.createWorkspace — PRD PerGB2018 uncapped, non-PRD cheap default
         args.type === 'azure-native:operationalinsights:Workspace' ? { customerId: `${args.name}-customer-id` } : {},
     );
 
-    const logs = createLogs(Logs, { workspace });
+    const logs = createLogs(Logs, { ...props, workspace });
     await pulumi.output(logs.getOutputs()).promise();
     await settle();
 
@@ -164,8 +169,34 @@ describe('Logs.createWorkspace — PRD PerGB2018 uncapped, non-PRD cheap default
   });
 
   describe('S4: non-PRD keeps the cheap defaults (R3)', () => {
-    test('dev workspace with no caller sku is Free, no capping, 7-day retention', async () => {
-      const inputs = await deployWorkspace('dev', { enabled: true });
+    test.each(['dev', 'sandbox'])(
+      'N1: %s workspace with no caller sku is PerGB2018, capped at 0.1 GB/day, 30-day retention (DRK-2603 R1, R2)',
+      async (stackName) => {
+        const inputs = await deployWorkspace(stackName, { enabled: true });
+
+        expect(inputs.sku).toEqual({ name: 'PerGB2018' });
+        expect(inputs.workspaceCapping).toEqual({ dailyQuotaGb: 0.1 });
+        expect(inputs.retentionInDays).toBe(30);
+      },
+    );
+
+    test('N2: dev workspace with no caller sku honours top-level retentionInDays: 60 (DRK-2603 R3)', async () => {
+      const inputs = await deployWorkspace('dev', { enabled: true }, { retentionInDays: 60 });
+
+      expect(inputs.retentionInDays).toBe(60);
+    });
+
+    test.each([2, 0])(
+      'N3: dev workspace with no caller sku and caller dailyQuotaGb: %d is capped at it (DRK-2603 R3)',
+      async (dailyQuotaGb) => {
+        const inputs = await deployWorkspace('dev', { enabled: true, dailyQuotaGb });
+
+        expect(inputs.workspaceCapping).toEqual({ dailyQuotaGb });
+      },
+    );
+
+    test('E1: dev workspace with caller sku: Free stays Free, no capping, 7-day retention (DRK-2603 R4)', async () => {
+      const inputs = await deployWorkspace('dev', { enabled: true, sku: 'Free' });
 
       expect(inputs.sku).toEqual({ name: 'Free' });
       expect(inputs.workspaceCapping).toBeUndefined();

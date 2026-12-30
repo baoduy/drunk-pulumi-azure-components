@@ -58,6 +58,7 @@ describe('RsGroup — least-privilege role map at resource-group scope (DRK-2806
       ['AKS', 'aks'],
       ['Key Vault', 'keyVault'],
       ['Logs', 'logs'],
+      ['Service Bus', 'serviceBus'],
     ])('the %s readOnly list fails the preview, naming %s, before any child resource', async (_label, key) => {
       const { error, captured } = await deployRsGroup((defs) => [defs[key].getReadOnly()]);
 
@@ -79,6 +80,9 @@ describe('RsGroup — least-privilege role map at resource-group scope (DRK-2806
       ['logs', 'entry'],
       ['logs', 'getReadOnly'],
       ['logs', 'getContributor'],
+      ['serviceBus', 'entry'],
+      ['serviceBus', 'getReadOnly'],
+      ['serviceBus', 'getContributor'],
     ])('the %s entry given as %s is refused', async (key, form) => {
       const { error } = await deployRsGroup((defs) => [form === 'entry' ? defs[key] : defs[key][form]()]);
 
@@ -96,7 +100,7 @@ describe('RsGroup — least-privilege role map at resource-group scope (DRK-2806
     });
   });
 
-  // D1: the map's 14 keys; only aks, keyVault and logs are refused.
+  // D1: the map's 14 keys; only aks, keyVault, logs and serviceBus (DRK-2813) are refused.
   describe('Every map entry states whether a resource group may grant it', () => {
     test('the role map has exactly the 14 entries of the spec', async () => {
       const { rsRoleDefinitions } = require('../../src/azAd/helpers/rsRoleDefinition');
@@ -127,7 +131,6 @@ describe('RsGroup — least-privilege role map at resource-group scope (DRK-2806
       'storage',
       'containerRegistry',
       'appConfig',
-      'serviceBus',
       'signalR',
       'redis',
       'virtualMachine',
@@ -141,9 +144,22 @@ describe('RsGroup — least-privilege role map at resource-group scope (DRK-2806
     });
   });
 
-  describe('Scenario: Service Bus is still accepted at resource-group scope in this stage', () => {
-    test('the env readOnly group gets "Azure Service Bus Data Receiver" on "rg-sandbox"', async () => {
+  // @new — DRK-2813 §5; replaces DRK-2806's "Service Bus is still accepted at resource-group scope in this stage".
+  describe('Scenario: The Service Bus entry is refused at resource-group scope', () => {
+    test('the Service Bus readOnly list fails the preview with an error that names Service Bus', async () => {
       const { error, captured } = await deployRsGroup((defs) => [defs.serviceBus.getReadOnly()]);
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error!.message).toMatch(/\bserviceBus\b/);
+      expect(error!.message).toMatch(/its component grants it through its own groups/);
+      expect(roleAssignmentsOf(captured)).toHaveLength(0);
+    });
+
+    // D5: only map entries carry the flag, so a caller's own Service Bus list is granted as given.
+    test('a hand-built list with the old Service Bus readOnly role is granted as given', async () => {
+      const { error, captured } = await deployRsGroup(() => [
+        { readOnly: ['Azure Service Bus Data Receiver'], contributor: [] },
+      ]);
 
       expect(error).toBeUndefined();
       expect(rolesGranted(captured, ENV_READONLY_OID, RG_SCOPE)).toEqual(['Azure Service Bus Data Receiver']);

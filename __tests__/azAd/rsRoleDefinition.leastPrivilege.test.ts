@@ -45,10 +45,11 @@ const expected: Record<string, { readOnly: string[]; contributor: string[]; allo
     contributor: ['App Configuration Data Owner'],
     allowResourceGroupScope: true,
   },
+  // DRK-2813 §3a: the Service Bus component grants these through its own groups.
   serviceBus: {
-    readOnly: ['Azure Service Bus Data Receiver'],
-    contributor: ['Azure Service Bus Data Sender'],
-    allowResourceGroupScope: true,
+    readOnly: ['Reader'],
+    contributor: ['Azure Service Bus Data Sender', 'Azure Service Bus Data Receiver'],
+    allowResourceGroupScope: false,
   },
   signalR: {
     readOnly: ['SignalR REST API Reader'],
@@ -92,6 +93,16 @@ describe('rsRoleDefinitions — the least-privilege role map (DRK-2806)', () => 
       allowResourceGroupScope: flag,
       readOnly: defs[key].readOnly,
       contributor: defs[key].contributor,
+    });
+  });
+
+  // @new — DRK-2813 §5
+  describe('Scenario Outline: The Service Bus entry carries the new lists', () => {
+    test.each([
+      ['readOnly', ['Reader']],
+      ['contributor', ['Azure Service Bus Data Sender', 'Azure Service Bus Data Receiver']],
+    ])('its %s list is exactly %j', (tier, roles) => {
+      expect([...defs.serviceBus[tier]].sort()).toEqual([...roles].sort());
     });
   });
 });

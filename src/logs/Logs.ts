@@ -1,6 +1,7 @@
 import * as az from '@pulumi/azure-native';
 import * as pulumi from '@pulumi/pulumi';
 import { AzRole } from '../azAd/AzRole';
+import { rsRoleDefinitions } from '../azAd/helpers/rsRoleDefinition';
 import { RoleAssignment } from '../azAd/RoleAssignment';
 import { BaseArgs, BaseResourceComponent } from '../base';
 import { azureEnv } from '../helpers';
@@ -146,7 +147,8 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
   }
 
   /**
-   * The only group allowed to query these logs: `Log Analytics Reader` on the workspace and App Insights.
+   * The only group allowed to query these logs: the readOnly roles of `rsRoleDefinitions.logs`, on the workspace and
+   * App Insights.
    * Never linked to the env `groupRoles`: members come from `groupMembers.readOnly` only.
    */
   private createReadOnlyGroup(
@@ -163,15 +165,19 @@ export class Logs extends BaseResourceComponent<LogsArgs> {
     [
       { suffix: 'wp', rs: wp },
       { suffix: 'ais', rs: appInsight },
-    ].forEach(
-      ({ suffix, rs }) =>
-        rs &&
-        new RoleAssignment(
-          `${this.name}-${suffix}-logs-readonly`,
-          { principalId: group.objectId, principalType: 'Group', roleName: 'Log Analytics Reader', scope: rs.id },
-          { dependsOn: rs, deletedWith: rs, parent: this },
-        ),
-    );
+    ].forEach(({ suffix, rs }) => {
+      if (!rs) return;
+      rsRoleDefinitions.logs.readOnly.forEach(
+        (roleName) =>
+          new RoleAssignment(
+            // shortcut: one name per scope keeps today's `Log Analytics Reader` assignments in place on upgrade;
+            // a second readOnly role in the Logs entry needs the role in this name
+            `${this.name}-${suffix}-logs-readonly`,
+            { principalId: group.objectId, principalType: 'Group', roleName, scope: rs.id },
+            { dependsOn: rs, deletedWith: rs, parent: this },
+          ),
+      );
+    });
 
     return group;
   }

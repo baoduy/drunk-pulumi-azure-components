@@ -211,7 +211,8 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
         minimalTlsVersion: '1.2',
 
         identity:
-          enableResourceIdentity || defaultUAssignedId
+          // A CMK key without the shared default identity is unwrapped by the resource's own identity.
+          enableResourceIdentity || encryptionKey || defaultUAssignedId
             ? {
                 type: defaultUAssignedId
                   ? enableResourceIdentity
@@ -254,8 +255,8 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
     );
 
     this.createEncryptionProtector(server, encryptionKey);
-    // The identity only unwraps its TDE key, so it joins the vault's read-only group, not the env one.
-    if (enableResourceIdentity)
+    // Without the shared default identity, its own identity unwraps the TDE key: it joins the vault readOnly group only.
+    if (encryptionKey && !defaultUAssignedId)
       this.addMemberToVaultRole(
         'readOnly',
         server.identity.apply((id) => id?.principalId),

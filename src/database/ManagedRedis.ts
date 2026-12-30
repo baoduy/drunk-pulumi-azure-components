@@ -139,23 +139,37 @@ export class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
 
   /**
    * The identities that get the `default` access policy, each with the assignment name Azure accepts
-   * (`^[A-Za-z0-9]{1,60}$`, compared without case). Throws on an empty or shared name, before any resource exists.
+   * (`^[A-Za-z0-9]{1,60}$`, compared without case): the default identity, the extra app identities, then each
+   * `groupMembers.admin` entry, named after its object ID so removing one admin never renames another.
+   * Throws on an empty or shared name, or a plain-string object ID listed twice, before any resource exists. Every
+   * object ID is checked again once resolved, and the admin assignments take their object ID from that check.
    */
   private getAccessIdentities() {
-    const { defaultUAssignedId, additionalUserAssignedIds = [] } = this.args;
+    const { defaultUAssignedId, additionalUserAssignedIds = [], groupMembers } = this.args;
+    const admins = groupMembers?.admin ?? [];
     const identities = [
       ...(defaultUAssignedId
         ? [{ name: 'default-uid', label: 'defaultUAssignedId', principalId: defaultUAssignedId.principalId }]
         : []),
       ...additionalUserAssignedIds.map((u) => ({ ...u, label: u.name })),
+      ...admins.map((principalId, i) => ({
+        // shortcut: an unresolved object ID cannot name a resource, so it falls back to its list position;
+        // plain-string IDs keep names stable. Upgrade if callers need stable names for Output IDs.
+        name: typeof principalId === 'string' ? principalId.replace(/[^A-Za-z0-9]/g, '') : `admin${i}`,
+        label: `groupMembers.admin[${i}]`,
+        principalId,
+      })),
     ].map((u) => ({ ...u, assignmentName: u.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 60) }));
 
+    const firstAdmin = identities.length - admins.length;
     const seen = new Map<string, string>();
-    for (const { label, assignmentName } of identities) {
+    const seenIds = new Map<string, string>();
+    for (const [i, { label, assignmentName, principalId }] of identities.entries()) {
       if (!assignmentName)
         throw new Error(
           `ManagedRedis '${this.name}': identity '${label}' has no letter or digit for its access policy assignment name.`,
         );
+      if (typeof principalId === 'string') this.trackObjectId(seenIds, label, principalId, i >= firstAdmin);
       const other = seen.get(assignmentName.toLowerCase());
       if (other)
         throw new Error(
@@ -163,7 +177,25 @@ export class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
         );
       seen.set(assignmentName.toLowerCase(), label);
     }
-    return identities;
+    const checkedIds = pulumi.all(identities.map((u) => u.principalId)).apply((ids) => {
+      const resolved = new Map<string, string>();
+      ids.forEach((id, i) => this.trackObjectId(resolved, identities[i].label, id, i >= firstAdmin));
+      return ids;
+    });
+    // Only admin assignments wait on the check: app identity assignments keep their inputs unchanged.
+    return identities.map((u, i) => (i >= firstAdmin ? { ...u, principalId: checkedIds.apply((ids) => ids[i]) } : u));
+  }
+
+  /**
+   * Records an object ID (GUIDs, compared without case) and throws when an admin repeats one already listed.
+   * App identities sharing an object ID among themselves stay allowed, as before admins existed.
+   */
+  private trackObjectId(seen: Map<string, string>, label: string, objectId: string, isAdmin: boolean) {
+    const key = objectId.toLowerCase();
+    const other = seen.get(key);
+    if (other === undefined) seen.set(key, label);
+    else if (isAdmin)
+      throw new Error(`ManagedRedis '${this.name}': object ID '${objectId}' is listed twice (${other}, ${label}).`);
   }
 
   // Like Redis: an assignment's objectId is treated as immutable, so a change replaces it.

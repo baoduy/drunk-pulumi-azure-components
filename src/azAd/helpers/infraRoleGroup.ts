@@ -28,7 +28,6 @@ export interface InfraRoleGroupArgs {
 }
 
 /** `Key Vault Secrets Officer` → `key-vault-secrets-officer`, for resource names. */
-/** `Key Vault Secrets Officer` → `key-vault-secrets-officer`, for resource names. */
 export const slug = (value: string) => value.toLowerCase().replace(/\s+/g, '-');
 
 /** `own` approvers when given and not empty, else `global` ones; throws, naming the group, when both are empty. */

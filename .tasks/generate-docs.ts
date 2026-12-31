@@ -18,7 +18,7 @@ interface FileDocumentation {
   exports: string[];
 }
 
-class DocumentationGenerator {
+export class DocumentationGenerator {
   private srcPath: string;
   private docPath: string;
   
@@ -43,6 +43,8 @@ class DocumentationGenerator {
 
     // Generate documentation for each file
     for (const filePath of tsFiles) {
+      // docs/components/ holds hand-written pages; never generate into it (nested `components` folders are fine).
+      if (path.relative(this.srcPath, filePath).split(path.sep)[0] === 'components') continue;
       const doc = this.analyzeFile(filePath);
       allDocs.push(doc);
       await this.generateMarkdownFile(doc);
@@ -431,12 +433,14 @@ class DocumentationGenerator {
   }
 }
 
+/** The generator's default output folder: `docs` at the repo root. */
+export const defaultDocsPath = path.join(__dirname, '..', 'docs');
+
 // Main execution
 async function main() {
   const srcPath = path.join(__dirname, '..', 'src');
-  const docPath = path.join(__dirname, '..', 'doc');
-  
-  const generator = new DocumentationGenerator(srcPath, docPath);
+
+  const generator = new DocumentationGenerator(srcPath, defaultDocsPath);
   await generator.generateDocumentation();
 }
 

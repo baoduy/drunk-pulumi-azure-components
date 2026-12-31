@@ -29,7 +29,7 @@ src/
 ResourceBuilder.ts  Orchestrates cross‑cutting resource composition
 __tests__/     Jest unit tests (fast, deterministic)
 pulumi-test/   Example consumption + integration sanity (tsc only by default)
-doc/           Human‑readable deep dives per category
+docs/          Human‑readable deep dives per category
 ```
 
 ## 4. Component Scaffold Pattern

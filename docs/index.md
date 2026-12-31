@@ -1,163 +1,115 @@
 # Documentation Index
 
-This directory contains auto-generated documentation for all source files in the `src/` directory.
+Documentation for the npm package `@drunk-pulumi/azure-components`: one page per component, laid out like `src/`. Every group and role the package creates is in the [Access and permissions reference](access-and-permissions.md).
 
-## File Structure
+## Entry points
 
-### Root Files
+- [ResourceBuilder](ResourceBuilder.md) — the resource group and its foundation: env role groups, vault, logs, disk encryption set, VNet and default identities.
+- [AppResources](AppResources.md) — every other Azure resource from one call, wired to the `ResourceBuilder` outputs.
+- [EntraIDResources](EntraIDResources.md) — groups, group pairs, app registrations, infra roles and Pulumi deployers in Entra ID.
 
-- [index.ts](./index.md) - Main module entry point that exports components and utilities.
-- [ResourceBuilder.ts](./ResourceBuilder.md) - Provides resource builder functionality and related utilities.
-- [types.ts](./types.md) - Provides types functionality and related utilities.
+## aks
 
-### aks/
+- [AzKubernetes](aks/AzKubernetes.md) — an AKS cluster with its own admin/contributor/readOnly groups and app registration.
+- [ContainerRegistry](aks/ContainerRegistry.md) — an Azure Container Registry.
 
-- [AzKubernetes.ts](./aks/AzKubernetes.md) - Provides az kubernetes functionality and related utilities.
-- [ContainerRegistry.ts](./aks/ContainerRegistry.md) - Provides container registry functionality and related utilities.
-- [helpers.ts](./aks/helpers.md) - Provides helpers functionality and related utilities.
-- [index.ts](./aks/index.md) - Main module entry point that exports components and utilities.
+## apim
 
-### app/
+- [Apim](apim/Apim.md) — an API Management service with optional Entra ID sign-in, private networking, logging and products.
+- [ApimApi](apim/ApimApi.md) — one API in an API Management service, with its operations, policies, diagnostics and product links.
+- [ApimApiSet](apim/ApimApiSet.md) — an API Management version set and the API versions in it.
+- [ApimProduct](apim/ApimProduct.md) — an API Management product with its policy, subscriptions and API sets.
 
-- [AppCert.ts](./app/AppCert.md) - Provides app cert functionality and related utilities.
-- [AppConfig.ts](./app/AppConfig.md) - Provides app config functionality and related utilities.
-- [AppService.ts](./app/AppService.md) - Represents different kinds of Azure App Service configurations
-- [index.ts](./app/index.md) - Main module entry point that exports components and utilities.
-- [IoTHub.ts](./app/IoTHub.md) - Provides io t hub functionality and related utilities.
-- [LogicApp.ts](./app/LogicApp.md) - Provides logic app functionality and related utilities.
-- [SignalR.ts](./app/SignalR.md) - Provides signal r functionality and related utilities.
+## app
 
-### azAd/
+- [AppCert](app/AppCert.md) — an App Service domain-validated SSL certificate, written to Key Vault.
+- [AppConfig](app/AppConfig.md) — an Azure App Configuration store, with optional replicas in other regions; its connection strings go to Key Vault.
+- [AppContainer](app/AppContainer.md) — an Azure Container App, with optional built-in authentication and a resiliency policy.
+- [AppContainerEnv](app/AppContainerEnv.md) — an Azure Container Apps managed environment and its optional storage, certificates, Dapr, Java and .NET components and HTTP routes.
+- [AppJob](app/AppJob.md) — an Azure Container Apps job.
+- [AppService](app/AppService.md) — an App Service plan and its web app, with basic-auth publishing turned off by default.
+- [IoTHub](app/IoTHub.md) — an Azure IoT Hub.
+- [LogicApp](app/LogicApp.md) — an Azure Logic App workflow and its integration account.
+- [SignalR](app/SignalR.md) — an Azure SignalR Service instance, with `SignalR App Server` granted to the default identity.
 
-- [AppRegistration.ts](./azAd/AppRegistration.md) - Provides app registration functionality and related utilities.
-- [AzRole.ts](./azAd/AzRole.md) - Provides az role functionality and related utilities.
-- [AzSRERoles.ts](./azAd/AzSRERoles.md) - Provides az s r e roles functionality and related utilities.
-- [CustomRoles.ts](./azAd/CustomRoles.md) - Provides custom roles functionality and related utilities.
-- [GroupRole.ts](./azAd/GroupRole.md) - Provides group role functionality and related utilities.
-- [index.ts](./azAd/index.md) - Main module entry point that exports components and utilities.
-- [InfraRoles.ts](./azAd/InfraRoles.md) - Arguments of {@link InfraRoles}. `enablePIM`, `approvers` and `owners` are passed to both components. */
-- [MDMRoles.ts](./azAd/MDMRoles.md) - Provides m d m roles functionality and related utilities.
-- [RoleAssignment.ts](./azAd/RoleAssignment.md) - Provides role assignment functionality and related utilities.
-- [UserAssignedIdentity.ts](./azAd/UserAssignedIdentity.md) - Provides user assigned identity functionality and related utilities.
+## azAd
 
-### azAd/helpers/
+- [AppRegistration](azAd/AppRegistration.md) — an app registration, its service principal and its app-role groups.
+- [AzRole](azAd/AzRole.md) — one Entra ID security group, optionally role-assignable and under PIM.
+- [AzSRERoles](azAd/AzSRERoles.md) — the SRE and audit `ROL INFRA` groups.
+- [CustomRoles](azAd/CustomRoles.md) — custom Azure RBAC role definitions.
+- [GroupRole](azAd/GroupRole.md) — a contributor/readOnly group pair.
+- [GroupRoleMember](azAd/GroupRoleMember.md) — adds an identity to an Entra ID group role as a group member.
+- [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) — the identity a pipeline runs Pulumi deployments as.
+- [InfraRoles](azAd/InfraRoles.md) — the SRE and MDM groups from one set of inputs.
+- [MDMRoles](azAd/MDMRoles.md) — the MDM `ROL INFRA` groups and Intune roles.
+- [RoleAssignment](azAd/RoleAssignment.md) — one Azure role, by name, to one principal.
+- [UserAssignedIdentity](azAd/UserAssignedIdentity.md) — an Azure user-assigned managed identity, with optional federated credentials and group memberships.
 
-- [entraRoles.ts](./azAd/helpers/entraRoles.md) - Entra ID built-in directory role template ids, by role display name.
-- [graphBuiltIn.ts](./azAd/helpers/graphBuiltIn.md) - Provides graph built in functionality and related utilities.
-- [index.ts](./azAd/helpers/index.md) - Main module entry point that exports components and utilities.
-- [infraRoleGroup.ts](./azAd/helpers/infraRoleGroup.md) - PIM settings of a privileged `ROL INFRA` group. Internal to the SRE and MDM roles components. */
-- [intuneRoles.ts](./azAd/helpers/intuneRoles.md) - Intune built-in role definition ids, by role display name. Ids are the same in every tenant; match roles by id, not
-- [rolesBuiltIn.ts](./azAd/helpers/rolesBuiltIn.md) - Provides roles built in functionality and related utilities.
-- [rsRoleDefinition.ts](./azAd/helpers/rsRoleDefinition.md) - Provides rs role definition functionality and related utilities.
+## common
 
-### base/
+- [PGPGenerator](common/PGPGenerator.md) — generates a PGP key pair through the `@drunk-pulumi/azure-providers` PGP provider.
+- [RandomPassword](common/RandomPassword.md) — generates a random password.
+- [RandomString](common/RandomString.md) — generates a random string or UUID.
+- [RsGroup](common/RsGroup.md) — a resource group and its env role grants.
+- [SshGenerator](common/SshGenerator.md) — generates an SSH key pair through the `@drunk-pulumi/azure-providers` SSH provider.
 
-- [BaseComponent.ts](./base/BaseComponent.md) - BaseComponent serves as an abstract foundation class for Pulumi resource components.
-- [BaseResourceComponent.ts](./base/BaseResourceComponent.md) - Provides base resource component functionality and related utilities.
-- [helpers.ts](./base/helpers.md) - Formats the component resource type to ensure it follows the drunk-pulumi naming convention
-- [index.ts](./base/index.md) - Main module entry point that exports components and utilities.
+## database
 
-### common/
+- [AzSql](database/AzSql.md) — an Azure SQL logical server, its databases and an optional elastic pool.
+- [ManagedRedis](database/ManagedRedis.md) — an Azure Managed Redis cluster with one TLS-only database.
+- [MySql](database/MySql.md) — an Azure Database for MySQL flexible server and its databases.
+- [Postgres](database/Postgres.md) — an Azure Database for PostgreSQL flexible server and its databases.
+- [Redis](database/Redis.md) — Azure Cache for Redis. **Deprecated** — use ManagedRedis.
 
-- [index.ts](./common/index.md) - Main module entry point that exports components and utilities.
-- [PGPGenerator.ts](./common/PGPGenerator.md) - Provides p g p generator functionality and related utilities.
-- [RandomPassword.ts](./common/RandomPassword.md) - Provides random password functionality and related utilities.
-- [RandomString.ts](./common/RandomString.md) - Provides random string functionality and related utilities.
-- [ResourceLocker.ts](./common/ResourceLocker.md) - Provides resource locker functionality and related utilities.
-- [RsGroup.ts](./common/RsGroup.md) - if the role definition is not provided the readonly role will be added to this group by default  */
-- [SshGenerator.ts](./common/SshGenerator.md) - if vaultInfo is provided this password will be added into Key vault together with public key and private key */
+## logs
 
-### database/
+- [Logs](logs/Logs.md) — a Log Analytics workspace, App Insights and/or log-archive storage, and the group allowed to query them.
 
-- [AzSql.ts](./database/AzSql.md) - Provides az sql functionality and related utilities.
-- [helpers.ts](./database/helpers.md) - Convert IP address and IP address group into range */
-- [index.ts](./database/index.md) - Main module entry point that exports components and utilities.
-- [MySql.ts](./database/MySql.md) - Provides my sql functionality and related utilities.
-- [Postgres.ts](./database/Postgres.md) - Provides postgres functionality and related utilities.
-- [Redis.ts](./database/Redis.md) - Provides redis functionality and related utilities.
+## services
 
-### helpers/
+- [Automation](services/Automation.md) — an Azure Automation account with its own user-assigned identity.
+- [AzSearch](services/AzSearch.md) — an Azure AI Search service; its query keys go to Key Vault.
+- [ServiceBus](services/ServiceBus.md) — a Service Bus namespace with queues, topics, subscriptions and its own group pair.
 
-- [autoTags.ts](./helpers/autoTags.md) - List of resource types that should be excluded from automatic tagging.
-- [azureEnv.ts](./helpers/azureEnv.md) - Provides azure env functionality and related utilities.
-- [configHelper.ts](./helpers/configHelper.md) - Retrieves a configuration value by name.
-- [index.ts](./helpers/index.md) - Main module entry point that exports components and utilities.
-- [rsHelpers.ts](./helpers/rsHelpers.md) - Removes leading and trailing dashes from a string and replaces multiple consecutive dashes with a single dash
-- [stackEnv.ts](./helpers/stackEnv.md) - Indicates if Pulumi is running in dry-run mode
+## storage
 
-### helpers/Location/
+- [StorageAccount](storage/StorageAccount.md) — an Azure Storage account with optional containers, queues, shares, static website and lifecycle rules.
 
-- [index.ts](./helpers/Location/index.md) - Main module entry point that exports components and utilities.
-- [LocationBuiltIn.ts](./helpers/Location/LocationBuiltIn.md) - Provides location built in functionality and related utilities.
+## vault
 
-### logs/
+- [EncryptionKey](vault/EncryptionKey.md) — a Key Vault key for customer-managed-key encryption.
+- [KeyVault](vault/KeyVault.md) — an RBAC-authorized Key Vault with its own contributor/readOnly group pair.
+- [VaultSecret](vault/VaultSecret.md) — writes one secret to Key Vault.
+- [VaultSecrets](vault/VaultSecrets.md) — writes a set of secrets to Key Vault.
 
-- [helpers.ts](./logs/helpers.md) - Provides helpers functionality and related utilities.
-- [index.ts](./logs/index.md) - Main module entry point that exports components and utilities.
-- [Logs.ts](./logs/Logs.md) - Provides logs functionality and related utilities.
+## vm
 
-### services/
+- [DiskEncryptionSet](vm/DiskEncryptionSet.md) — a Disk Encryption Set backed by a Key Vault key.
+- [VirtualMachine](vm/VirtualMachine.md) — a virtual machine, its NIC, and optional schedule, extensions, maintenance and JIT access.
 
-- [Automation.ts](./services/Automation.md) - Provides automation functionality and related utilities.
-- [AzSearch.ts](./services/AzSearch.md) - Provides az search functionality and related utilities.
-- [index.ts](./services/index.md) - Main module entry point that exports components and utilities.
-- [ServiceBus.ts](./services/ServiceBus.md) - Provides service bus functionality and related utilities.
+## vnet
 
-### storage/
+- [AzCdn](vnet/AzCdn.md) — classic Azure CDN in front of a static origin. **Deprecated** — use AzFrontDoor.
+- [AzFrontDoor](vnet/AzFrontDoor.md) — Azure Front Door Standard/Premium in front of a static origin.
+- [Basion](vnet/Basion.md) — an Azure Bastion host.
+- [DnsZone](vnet/DnsZone.md) — a public Azure DNS zone, its records and its child zones.
+- [Firewall](vnet/Firewall.md) — an Azure Firewall and its firewall policy with rule collection groups.
+- [IpAddresses](vnet/IpAddresses.md) — public IP addresses with an optional shared prefix.
+- [NetworkPeering](vnet/NetworkPeering.md) — peers two virtual networks, in one direction or both.
+- [PrivateDnsZone](vnet/PrivateDnsZone.md) — a private DNS zone, its records and its virtual network links.
+- [PrivateEndpoint](vnet/PrivateEndpoint.md) — a private endpoint for an Azure resource and a private DNS zone linked to its virtual network.
+- [RouteTable](vnet/RouteTable.md) — a route table and its routes.
+- [Vnet](vnet/VirtualNetwork.md) — a virtual network with its subnets, network security group, and optional NAT gateway and flow logs.
+- [VpnGateway](vnet/VpnGateway.md) — a zone-redundant VPN gateway with an Azure AD point-to-site client config.
 
-- [helpers.ts](./storage/helpers.md) - Provides helpers functionality and related utilities.
-- [index.ts](./storage/index.md) - Main module entry point that exports components and utilities.
-- [StorageAccount.ts](./storage/StorageAccount.md) - Provides storage account functionality and related utilities.
+## Guides
 
-### vault/
+- [Common inputs](types.md) — the inputs every component shares.
+- [Access and permissions reference](access-and-permissions.md) — every group, its roles, its members and where PIM applies.
+- [Availability zones](AVAILABILITY_ZONES.md) — how zones are set for resources in a prd stack.
+- [Entra ID Groups for SRE and MDM Teams](azAd/SRE-MDM-Access-Guide.md) — set up the SRE and MDM groups and their manual steps.
 
-- [EncryptionKey.ts](./vault/EncryptionKey.md) - Provides encryption key functionality and related utilities.
-- [helpers.ts](./vault/helpers.md) - Provides helpers functionality and related utilities.
-- [index.ts](./vault/index.md) - Main module entry point that exports components and utilities.
-- [KeyVault.ts](./vault/KeyVault.md) - Provides key vault functionality and related utilities.
-- [VaultSecret.ts](./vault/VaultSecret.md) - Provides vault secret functionality and related utilities.
-- [VaultSecrets.ts](./vault/VaultSecrets.md) - Provides vault secrets functionality and related utilities.
+## Writing a new component page
 
-### vm/
-
-- [DiskEncryptionSet.ts](./vm/DiskEncryptionSet.md) - Provides disk encryption set functionality and related utilities.
-- [helpers.ts](./vm/helpers.md) - Provides helpers functionality and related utilities.
-- [index.ts](./vm/index.md) - Main module entry point that exports components and utilities.
-- [VirtualMachine.ts](./vm/VirtualMachine.md) - The time zone ID: https://stackoverflow.com/questions/7908343/list-of-timezone-ids-for-use-with-findtimezonebyid-in-c */
-
-### vnet/
-
-- [AzCdn.ts](./vnet/AzCdn.md) - Provides az cdn functionality and related utilities.
-- [Basion.ts](./vnet/Basion.md) - Provides basion functionality and related utilities.
-- [DnsZone.ts](./vnet/DnsZone.md) - Provides dns zone functionality and related utilities.
-- [Firewall.ts](./vnet/Firewall.md) - Provides firewall functionality and related utilities.
-- [helpers.ts](./vnet/helpers.md) - Provides helpers functionality and related utilities.
-- [index.ts](./vnet/index.md) - Main module entry point that exports components and utilities.
-- [IpAddresses.ts](./vnet/IpAddresses.md) - Name of a public IP address SKU.
-- [NetworkPeering.ts](./vnet/NetworkPeering.md) - Provides network peering functionality and related utilities.
-- [PrivateDnsZone.ts](./vnet/PrivateDnsZone.md) - Provides private dns zone functionality and related utilities.
-- [PrivateEndpoint.ts](./vnet/PrivateEndpoint.md) - Provides private endpoint functionality and related utilities.
-- [RouteTable.ts](./vnet/RouteTable.md) - Provides route table functionality and related utilities.
-- [VirtualNetwork.ts](./vnet/VirtualNetwork.md) - Provides virtual network functionality and related utilities.
-- [VpnGateway.ts](./vnet/VpnGateway.md) - Provides vpn gateway functionality and related utilities.
-
-### vnet/FirewallPolicies/
-
-- [commonPolicies.ts](./vnet/FirewallPolicies/commonPolicies.md) - Provides common policies functionality and related utilities.
-- [FirewallPolicyBuilder.ts](./vnet/FirewallPolicies/FirewallPolicyBuilder.md) - Provides firewall policy builder functionality and related utilities.
-- [index.ts](./vnet/FirewallPolicies/index.md) - Main module entry point that exports components and utilities.
-
-### vnet/securityRules/
-
-- [commonRules.ts](./vnet/securityRules/commonRules.md) - Provides common rules functionality and related utilities.
-- [index.ts](./vnet/securityRules/index.md) - Main module entry point that exports components and utilities.
-- [SecurityRuleBuilder.ts](./vnet/securityRules/SecurityRuleBuilder.md) - Provides security rule builder functionality and related utilities.
-
-## Statistics
-
-- **Total Files:** 89
-- **Total Classes:** 51
-- **Total Functions:** 35
-- **Total Interfaces:** 50
-- **Total Enums:** 4
-- **Total Types:** 69
+Copy the [component page template](templates/component.md) to `docs/<src folder>/<Component>.md`, fill it in from the code, and add its line to this index.

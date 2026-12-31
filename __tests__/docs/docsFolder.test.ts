@@ -41,7 +41,7 @@ describe('No reference points at the old folder', () => {
     [
       'the contributor guide for Claude',
       'CLAUDE.md',
-      '\n- `docs/` — generated component documentation.',
+      '\n- `docs/` — hand-written documentation, published on GitHub Pages:',
       '`doc/`',
       'docs',
     ],
@@ -82,7 +82,7 @@ describe('Links between pages that work today still work', () => {
       'the documentation index',
       'the VpnGateway page',
       'docs/index.md',
-      '](./vnet/VpnGateway.md)',
+      '](vnet/VpnGateway.md)',
       'docs/vnet/VpnGateway.md',
     ],
     [
@@ -93,11 +93,11 @@ describe('Links between pages that work today still work', () => {
       'docs/azAd/diagrams/infra-roles.svg',
     ],
     [
-      'the AppContainerEnv page',
-      'the VirtualNetwork page',
-      'docs/app/AppContainerEnv.md',
-      '](../vnet/VirtualNetwork.md)',
-      'docs/vnet/VirtualNetwork.md',
+      'the AzKubernetes page',
+      'the access and permissions reference',
+      'docs/aks/AzKubernetes.md',
+      '](../access-and-permissions.md)',
+      'docs/access-and-permissions.md',
     ],
   ])('the link from %s to %s opens it', (_from, _to, fromFile, link, toFile) => {
     expect(read(fromFile)).toContain(link);
@@ -157,6 +157,15 @@ describe('The published package is the same apart from the README links', () => 
     const readme = read('README.md');
     const docLinks = readme.match(/\]\(docs?\/[^)]*\)/g);
 
-    expect(docLinks).toEqual(['](docs/diagrams/runtime.svg)', '](docs/azAd/SRE-MDM-Access-Guide.md)']);
+    expect(docLinks).toEqual([
+      '](docs/diagrams/runtime.svg)',
+      '](docs/access-and-permissions.md)',
+      '](docs/index.md)',
+      '](docs/azAd/AzRole.md)',
+      '](docs/azAd/GroupRole.md)',
+      '](docs/azAd/SRE-MDM-Access-Guide.md)',
+      '](docs/azAd/InfraPulumiDeployer.md)',
+      '](docs/azAd/InfraRoles.md)',
+    ]);
   });
 });

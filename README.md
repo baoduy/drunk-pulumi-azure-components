@@ -173,15 +173,15 @@ The package runs inside your Pulumi program. It crosses two trust boundaries: Az
 
 ## Access Groups and Roles
 
-Access is "add someone to an Entra group", not "assign a role by hand". Every group, its nesting, its roles and scope, its members setting and its PIM settings are in the **[Access and permissions reference](docs/access-and-permissions.md)**, with a reverse table from each role to the components that grant it. Each component has its own page with an example and its role map: [Component pages](docs/components/README.md).
+Access is "add someone to an Entra group", not "assign a role by hand". Every group, its nesting, its roles and scope, its members setting and its PIM settings are in the **[Access and permissions reference](docs/access-and-permissions.md)**, with a reverse table from each role to the components that grant it. Each component has its own page with an example and its role map: [Component pages](docs/index.md).
 
 In short:
 
-- **Groups are `AzRole`s.** Every group the package creates is an [`AzRole`](docs/components/AzRole.md): `ROL <STACK> <NAME>`, upper case (`disableStackPrefix: true` drops the stack). An `AzRole` can be role-assignable (`assignableToRole`) and can turn on PIM (`enablePIM`, with `eligibleMembers`, `eligibleOwners` and the `pim` settings). [`GroupRole`](docs/components/GroupRole.md) makes a contributor/readOnly pair, contributor nested in readOnly.
+- **Groups are `AzRole`s.** Every group the package creates is an [`AzRole`](docs/azAd/AzRole.md): `ROL <STACK> <NAME>`, upper case (`disableStackPrefix: true` drops the stack). An `AzRole` can be role-assignable (`assignableToRole`) and can turn on PIM (`enablePIM`, with `eligibleMembers`, `eligibleOwners` and the `pim` settings). [`GroupRole`](docs/azAd/GroupRole.md) makes a contributor/readOnly pair, contributor nested in readOnly.
 - **Env roles (shared).** One `GroupRole` pair per stack, from an `EntraIDResources` `groupRoles` entry, for components with no groups of their own. A resource group grants it only the `rsRoleDefinitions` lists passed in `roleAssignments`. The entries `aks`, `keyVault`, `logs` and `serviceBus` are refused at resource-group scope: those components grant through their own groups.
 - **Dedicated groups.** KeyVault, Logs, AzKubernetes, ServiceBus, AzSql, Postgres, MySql, AppRegistration and VirtualMachine create their own groups and grant roles on themselves only. They are never linked to the env roles; set members with each component's `groupMembers`.
 - **Infra groups (`ROL INFRA`).** `AzSRERoles`, `MDMRoles` and `InfraRoles` create 8 fixed, role-assignable groups for the SRE, MDM and audit teams. PIM is on with `enablePIM: true`; the activation hours, ticket and approval of each PIM group are configurable through the component-wide `pim` and each group's own `pim`. Deploy them standalone or as the `infraRoles` entry of `EntraIDResources` (below). Setup and manual steps: [Entra ID Groups for SRE and MDM Teams](docs/azAd/SRE-MDM-Access-Guide.md).
-- **The deploying identity.** [`InfraPulumiDeployer`](docs/components/InfraPulumiDeployer.md), standalone or as a `pulumiDeployers` entry, gets `Owner` on its subscriptions and declares the Graph permissions the components need. A `pulumiDeployers` key must differ from every `appRegistrations` key on the same `EntraIDResources`: both store their ids in the same vault under that key, and the code does not check this.
+- **The deploying identity.** [`InfraPulumiDeployer`](docs/azAd/InfraPulumiDeployer.md), standalone or as a `pulumiDeployers` entry, gets `Owner` on its subscriptions and declares the Graph permissions the components need. A `pulumiDeployers` key must differ from every `appRegistrations` key on the same `EntraIDResources`: both store their ids in the same vault under that key, and the code does not check this.
 
 ### Infra roles on `EntraIDResources`
 
@@ -208,7 +208,7 @@ const entra = new EntraIDResources('my-stack', {
 export const sreReaderGroupId = entra.infraRoles?.sre.reader.objectId;
 ```
 
-`infraRoles` takes the same inputs as [`InfraRoles`](docs/components/InfraRoles.md). The `ROL INFRA` names are tenant-wide: create one set, either here or with the standalone components.
+`infraRoles` takes the same inputs as [`InfraRoles`](docs/azAd/InfraRoles.md). The `ROL INFRA` names are tenant-wide: create one set, either here or with the standalone components.
 
 ## GitHub Copilot Skills
 

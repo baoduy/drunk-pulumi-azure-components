@@ -2,19 +2,20 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 /**
- * DRK-2813 spec gate note 1 / brief §8: the README migration note must tell consumers that app identities lose
- * Service Bus data access through the env groups, which two roles a person grants by hand, and that a resource
- * group given the `serviceBus` entry must drop it. An incomplete note ships as a silent outage.
+ * DRK-2813 spec gate note 1 / brief §8: the migration note (moved from the README to docs/access-and-permissions.md)
+ * must tell consumers that app identities lose Service Bus data access through the env groups, which two roles a
+ * person grants by hand, and that a resource group given the `serviceBus` entry must drop it. An incomplete note
+ * ships as a silent outage.
  */
 
-const readme = fs.readFileSync(path.resolve(__dirname, '../../README.md'), 'utf8');
+const page = fs.readFileSync(path.resolve(__dirname, '../../docs/access-and-permissions.md'), 'utf8');
 
-/** The text of the `### Migration` section, up to the next heading of the same or a higher level. */
+/** The text of the `## Upgrading to the least-privilege role map` section, up to the next `## ` heading. */
 function migrationSection() {
-  const start = readme.search(/^### Migration\b/m);
+  const start = page.search(/^## Upgrading to the least-privilege role map\b/m);
   expect(start).toBeGreaterThanOrEqual(0);
-  const rest = readme.slice(readme.indexOf('\n', start) + 1);
-  const end = rest.search(/^#{2,3} /m);
+  const rest = page.slice(page.indexOf('\n', start) + 1);
+  const end = rest.search(/^## /m);
   return end < 0 ? rest : rest.slice(0, end);
 }
 
@@ -25,7 +26,7 @@ const serviceBusBullets = () =>
     .filter((bullet) => /Service Bus|`serviceBus`/.test(bullet))
     .join('\n');
 
-describe('README — Service Bus migration note (DRK-2813)', () => {
+describe('docs/access-and-permissions.md — Service Bus migration note (DRK-2813)', () => {
   test('the migration note says app identities lose Service Bus data access through the env groups', () => {
     const note = serviceBusBullets();
 

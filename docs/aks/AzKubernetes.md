@@ -81,6 +81,10 @@ new AppResources('my-stack', {
 
 Only the inputs this component adds. Shared inputs (`rsGroup`, `groupRoles`, `vaultInfo`, `enableResourceIdentity`, `defaultUAssignedId`, `enableEncryption`, `diskEncryptionSet`, `logStorage`, `logCategories`, `metricCategories`) are on the [Common inputs](../types.md) page.
 
+### SKU name
+
+> **Warning:** removing `sku.name` from an existing prd stack requests Automatic. Azure cannot migrate a Base cluster to Automatic, so keep `sku.name: 'Base'` on every existing prd cluster.
+
 ### Cluster
 
 | Input | Type | Default | What it does |

@@ -9,8 +9,12 @@ import {
   AzRoleArgs,
   GroupRole,
   GroupRoleArgs,
+  InfraPulumiDeployer,
   InfraPulumiDeployerArgs,
+  InfraRoles,
   InfraRolesArgs,
+  assertInfraPulumiDeployerArgs,
+  resolveInfraRolesArgs,
 } from './azAd';
 
 export interface EntraIDResourcesArgs extends types.WithVaultInfo {
@@ -45,11 +49,20 @@ export class EntraIDResources extends BaseComponent<EntraIDResourcesArgs> {
   public readonly groups: Record<string, types.AsOutput<types.GroupRoleOutput>>;
   public readonly groupRoles: Record<string, types.GroupRoleOutputTypes>;
   public readonly appRegistrations: Record<string, ReturnType<AppRegistration['getOutputs']>>;
+  /** The infra roles groups; `undefined` when `infraRoles` is not given. */
+  public readonly infraRoles?: ReturnType<InfraRoles['getOutputs']>;
+  /** Each deployer's ids, keyed as in `pulumiDeployers`. */
+  public readonly pulumiDeployers: Record<string, ReturnType<InfraPulumiDeployer['getOutputs']>>;
 
   constructor(name: string, args: EntraIDResourcesArgs, opts?: pulumi.ComponentResourceOptions) {
     super(getComponentResourceType('EntraIDResources'), name, args, opts);
-    const { groups = {}, groupRoles = {}, appRegistrations = {}, vaultInfo } = args;
+    const { groups = {}, groupRoles = {}, appRegistrations = {}, infraRoles, pulumiDeployers = {}, vaultInfo } = args;
     const childOpts = { ...this.childOpts, parent: this };
+    const deployers = mapValues(pulumiDeployers, (_key, d) => ({ vaultInfo, ...d }));
+
+    // Refuse bad infra roles or deployers before any child of this component registers.
+    if (infraRoles) resolveInfraRolesArgs(infraRoles);
+    for (const [key, d] of Object.entries(deployers)) assertInfraPulumiDeployerArgs(key, d);
 
     this.groups = mapValues(groups, (key, g) => new AzRole(key, g, childOpts).getOutputs());
     this.groupRoles = mapValues(groupRoles, (key, g) => new GroupRole(key, g, childOpts).getOutputs());
@@ -79,11 +92,20 @@ export class EntraIDResources extends BaseComponent<EntraIDResourcesArgs> {
       ).getOutputs();
     });
 
+    this.infraRoles = infraRoles && new InfraRoles(name, infraRoles, childOpts).getOutputs();
+    this.pulumiDeployers = mapValues(deployers, (key, d) => new InfraPulumiDeployer(key, d, childOpts).getOutputs());
+
     this.registerOutputs();
   }
 
   getOutputs() {
-    return { groups: this.groups, groupRoles: this.groupRoles, appRegistrations: this.appRegistrations };
+    return {
+      groups: this.groups,
+      groupRoles: this.groupRoles,
+      appRegistrations: this.appRegistrations,
+      infraRoles: this.infraRoles,
+      pulumiDeployers: this.pulumiDeployers,
+    };
   }
 }
 

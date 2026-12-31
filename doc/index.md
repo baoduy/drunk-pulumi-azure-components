@@ -31,16 +31,22 @@ This directory contains auto-generated documentation for all source files in the
 
 - [AppRegistration.ts](./azAd/AppRegistration.md) - Provides app registration functionality and related utilities.
 - [AzRole.ts](./azAd/AzRole.md) - Provides az role functionality and related utilities.
+- [AzSRERoles.ts](./azAd/AzSRERoles.md) - Provides az s r e roles functionality and related utilities.
 - [CustomRoles.ts](./azAd/CustomRoles.md) - Provides custom roles functionality and related utilities.
 - [GroupRole.ts](./azAd/GroupRole.md) - Provides group role functionality and related utilities.
 - [index.ts](./azAd/index.md) - Main module entry point that exports components and utilities.
+- [InfraRoles.ts](./azAd/InfraRoles.md) - Arguments of {@link InfraRoles}. `enablePIM`, `approvers` and `owners` are passed to both components. */
+- [MDMRoles.ts](./azAd/MDMRoles.md) - Provides m d m roles functionality and related utilities.
 - [RoleAssignment.ts](./azAd/RoleAssignment.md) - Provides role assignment functionality and related utilities.
 - [UserAssignedIdentity.ts](./azAd/UserAssignedIdentity.md) - Provides user assigned identity functionality and related utilities.
 
 ### azAd/helpers/
 
+- [entraRoles.ts](./azAd/helpers/entraRoles.md) - Entra ID built-in directory role template ids, by role display name.
 - [graphBuiltIn.ts](./azAd/helpers/graphBuiltIn.md) - Provides graph built in functionality and related utilities.
 - [index.ts](./azAd/helpers/index.md) - Main module entry point that exports components and utilities.
+- [infraRoleGroup.ts](./azAd/helpers/infraRoleGroup.md) - PIM settings of a privileged `ROL INFRA` group. Internal to the SRE and MDM roles components. */
+- [intuneRoles.ts](./azAd/helpers/intuneRoles.md) - Intune built-in role definition ids, by role display name. Ids are the same in every tenant; match roles by id, not
 - [rolesBuiltIn.ts](./azAd/helpers/rolesBuiltIn.md) - Provides roles built in functionality and related utilities.
 - [rsRoleDefinition.ts](./azAd/helpers/rsRoleDefinition.md) - Provides rs role definition functionality and related utilities.
 

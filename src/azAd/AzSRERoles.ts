@@ -4,15 +4,18 @@ import { getComponentResourceType } from '../base/helpers';
 import * as types from '../types';
 import {
   createInfraRoleGroup,
+  infraMemberPim,
   InfraRoleGroupArgs,
   PLATFORM_ADMIN_GROUP,
-  resolveApprovers,
+  resolveInfraPim,
   slug,
 } from './helpers/infraRoleGroup';
+import { PimArgs, PimRoleSettings } from './helpers/pim';
 import { RoleAssignment } from './RoleAssignment';
 
 const READ_SET = ['Reader', 'Azure Kubernetes Service Cluster User Role', 'Azure Kubernetes Service RBAC Reader'];
 const OPERATE_SET = ['Contributor', 'Azure Kubernetes Service RBAC Cluster Admin', 'Key Vault Secrets Officer'];
+const PROD_OPERATOR_GROUP = 'ROL INFRA AZ-SRE-PROD-OPERATOR';
 
 /** An Azure subscription the SRE groups get their Azure roles on. */
 export interface SRESubscription {
@@ -30,16 +33,56 @@ export interface AzSRERolesArgs {
   enablePIM?: boolean;
   /** Global approvers (user or group object ids) of PIM activations. */
   approvers?: pulumi.Input<string>[];
+  /** Component-wide PIM settings of members and owners of the 2 PIM groups; a group's own `pim` wins per setting. */
+  pim?: PimArgs<Omit<PimRoleSettings, 'approvers'>>;
   /** Owners of every group this component creates. */
   owners?: pulumi.Input<string>[];
   /** `ROL INFRA AZ-SRE-READER`: its standing members. */
   reader?: { members?: pulumi.Input<string>[] };
   /** `ROL INFRA AZ-SRE-NONPROD-OPERATOR`: its standing members. */
   nonProdOperator?: { members?: pulumi.Input<string>[] };
-  /** `ROL INFRA AZ-SRE-PROD-OPERATOR`: eligible members (only with PIM on) and approvers replacing the global ones. */
-  prodOperator?: { eligibleMembers?: pulumi.Input<string>[]; approvers?: pulumi.Input<string>[] };
-  /** `ROL INFRA AZ-SRE-PLATFORM-ADMIN`: eligible members (only with PIM on) and approvers replacing the global ones. */
-  platformAdmin?: { eligibleMembers?: pulumi.Input<string>[]; approvers?: pulumi.Input<string>[] };
+  /**
+   * `ROL INFRA AZ-SRE-PROD-OPERATOR`: eligible members (only with PIM on), approvers replacing the global ones, and PIM settings
+   * overriding the component-wide ones.
+   */
+  prodOperator?: {
+    eligibleMembers?: pulumi.Input<string>[];
+    approvers?: pulumi.Input<string>[];
+    pim?: PimArgs<Omit<PimRoleSettings, 'approvers'>>;
+  };
+  /**
+   * `ROL INFRA AZ-SRE-PLATFORM-ADMIN`: eligible members (only with PIM on), approvers replacing the global ones, and PIM settings
+   * overriding the component-wide ones.
+   */
+  platformAdmin?: {
+    eligibleMembers?: pulumi.Input<string>[];
+    approvers?: pulumi.Input<string>[];
+    pim?: PimArgs<Omit<PimRoleSettings, 'approvers'>>;
+  };
+}
+
+/**
+ * The PIM settings of the 2 SRE PIM groups, none with PIM off. Throws, naming the group, on a setting outside the
+ * limits or an approval with no approver.
+ */
+export function resolveSREPim(args: AzSRERolesArgs): { prodOperator?: PimArgs; platformAdmin?: PimArgs } {
+  if (args.enablePIM !== true) return {};
+  return {
+    prodOperator: resolveInfraPim(
+      PROD_OPERATOR_GROUP,
+      infraMemberPim(4, true, false),
+      args.pim,
+      args.prodOperator,
+      args.approvers,
+    ),
+    platformAdmin: resolveInfraPim(
+      PLATFORM_ADMIN_GROUP,
+      infraMemberPim(2, true, true),
+      args.pim,
+      args.platformAdmin,
+      args.approvers,
+    ),
+  };
 }
 
 /** The SRE groups 1, 2, 3, 4 and 8 with their Entra roles, Azure roles per subscription and optional PIM. */
@@ -59,11 +102,8 @@ export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
     super(getComponentResourceType('AzSRERoles'), name, args, opts);
 
     const { subscriptions, owners, prodOperator, platformAdmin } = args;
-    const pim = args.enablePIM === true;
     // refuse before any child registers
-    const adminApprovers = pim
-      ? resolveApprovers(PLATFORM_ADMIN_GROUP, platformAdmin?.approvers, args.approvers)
-      : undefined;
+    const pim = resolveSREPim(args);
     const nonProd = subscriptions.filter((s) => !s.isPrd);
     const prod = subscriptions.filter((s) => s.isPrd);
 
@@ -96,14 +136,13 @@ export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
     this.prodOperator = this.createGroup(
       'prod-operator',
       {
-        displayName: 'ROL INFRA AZ-SRE-PROD-OPERATOR',
+        displayName: PROD_OPERATOR_GROUP,
         description:
           'Change and fix the Production subscription: Azure resources, AKS clusters, Key Vault secrets and Defender alerts. Eligible through PIM, 4-hour activation with a ticket.',
         entraRoles: ['Security Operator'],
         owners,
-        pim: pim
-          ? { maximumDuration: 'PT4H', requireTicketInfo: true, eligibleMembers: prodOperator?.eligibleMembers }
-          : undefined,
+        eligibleMembers: prodOperator?.eligibleMembers,
+        pim: pim.prodOperator,
       },
       prod,
       OPERATE_SET,
@@ -116,14 +155,8 @@ export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
           'Owner of every Azure subscription and Security Administrator in Entra ID, including granting access. Eligible through PIM, 2-hour activation with a ticket and approval. 2 members at most.',
         entraRoles: ['Security Administrator'],
         owners,
-        pim: pim
-          ? {
-              maximumDuration: 'PT2H',
-              requireTicketInfo: true,
-              approvers: adminApprovers,
-              eligibleMembers: platformAdmin?.eligibleMembers,
-            }
-          : undefined,
+        eligibleMembers: platformAdmin?.eligibleMembers,
+        pim: pim.platformAdmin,
       },
       subscriptions,
       ['Owner'],

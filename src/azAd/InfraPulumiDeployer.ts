@@ -6,8 +6,8 @@ import { azureEnv } from '../helpers';
 
 const GRAPH_APP_ID = '00000003-0000-0000-c000-000000000000';
 
-/** Microsoft Graph application permissions (name → app role id) the Azure deployment option declares. */
-export const AZURE_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>> = {
+/** Microsoft Graph application permissions (name → app role id) the Entra deployment option declares. */
+export const ENTRA_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>> = {
   'Application.ReadWrite.All': '1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9',
   'Group.ReadWrite.All': '62a82d76-70ea-41e2-9197-370581804d09',
   'GroupMember.ReadWrite.All': 'dbaae8cf-10b5-4b86-a4a1-f871c94c6695',
@@ -18,9 +18,8 @@ export const AZURE_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>> 
   'PrivilegedEligibilitySchedule.ReadWrite.AzureADGroup': '618b6020-bca8-4de6-99f6-ef445fa4d857',
 };
 
-/** Microsoft Graph application permissions (name → app role id) the Entra deployment option declares. */
-// AT stub (DRK-2907): signature only; the Build gives it the 8 Entra permissions.
-export declare const ENTRA_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>>;
+/** @deprecated Use {@link ENTRA_DEPLOYER_GRAPH_PERMISSIONS}. */
+export const AZURE_DEPLOYER_GRAPH_PERMISSIONS = ENTRA_DEPLOYER_GRAPH_PERMISSIONS;
 
 /** Microsoft Graph application permissions (name → app role id) the Intune deployment option declares. */
 export const INTUNE_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>> = {
@@ -40,37 +39,55 @@ export interface InfraPulumiDeployerArgs extends Pick<
   AppRegistrationArgs,
   'federatedCredentials' | 'enableClientSecret' | 'clientSecretOptions' | 'owners' | 'info' | 'vaultInfo'
 > {
-  /** Grants `Owner` on the subscriptions and the Graph permissions Azure components need. Defaults to `true`. */
+  /**
+   * Grants `Owner` on the stack's subscription and on `subscriptionIds`; declares no Graph permission.
+   * Defaults to `true`.
+   */
   enableAzureDeployment?: boolean;
-  /** Declares the 8 Entra Graph permissions. Defaults to the resolved `enableAzureDeployment`. */
+  /**
+   * Declares the 8 Entra Graph permissions ({@link ENTRA_DEPLOYER_GRAPH_PERMISSIONS}).
+   * Defaults to the resolved `enableAzureDeployment`.
+   */
   enableEntraDeployment?: boolean;
   /**
-   * Grants the Graph permissions Intune components need. Defaults to `false`.
-   * The MDM roles and Infra roles components need this option as well as the Azure one.
+   * Declares the 4 Intune Graph permissions ({@link INTUNE_DEPLOYER_GRAPH_PERMISSIONS}). Defaults to `false`.
+   * The MDM roles and Infra roles components need this option as well as the Entra one.
    */
   enableIntuneDeployment?: boolean;
   /** Extra subscriptions granted `Owner`, after the stack's own. Ignored when the Azure option is off. */
   subscriptionIds?: pulumi.Input<string>[];
 }
 
+/** The one place the deployment options get their defaults: Entra follows Azure, Intune is off. */
+function resolveOptions({
+  enableAzureDeployment,
+  enableEntraDeployment,
+  enableIntuneDeployment,
+}: InfraPulumiDeployerArgs) {
+  const azure = enableAzureDeployment ?? true;
+  return { azure, entra: enableEntraDeployment ?? azure, intune: enableIntuneDeployment ?? false };
+}
+
 /**
- * Throws the error {@link InfraPulumiDeployer} `name` would throw for `args`: both deployment options off.
+ * Throws the error {@link InfraPulumiDeployer} `name` would throw for `args`: all three deployment options off.
  * Creates nothing.
  */
 export function assertInfraPulumiDeployerArgs(name: string, args: InfraPulumiDeployerArgs): void {
-  const { enableAzureDeployment = true, enableIntuneDeployment = false } = args;
-  if (!enableAzureDeployment && !enableIntuneDeployment)
+  const { azure, entra, intune } = resolveOptions(args);
+  if (!azure && !entra && !intune)
     throw new Error(
-      `InfraPulumiDeployer '${name}': enableAzureDeployment and enableIntuneDeployment are both off; turn on at least one.`,
+      `InfraPulumiDeployer '${name}': enableAzureDeployment, enableEntraDeployment and enableIntuneDeployment are all off; turn on at least one.`,
     );
 }
 
 /**
  * The Entra ID identity a pipeline signs in as to run Pulumi deployments.
  *
+ * The Azure option grants `Owner`; the Entra and Intune options declare Graph permissions, in any combination.
+ * With no Graph permission the application declares no API permission at all.
  * The Graph permissions are only declared: a Global Administrator must grant admin consent after the first deploy
  * and again whenever the permissions change. The deployer never grants consent itself.
- * The MDM roles and Infra roles components need `enableIntuneDeployment` as well as `enableAzureDeployment`.
+ * The MDM roles and Infra roles components need `enableIntuneDeployment` as well as `enableEntraDeployment`.
  */
 export class InfraPulumiDeployer extends BaseComponent<InfraPulumiDeployerArgs> {
   public readonly tenantId: pulumi.Output<string>;
@@ -82,27 +99,32 @@ export class InfraPulumiDeployer extends BaseComponent<InfraPulumiDeployerArgs> 
   constructor(name: string, args: InfraPulumiDeployerArgs = {}, opts?: pulumi.ComponentResourceOptions) {
     super('InfraPulumiDeployer', name, args, opts);
 
-    const { enableAzureDeployment = true, enableIntuneDeployment = false, subscriptionIds = [], ...appArgs } = args;
+    const {
+      enableAzureDeployment: _azure,
+      enableEntraDeployment: _entra,
+      enableIntuneDeployment: _intune,
+      subscriptionIds = [],
+      ...appArgs
+    } = args;
     // refused before the first child resource registers
     assertInfraPulumiDeployerArgs(name, args);
+    const { azure, entra, intune } = resolveOptions(args);
 
-    const permissions = {
-      ...(enableAzureDeployment ? AZURE_DEPLOYER_GRAPH_PERMISSIONS : {}),
-      ...(enableIntuneDeployment ? INTUNE_DEPLOYER_GRAPH_PERMISSIONS : {}),
-    };
+    const permissionIds = Object.values({
+      ...(entra ? ENTRA_DEPLOYER_GRAPH_PERMISSIONS : {}),
+      ...(intune ? INTUNE_DEPLOYER_GRAPH_PERMISSIONS : {}),
+    });
 
     const app = new AppRegistration(
       name,
       {
         ...appArgs,
-        requiredResourceAccesses: [
-          {
-            resourceAppId: GRAPH_APP_ID,
-            resourceAccesses: Object.values(permissions).map((id) => ({ id, type: 'Role' })),
-          },
-        ],
+        // No Graph entry at all rather than an empty one.
+        requiredResourceAccesses: permissionIds.length
+          ? [{ resourceAppId: GRAPH_APP_ID, resourceAccesses: permissionIds.map((id) => ({ id, type: 'Role' })) }]
+          : undefined,
         // The stack's subscription comes first so it keeps the unsuffixed assignment name.
-        roleAssignments: enableAzureDeployment
+        roleAssignments: azure
           ? [azureEnv.defaultSubScope, ...subscriptionIds.map((id) => pulumi.interpolate`/subscriptions/${id}`)].map(
               (scope) => ({ roleName: 'Owner', scope }),
             )

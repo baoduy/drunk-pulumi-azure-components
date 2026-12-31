@@ -155,7 +155,7 @@ Entry points (package root): **EntraIDResources**, **ResourceBuilder**, **AppRes
 
 Building blocks (import from the module, e.g. `@drunk-pulumi/azure-components/vault`):
 
-- **azAd/**: Azure AD roles, group roles, user-assigned identities
+- **azAd/**: Azure AD roles, group roles, user-assigned identities, the Pulumi deployer identity (`InfraPulumiDeployer`)
 - **vault/**: Key Vaults, encryption keys, secrets
 - **vm/**: Virtual machines, disk encryption sets
 - **vnet/**: Virtual networks, firewalls, peering, endpoints

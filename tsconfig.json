@@ -61,6 +61,7 @@
     "src/azAd/CustomRoles.ts",
     "src/azAd/GroupRole.ts",
     "src/azAd/GroupRoleMember.ts",
+    "src/azAd/InfraPulumiDeployer.ts",
     "src/azAd/InfraRoles.ts",
     "src/azAd/MDMRoles.ts",
     "src/azAd/RoleAssignment.ts",

@@ -24,56 +24,50 @@ describe('Every page keeps its place inside docs', () => {
 
 describe('No reference points at the old folder', () => {
   test.each([
-    {
-      place: "the README's runtime diagram",
-      file: 'README.md',
-      now: '](docs/diagrams/runtime.svg)',
-      old: '](doc/diagrams/runtime.svg)',
-      target: 'docs/diagrams/runtime.svg',
-    },
-    {
-      place: "the README's link to the SRE and MDM guide",
-      file: 'README.md',
-      now: '[Entra ID Groups for SRE and MDM Teams](docs/azAd/SRE-MDM-Access-Guide.md)',
-      old: '](doc/azAd/SRE-MDM-Access-Guide.md)',
-      target: 'docs/azAd/SRE-MDM-Access-Guide.md',
-    },
-    {
-      place: 'the contributor guide for Claude',
-      file: 'CLAUDE.md',
-      now: '\n- `docs/` — generated component documentation.',
-      old: '`doc/`',
-      target: 'docs',
-    },
-    {
-      place: 'the Copilot instructions',
-      file: '.github/copilot-instructions.md',
-      now: '\ndocs/          Human‑readable deep dives per category\n',
-      old: '\ndoc/ ',
-      target: 'docs',
-    },
-    {
-      place: 'the Skills overview page',
-      file: 'Skills/README.md',
-      now: '\n- **docs/** - Category-specific deep dives\n',
-      old: '**doc/**',
-      target: 'docs',
-    },
-    {
-      place: 'the Skills troubleshooting page',
-      file: 'Skills/troubleshooting.md',
-      now: '- **Project Documentation**: See `README.md` and `docs/` folder\n',
-      old: '`doc/`',
-      target: 'docs',
-    },
-    {
-      place: "the code-analysis tool's ignore list",
-      file: '.understand-anything/.understandignore',
-      now: '\ndocs/\n',
-      old: '\ndoc/\n',
-      target: 'docs',
-    },
-  ])('$place names the "docs" folder and not the "doc" folder', ({ file, now, old, target }) => {
+    [
+      "the README's runtime diagram",
+      'README.md',
+      '](docs/diagrams/runtime.svg)',
+      '](doc/diagrams/runtime.svg)',
+      'docs/diagrams/runtime.svg',
+    ],
+    [
+      "the README's link to the SRE and MDM guide",
+      'README.md',
+      '[Entra ID Groups for SRE and MDM Teams](docs/azAd/SRE-MDM-Access-Guide.md)',
+      '](doc/azAd/SRE-MDM-Access-Guide.md)',
+      'docs/azAd/SRE-MDM-Access-Guide.md',
+    ],
+    [
+      'the contributor guide for Claude',
+      'CLAUDE.md',
+      '\n- `docs/` — generated component documentation.',
+      '`doc/`',
+      'docs',
+    ],
+    [
+      'the Copilot instructions',
+      '.github/copilot-instructions.md',
+      '\ndocs/          Human‑readable deep dives per category\n',
+      '\ndoc/ ',
+      'docs',
+    ],
+    [
+      'the Skills overview page',
+      'Skills/README.md',
+      '\n- **docs/** - Category-specific deep dives\n',
+      '**doc/**',
+      'docs',
+    ],
+    [
+      'the Skills troubleshooting page',
+      'Skills/troubleshooting.md',
+      '- **Project Documentation**: See `README.md` and `docs/` folder\n',
+      '`doc/`',
+      'docs',
+    ],
+    ["the code-analysis tool's ignore list", '.understand-anything/.understandignore', '\ndocs/\n', '\ndoc/\n', 'docs'],
+  ])('%s names the "docs" folder and not the "doc" folder', (_place, file, now, old, target) => {
     const text = read(file);
 
     expect(text).toContain(now);

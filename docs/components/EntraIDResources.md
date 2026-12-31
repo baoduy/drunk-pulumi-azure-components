@@ -57,7 +57,7 @@ Each entry builds one component, keyed by the record key:
 
 - **Joining groups by key.** An app registration joins this component's groups with `memberOfGroups`: a `groups` key (`'ops'`) or `<groupRoles key>.contributor` / `.readOnly` (`'env.readOnly'`). Its service principal is the member. Groups of another `EntraIDResources` are joined through `memberof`.
 - **Vault.** `vaultInfo` is passed to every app registration and deployer that does not name its own.
-- **Order.** `ResourceBuilder` needs the group roles before it creates the vault, and app registrations that store secrets need that vault. So a stack usually has two of these components: groups first, apps after. The [README example](../index.md#example-one-stack-with-all-three) shows the pattern.
+- **Order.** `ResourceBuilder` needs the group roles before it creates the vault, and app registrations that store secrets need that vault. So a stack usually has two of these components: groups first, apps after. The [README example](../../README.md#example-one-stack-with-all-three) shows the pattern.
 
 ## 🔐 Role map
 

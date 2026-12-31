@@ -1,47 +1,118 @@
 # AppCert
 
-`AppCert` orders an App Service domain-validated SSL certificate (standard or wildcard) through Azure's `Microsoft.Azure.CertificateRegistration` service, and gives that service's own Entra ID service principal contributor access to the vault so it can write the certificate in.
+`AppCert` orders an App Service domain-validated SSL certificate (single domain or wildcard) with auto-renew on, and, given a vault, puts the issued certificate into Key Vault and lets Azure's certificate service write to that vault.
 
 ```typescript
 import { AppCert } from '@drunk-pulumi/azure-components/app';
 ```
 
-## 🚀 Usage
+> **Status:** stable
+> **Also created by:** `AppResources.appCert`
+
+## 🚀 Quick start
+
+The smallest set of inputs that deploys in a dev stack.
 
 ```typescript
+import { ResourceBuilder } from '@drunk-pulumi/azure-components';
 import { AppCert } from '@drunk-pulumi/azure-components/app';
 
-const cert = new AppCert('cert', {
-  rsGroup: { resourceGroupName: 'rg', location: 'eastus' },
+const rs = new ResourceBuilder('my-stack', { vaultCreate: {} });
+
+const cert = new AppCert('my-cert', {
+  rsGroup: rs.rsGroup.getOutputs(),
+  vaultInfo: rs.vaultInfo, // the issued certificate goes into this vault
   productType: 'Standard',
   domain: 'example.com',
-  vaultInfo: { id: '<vault id>', resourceName: 'kv', resourceGroupName: 'rg' },
 });
 
-export const domainVerificationToken = cert.getOutputs().domainVerificationToken;
+export const domainVerificationToken = cert.domainVerificationToken;
 ```
 
-- **Product.** `productType: 'Standard'` orders a single-domain certificate (`CN=<domain>`); `'WildCard'` orders `CN=*.<domain>`.
-- **Fixed settings.** `autoRenew` is always `true` and `validityInYears` is always `1`; `keySize` defaults to `2048`.
-- **Vault.** With `vaultInfo`, the certificate order is also deployed into the vault as a certificate named after the component (`keyVaultSecretName: name`). Without `vaultInfo`, only the order is created — the certificate never reaches the vault.
-- `domainVerificationToken` is always exposed as an output; you still need to create the DNS validation record for it yourself.
+## 🏭 Production example
 
-## 🔐 Role map
+`AppCert` has no prd-only checks; the same inputs pass in every stack. A wildcard certificate with a larger key:
+
+```typescript
+const cert = new AppCert('my-cert', {
+  ...rs.getOutputs(),     // rsGroup, vaultInfo…
+  productType: 'WildCard', // CN=*.example.com
+  domain: 'example.com',
+  keySize: 4096,
+});
+```
+
+## 🧩 Through AppResources / ResourceBuilder
+
+```typescript
+new AppResources('my-stack', {
+  ...rs.getOutputs(),
+  appCert: { name: 'my-cert', productType: 'Standard', domain: 'example.com' },
+});
+```
+
+`AppResources` passes its own resource group and the vault it uses; `name` defaults to the `AppResources` name.
+
+## ⚙️ Inputs
+
+Only the inputs this component adds. Shared inputs (`rsGroup`, `groupRoles`, `vaultInfo`, `enableResourceIdentity`, `defaultUAssignedId`) are on the [Common inputs](../types.md) page.
+
+| Input | Type | Default | What it does |
+|---|---|---|---|
+| `productType` | `'Standard' \| 'WildCard'` | required | `'Standard'` orders `CN=<domain>`; `'WildCard'` orders `CN=*.<domain>`. |
+| `domain` | `string` | required | The domain the certificate is for, without `*.`. |
+| `keySize` | `Input<number>` | `2048` | Certificate key size. |
+
+## 📤 Outputs
+
+What `getOutputs()` returns.
+
+| Property | Type | Notes |
+|---|---|---|
+| `id` | `Output<string>` | Certificate order resource id; also a public property |
+| `resourceName` | `Output<string>` | Certificate order name; also a public property |
+| `resourceGroupName` | `Output<string>` | From `rsGroup` |
+| `domainVerificationToken` | `Output<string>` | Token for the domain-ownership check; also a public property |
+
+## 🧱 What it creates
+
+| Resource | Azure type | Created when |
+|---|---|---|
+| `<name>` | `certificateregistration:AppServiceCertificateOrder`, location `global` | always |
+| `<name>` certificate in the vault | `certificateregistration:AppServiceCertificateOrderCertificate`, Key Vault secret name `<name>` | `vaultInfo` is set |
+| Vault group membership | Entra ID group member | `vaultInfo` carries its own `groupRoles` (a vault made by [KeyVault](../vault/KeyVault.md)) |
+
+Every order has `autoRenew: true` and `validityInYears: 1`; neither is an input.
+
+## 🌍 dev vs prd
+
+| Check | dev / sandbox | prd |
+|---|---|---|
+| Any check | none | none — `AppCert` behaves the same in every stack |
+
+## 🔐 Security and access
+
+- **Identity:** none. `enableResourceIdentity` and `defaultUAssignedId` are accepted but not used.
+- **Encryption:** not applicable.
+- **Secrets written to the vault:** the issued certificate, named after the component, when `vaultInfo` is set.
+
+**Role map:**
 
 | Group | Name | Member of | Roles (scope) | Members setting |
 |---|---|---|---|---|
-| — | `Microsoft.Azure.CertificateRegistration`'s service principal (Entra object ID `f509b0a6-e3b6-4876-90df-404ea160095a`) | Vault contributor group | none: membership only, not an Azure RBAC role | not configurable — granted automatically whenever `vaultInfo` is set |
+| — | `Microsoft.Azure.CertificateRegistration` service principal (object id `f509b0a6-e3b6-4876-90df-404ea160095a`) | the vault's own contributor group | none of its own: it gets what that vault group has | not configurable — added whenever `vaultInfo` carries `groupRoles` |
 
-**PIM and approval.** None: `AppCert` sets no PIM policy.
+## ⚠️ Gotchas and limits
 
-## ⚠️ Gotchas & limits
-
-- The vault grant uses a hardcoded Entra object ID for the first-party `Microsoft.Azure.CertificateRegistration` service principal (appId `f3c21649-0979-4721-ac85-b0216b2cf413`); it only resolves correctly in a tenant where that service principal exists under that object ID.
-- Without `vaultInfo`, the certificate order is created but there is no way to retrieve the issued certificate from this component — only `domainVerificationToken` comes back as an output.
-- No validation beyond Azure's own: `keySize`, `domain` and `productType` are passed through as given.
+- You still create the DNS record that proves you own the domain; `AppCert` only returns `domainVerificationToken`.
+- Without `vaultInfo` only the order is created, and this component gives you no way to get the issued certificate.
+- The vault grant uses a fixed object id for the first-party `Microsoft.Azure.CertificateRegistration` service principal (app id `f3c21649-0979-4721-ac85-b0216b2cf413`). In a tenant where that service principal has another object id, the grant points at nobody.
+- With a vault that has no `groupRoles` of its own, no grant is made and the certificate service cannot write into the vault.
+- The group membership is retained on delete: removing `AppCert` leaves the service principal in the vault group.
+- `keySize`, `domain` and `productType` get no checks beyond Azure's own.
 
 ## 🔗 Reference
 
-- Generated API page: [AppCert](AppCert.md).
-- Related: [KeyVault](../vault/KeyVault.md).
-- All groups and roles in one place: [Access and permissions reference](../access-and-permissions.md).
+- Source: `src/app/AppCert.ts`
+- Related: [KeyVault](../vault/KeyVault.md), [AppService](AppService.md), [AppResources](../AppResources.md)
+- All groups and roles: [Access and permissions reference](../access-and-permissions.md)

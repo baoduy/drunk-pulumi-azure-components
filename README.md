@@ -165,6 +165,12 @@ Building blocks (import from the module, e.g. `@drunk-pulumi/azure-components/va
 - **app/**: App Service, IoT Hub, Logic Apps, SignalR
 - **services/**: Automation, Search, Service Bus
 
+## Runtime architecture
+
+![Your Pulumi program creates the entry points and the access-group components inside its own process; they reach Azure Resource Manager through the azure-native provider, and Microsoft Graph (Entra ID directory, PIM for Groups, Intune RBAC) through the azuread provider and the @drunk-pulumi/azure-providers dynamic providers.](doc/diagrams/runtime.svg)
+
+The package runs inside your Pulumi program. It crosses two trust boundaries: Azure Resource Manager (resources, Azure RBAC, Key Vault data) and Microsoft Graph (Entra ID groups and directory roles, PIM for Groups, Intune roles). The dynamic providers of `@drunk-pulumi/azure-providers` sign in with `DefaultAzureCredential`; the `azuread` and `azure-native` providers use their own provider configuration.
+
 ## Access Groups and Roles
 
 Access is "add someone to an Entra group", not "assign a role by hand". There are two kinds of group.
@@ -227,6 +233,39 @@ Group names follow `ROL <STACK> <NAME>`, upper case. `→` means "is a member of
 | **MySql** (`src/database/MySql.ts`) | `<name>-MYSQL-ADMIN` (`<name>-ADMIN` when the name has `mysql`), only when `enableAzureADAdmin` | The server's Azure AD administrator. | `groupMembers.admin` |
 | **AppRegistration** (`src/azAd/AppRegistration.ts`) | `<app>-<role value>`, one per enabled app role that allows `User` | Assigned to its app role on the app's service principal. Declaring any app role forces `appRoleAssignmentRequired: true`, so only assigned principals can sign in. | `appRoles[].members` (users or service principals: nested groups are ignored by Entra ID) |
 | **VirtualMachine** (`src/vm/VirtualMachine.ts`) | `<name> JIT`, only when `jitAccess` is set | `Desktop Virtualization Power On Off Contributor` (VM), `Reader` (VM, NIC, and `jitAccess.bastionId`), and `Virtual Machine Administrator Login` (VM) when `jitAccess.entraLogin`. | `jitAccess.members` / `jitAccess.owners` |
+
+### SRE and MDM groups (`ROL INFRA`)
+
+`AzSRERoles`, `MDMRoles` and `InfraRoles` (which creates both from one set of inputs) are in the `azAd` module (`@drunk-pulumi/azure-components/azAd`). They create 8 fixed, role-assignable groups for the SRE, MDM and audit teams, with their Entra, Azure and Intune roles and, with `enablePIM: true`, their PIM policies. These groups are not linked to the env roles. Setup, the deploying identity's permissions and the manual steps: [Entra ID Groups for SRE and MDM Teams](doc/azAd/SRE-MDM-Access-Guide.md).
+
+| # | Group | Made by | Description |
+|---|---|---|---|
+| 1 | `ROL INFRA AZ-SRE-READER` | `AzSRERoles` | Read-only access to both Azure subscriptions (Production and Non-Prod), including AKS and Defender. Standing membership for SRE engineers. |
+| 2 | `ROL INFRA AZ-SRE-NONPROD-OPERATOR` | `AzSRERoles` | Operate the Non-Prod subscription (Dev and Sandbox): change Azure resources, administer AKS clusters and manage Key Vault secrets. Standing membership for SRE engineers. |
+| 3 | `ROL INFRA AZ-SRE-PROD-OPERATOR` | `AzSRERoles` | Change and fix the Production subscription: Azure resources, AKS clusters, Key Vault secrets and Defender alerts. Eligible through PIM, 4-hour activation with a ticket. |
+| 4 | `ROL INFRA AZ-SRE-PLATFORM-ADMIN` | `AzSRERoles` | Owner of every Azure subscription and Security Administrator in Entra ID, including granting access. Eligible through PIM, 2-hour activation with a ticket and approval. 2 members at most. |
+| 5 | `ROL INFRA MDM-HELPDESK` | `MDMRoles` | Everyday device and user support: sync, reboot and lock devices in Intune (no wipe, retire, delete or reset), and manage users and passwords. Standing membership for helpdesk technicians. |
+| 6 | `ROL INFRA MDM-ENGINEER` | `MDMRoles` | Manage Intune policies, profiles, apps and endpoint security, Entra ID devices and user MFA resets. Eligible through PIM, 8-hour activation. |
+| 7 | `ROL INFRA MDM-ADMIN` | `MDMRoles` | Tenant-wide Intune administration, including wipe and retire, plus Entra ID device, user and authentication administration. Eligible through PIM, 2-hour activation with a ticket and approval. 2 members at most. |
+| 8 | `ROL INFRA SEC-AUDIT-READER` | `AzSRERoles` | Read-only access to Entra ID, Intune, Defender and every Azure subscription for auditors. Active membership with an end date. |
+
+Entra roles are active, at directory scope. Azure roles are granted at subscription scope, on the subscriptions in `sre.subscriptions` split by `isPrd`.
+
+| # | Entra roles | Intune roles (scope) | Non-Prod subscriptions | Production subscriptions | Members |
+|---|---|---|---|---|---|
+| 1 | Security Reader | none | Read set | Read set | `sre.reader.members` |
+| 2 | none | none | Operate set | none | `sre.nonProdOperator.members` |
+| 3 | Security Operator | none | none | Operate set | `sre.prodOperator.eligibleMembers` (PIM only) |
+| 4 | Security Administrator | none | Owner | Owner | `sre.platformAdmin.eligibleMembers` (PIM only) |
+| 5 | Helpdesk Administrator, Authentication Administrator | `custom-mdm-help-desk-operator` (`supportScopeGroups`) | none | none | `mdm.helpdesk.members` |
+| 6 | Cloud Device Administrator, Authentication Administrator, Security Reader | `custom-mdm-help-desk-operator` (`supportScopeGroups`); Policy and Profile Manager, Application Manager, Endpoint Security Manager (`managedScopeGroups`) | none | none | `mdm.engineer.eligibleMembers` (PIM only) |
+| 7 | Intune Administrator, Cloud Device Administrator, Security Reader, User Administrator, Authentication Administrator | none | none | none | `mdm.admin.eligibleMembers` (PIM only) |
+| 8 | Global Reader | none | Reader | Reader | none: add auditors by hand |
+
+- **Read set:** Reader, Azure Kubernetes Service Cluster User Role, Azure Kubernetes Service RBAC Reader.
+- **Operate set:** Contributor, Azure Kubernetes Service RBAC Cluster Admin, Key Vault Secrets Officer.
+- `custom-mdm-help-desk-operator` is the built-in Help Desk Operator Intune role without remote wipe, retire, Clean PC, device delete or managed app wipe.
+- With `enablePIM: true`, groups 4 and 7 need approvers (their own or the global `approvers`); without them the deploy stops before anything is created.
 
 ### Managed Redis admins
 

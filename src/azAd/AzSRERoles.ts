@@ -5,13 +5,17 @@ import * as types from '../types';
 import {
   createInfraRoleGroup,
   infraMemberPim,
+  InfraPimGroupArgs,
+  InfraPimSettings,
   InfraRoleGroupArgs,
   PLATFORM_ADMIN_GROUP,
   resolveInfraPim,
   slug,
 } from './helpers/infraRoleGroup';
-import { PimArgs, PimRoleSettings } from './helpers/pim';
+import { PimArgs } from './helpers/pim';
 import { RoleAssignment } from './RoleAssignment';
+
+export type { InfraPimGroupArgs, InfraPimSettings } from './helpers/infraRoleGroup';
 
 const READ_SET = ['Reader', 'Azure Kubernetes Service Cluster User Role', 'Azure Kubernetes Service RBAC Reader'];
 const OPERATE_SET = ['Contributor', 'Azure Kubernetes Service RBAC Cluster Admin', 'Key Vault Secrets Officer'];
@@ -34,7 +38,7 @@ export interface AzSRERolesArgs {
   /** Global approvers (user or group object ids) of PIM activations. */
   approvers?: pulumi.Input<string>[];
   /** Component-wide PIM settings of members and owners of the 2 PIM groups; a group's own `pim` wins per setting. */
-  pim?: PimArgs<Omit<PimRoleSettings, 'approvers'>>;
+  pim?: PimArgs<InfraPimSettings>;
   /** Owners of every group this component creates. */
   owners?: pulumi.Input<string>[];
   /** `ROL INFRA AZ-SRE-READER`: its standing members. */
@@ -45,20 +49,12 @@ export interface AzSRERolesArgs {
    * `ROL INFRA AZ-SRE-PROD-OPERATOR`: eligible members (only with PIM on), approvers replacing the global ones, and PIM settings
    * overriding the component-wide ones.
    */
-  prodOperator?: {
-    eligibleMembers?: pulumi.Input<string>[];
-    approvers?: pulumi.Input<string>[];
-    pim?: PimArgs<Omit<PimRoleSettings, 'approvers'>>;
-  };
+  prodOperator?: InfraPimGroupArgs;
   /**
    * `ROL INFRA AZ-SRE-PLATFORM-ADMIN`: eligible members (only with PIM on), approvers replacing the global ones, and PIM settings
    * overriding the component-wide ones.
    */
-  platformAdmin?: {
-    eligibleMembers?: pulumi.Input<string>[];
-    approvers?: pulumi.Input<string>[];
-    pim?: PimArgs<Omit<PimRoleSettings, 'approvers'>>;
-  };
+  platformAdmin?: InfraPimGroupArgs;
 }
 
 /**

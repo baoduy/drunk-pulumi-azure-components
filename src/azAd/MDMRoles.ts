@@ -6,12 +6,14 @@ import * as types from '../types';
 import {
   createInfraRoleGroup,
   infraMemberPim,
+  InfraPimGroupArgs,
+  InfraPimSettings,
   InfraRoleGroupArgs,
   MDM_ADMIN_GROUP,
   resolveInfraPim,
   slug,
 } from './helpers/infraRoleGroup';
-import { PimArgs, PimRoleSettings } from './helpers/pim';
+import { PimArgs } from './helpers/pim';
 import { helpDeskOperatorActions, helpDeskOperatorExcludedActions, intuneBuiltInRoleIds } from './helpers/intuneRoles';
 
 const HELP_DESK_ROLE = 'custom-mdm-help-desk-operator';
@@ -24,7 +26,7 @@ export interface MDMRolesArgs {
   /** Global approvers (user or group object ids) of PIM activations. */
   approvers?: pulumi.Input<string>[];
   /** Component-wide PIM settings of members and owners of the 2 PIM groups; a group's own `pim` wins per setting. */
-  pim?: PimArgs<Omit<PimRoleSettings, 'approvers'>>;
+  pim?: PimArgs<InfraPimSettings>;
   /** Owners of every group this component creates. */
   owners?: pulumi.Input<string>[];
   /** Entra group ids the `custom-mdm-help-desk-operator` Intune assignment covers. */
@@ -37,20 +39,12 @@ export interface MDMRolesArgs {
    * `ROL INFRA MDM-ENGINEER`: eligible members (only with PIM on), approvers replacing the global ones, and PIM settings
    * overriding the component-wide ones.
    */
-  engineer?: {
-    eligibleMembers?: pulumi.Input<string>[];
-    approvers?: pulumi.Input<string>[];
-    pim?: PimArgs<Omit<PimRoleSettings, 'approvers'>>;
-  };
+  engineer?: InfraPimGroupArgs;
   /**
    * `ROL INFRA MDM-ADMIN`: eligible members (only with PIM on), approvers replacing the global ones, and PIM settings
    * overriding the component-wide ones.
    */
-  admin?: {
-    eligibleMembers?: pulumi.Input<string>[];
-    approvers?: pulumi.Input<string>[];
-    pim?: PimArgs<Omit<PimRoleSettings, 'approvers'>>;
-  };
+  admin?: InfraPimGroupArgs;
 }
 
 /**

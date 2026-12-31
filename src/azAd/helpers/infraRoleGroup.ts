@@ -9,9 +9,13 @@ import { PimArgs, PimRoleSettings, validatePim } from './pim';
 /** PIM settings of an infra group: every `AzRole` setting but the approvers, which stay in their own arguments. */
 export type InfraPimSettings = Omit<PimRoleSettings, 'approvers'>;
 
-/** The arguments of one of the 4 infra PIM groups that bear on its PIM. */
+/** The own arguments of one of the 4 infra PIM groups. */
 export interface InfraPimGroupArgs {
+  /** PIM eligible members; used only with PIM on. */
+  eligibleMembers?: pulumi.Input<string>[];
+  /** Approvers replacing the component-wide ones. */
   approvers?: pulumi.Input<string>[];
+  /** PIM settings overriding the component-wide ones. */
   pim?: PimArgs<InfraPimSettings>;
 }
 

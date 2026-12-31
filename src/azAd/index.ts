@@ -6,6 +6,7 @@ export * from './CloudflareAzIdentity';
 export * from './CustomRoles';
 export * from './GroupRole';
 export * from './GroupRoleMember';
+export * from './InfraPulumiDeployer';
 export * from './InfraRoles';
 export * from './MDMRoles';
 export * from './RoleAssignment';

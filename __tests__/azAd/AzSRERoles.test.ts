@@ -21,7 +21,7 @@ import {
   NONPROD,
   PIM_ELIGIBILITY,
   PIM_POLICY,
-  pimPoliciesOf,
+  pimPolicyOf,
   PROD,
   QUAN,
   scopeOf,
@@ -206,7 +206,7 @@ describe('AzSRERoles', () => {
   test("a group's own approver alone is enough with PIM on", async () => {
     const { captured } = await deploy('AzSRERoles', sreArgs({ enablePIM: true, platformAdmin: { approvers: [QUAN] } }));
 
-    const [policy] = pimPoliciesOf(captured, groupOf(captured, G.platformAdmin).oid);
+    const policy = pimPolicyOf(captured, groupOf(captured, G.platformAdmin).oid, 'member');
     expect(policy.activationRules.approvalStage.primaryApprovers.map((a: any) => a.objectId)).toEqual([QUAN]);
   });
 
@@ -217,7 +217,7 @@ describe('AzSRERoles', () => {
       sreArgs({ enablePIM: true, approvers: [LINH], platformAdmin: { approvers: [] } }),
     );
 
-    const [policy] = pimPoliciesOf(captured, groupOf(captured, G.platformAdmin).oid);
+    const policy = pimPolicyOf(captured, groupOf(captured, G.platformAdmin).oid, 'member');
     expect(policy.activationRules.approvalStage.primaryApprovers.map((a: any) => a.objectId)).toEqual([LINH]);
   });
 

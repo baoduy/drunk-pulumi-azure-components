@@ -1,44 +1,112 @@
 # RoleAssignment
 
-`RoleAssignment` is the primitive that wraps `Microsoft.Authorization/roleAssignments`: it grants one Azure RBAC role, looked up by display name, to a principal at a scope. Nearly every other component that grants an Azure role (`SignalR`, `AppRegistration`, `Apim`, and `BaseResourceComponent`'s own `roleAssignment`/`grantPermissionsToIdentity` helpers) is built on it.
+`RoleAssignment` creates one Azure RBAC role assignment. You name the role by its display name instead of passing a role definition id.
 
 ```typescript
 import { RoleAssignment } from '@drunk-pulumi/azure-components/azAd';
 ```
 
-## 🚀 Usage
+> **Status:** stable
+> **Also created by:** standalone only (no entry-point key), but many components use it to grant their roles
+
+## 🚀 Quick start
+
+The smallest set of inputs that deploys in a dev stack.
 
 ```typescript
 import { RoleAssignment } from '@drunk-pulumi/azure-components/azAd';
 
-new RoleAssignment('grant', {
+const grant = new RoleAssignment('app-reader', {
+  roleName: 'Reader',
   principalId: '<principal object id>',
   principalType: 'ServicePrincipal',
-  roleName: 'Reader',
   scope: '<resource id>',
+});
+
+export const outputs = grant.getOutputs();
+```
+
+## 🏭 Production example
+
+The component has no prd-only checks. In production, prefer granting a role to a group instead of a single principal, and give it a description.
+
+```typescript
+import { RoleAssignment } from '@drunk-pulumi/azure-components/azAd';
+
+new RoleAssignment('ops-storage-reader', {
+  roleName: 'Storage Blob Data Reader',
+  principalId: '<group object id>',
+  principalType: 'Group',
+  scope: '<storage account id>',
+  description: 'Ops team reads the audit container.',
 });
 ```
 
-- **Role lookup.** `roleName` is matched case-insensitively against the library's built-in role list; a name that matches nothing throws `The role <name> is not found.` before any Azure resource is created.
-- **Pass-through.** `principalId`, `principalType`, `scope`, `condition`, `conditionVersion`, `description` and `delegatedManagedIdentityResourceId` all pass straight through to the underlying role assignment; only `roleDefinitionId` is replaced by the `roleName` lookup.
-- **Outputs.** `id` and `resourceName` of the created role assignment — nothing else.
+## 🧩 Through AppResources / ResourceBuilder
 
-## 🔐 Role map
+No entry point has a key for it. These create it for you:
+
+- [AppRegistration](AppRegistration.md) — one per `roleAssignments` entry, granted to the app's service principal.
+- [InfraPulumiDeployer](InfraPulumiDeployer.md) — `Owner` on each subscription.
+- [ResourceBuilder](../ResourceBuilder.md) — its `roleAssignment()` method grants a role at the builder's resource group.
+- Components that grant their groups or identities roles on their own resource, such as [RsGroup](../common/RsGroup.md), [KeyVault](../vault/KeyVault.md), [Logs](../logs/Logs.md), [ServiceBus](../services/ServiceBus.md), [SignalR](../app/SignalR.md), [AzKubernetes](../aks/AzKubernetes.md) and [VirtualMachine](../vm/VirtualMachine.md).
+
+## ⚙️ Inputs
+
+Every input of the `azure-native` `authorization.RoleAssignment` resource is accepted, except `roleDefinitionId`, which `roleName` replaces. The common ones:
+
+| Input | Type | Default | What it does |
+|---|---|---|---|
+| `roleName` | `string` | — (required) | Display name of the role, for example `'Owner'`, `'Contributor'`, `'Reader'`. Matched without regard to case. |
+| `principalId` | `Input<string>` | — (required) | Object id of the user, group or service principal. |
+| `principalType` | `Input<string>` | — | `'User'`, `'Group'` or `'ServicePrincipal'`. |
+| `scope` | `Input<string>` | — (required) | Resource id, resource group id or subscription id the role applies to. |
+| `roleAssignmentName` | `Input<string>` | a new GUID | Name (GUID) of the assignment. |
+| `description`, `condition`, `conditionVersion` | `Input<string>` | — | Passed to the assignment unchanged. |
+
+## 📤 Outputs
+
+What `getOutputs()` returns. The same values are public properties of the component.
+
+| Property | Type | Notes |
+|---|---|---|
+| `id` | `Output<string>` | Azure id of the role assignment |
+| `resourceName` | `Output<string>` | Name (GUID) of the role assignment |
+
+## 🧱 What it creates
+
+| Resource | Azure type | Created when |
+|---|---|---|
+| `<name>` | `authorization:RoleAssignment` | always |
+
+## 🌍 dev vs prd
+
+| Check | dev / sandbox | prd |
+|---|---|---|
+| Any stack check | none | none — the component behaves the same on every stack |
+
+## 🔐 Security and access
+
+- **Identity:** none; it grants a role to the principal you name.
+- **Encryption:** not applicable.
+- **Secrets written to the vault:** none.
+
+**Role map:**
 
 | Group | Name | Member of | Roles (scope) | Members setting |
 |---|---|---|---|---|
-| — | The principal you name (`principalId` / `principalType`) | nothing | `roleName`, at `scope` | every field is a direct constructor argument: `principalId`, `principalType`, `scope`, `roleName` |
+| — | The principal in `principalId` | nothing | `roleName` (`scope`) | `principalId` |
 
-**PIM and approval.** None: `RoleAssignment` sets no PIM policy — it is a plain, standing grant.
+The grant is standing: the component sets no PIM policy.
 
-## ⚠️ Gotchas & limits
+## ⚠️ Gotchas and limits
 
-- The `roleName` lookup only searches the library's generated built-in role list; a custom (non-built-in) Azure role name throws the same "not found" error as a typo.
-- The match is case-insensitive on the role's exact display name (`'Reader'`, not `'reader role'` or a partial name).
-- Nothing in this component stops you from granting the same role twice at the same scope under two different Pulumi resource names; Azure itself is the only guard against a true duplicate assignment.
+- `roleName` is looked up in a role list bundled with the package, not in your subscription. A name not in that list throws `The role <name> is not found.` before anything is created. Roles you define yourself, such as the one [CustomRoles](CustomRoles.md) creates, are not in the list.
+- The match is on the whole display name. `'reader'` matches `Reader`; `'Read'` matches nothing.
+- Nothing stops two `RoleAssignment`s with different Pulumi names from granting the same role at the same scope.
 
 ## 🔗 Reference
 
-- Generated API page: [RoleAssignment](RoleAssignment.md).
-- Related: [AppRegistration](AppRegistration.md), [SignalR](../app/SignalR.md), [Apim](../apim/Apim.md) (all grant roles through this component).
-- All groups and roles in one place: [Access and permissions reference](../access-and-permissions.md).
+- Source: `src/azAd/RoleAssignment.ts`
+- Related: [AppRegistration](AppRegistration.md), [CustomRoles](CustomRoles.md)
+- All groups and roles: [Access and permissions reference](../access-and-permissions.md)

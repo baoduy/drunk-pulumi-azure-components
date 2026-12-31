@@ -223,18 +223,14 @@ describe('Feature: Managed Redis admin members (DRK-2820)', () => {
   });
 });
 
-describe('README — Managed Redis admins (DRK-2820 brief §3 row 6)', () => {
-  const readme = fs.readFileSync(path.resolve(__dirname, '../../README.md'), 'utf8');
+describe('docs/access-and-permissions.md — Managed Redis admins (DRK-2820 brief §3 row 6)', () => {
+  const page = fs.readFileSync(path.resolve(__dirname, '../../docs/access-and-permissions.md'), 'utf8');
 
-  /** The `### Managed Redis admins` subsection of `## Access Groups and Roles`, up to its next heading. */
+  /** The `## Managed Redis admins` section of the access page, up to its next `## ` heading. */
   function adminsSection() {
-    const groups = readme.split(/^(?=## )/m).find((s) => s.startsWith('## Access Groups and Roles\n'));
-    expect(groups).toBeDefined();
-    const start = groups!.search(/^### Managed Redis admins$/m);
-    expect(start).toBeGreaterThanOrEqual(0);
-    const rest = groups!.slice(groups!.indexOf('\n', start) + 1);
-    const end = rest.search(/^### /m);
-    return end < 0 ? rest : rest.slice(0, end);
+    const section = page.split(/^(?=## )/m).find((s) => s.startsWith('## Managed Redis admins\n'));
+    expect(section).toBeDefined();
+    return section!.slice(section!.indexOf('\n') + 1);
   }
 
   test('names `groupMembers.admin` for Entra users and service principals, one Redis user each', () => {

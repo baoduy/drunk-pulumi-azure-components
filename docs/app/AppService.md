@@ -1,37 +1,9 @@
-# AppService.ts
+# AppService
 
-**File Path:** `app/AppService.ts`
+Creates an App Service plan and its web app, with basic-auth publishing turned off by default.
 
-## Purpose
+```typescript
+import { AppService } from '@drunk-pulumi/azure-components/app';
+```
 
-Represents different kinds of Azure App Service configurations
-
-## Dependencies
-
-- `@pulumi/azure-native/web`
-- `@pulumi/pulumi`
-- `../base`
-
-## Classes
-
-### AppService
-
-AppService class implementation.
-
-## Interfaces
-
-### AppServiceArgs
-
-AppServiceArgs interface definition.
-
-## Enums
-
-### AppKind
-
-Represents different kinds of Azure App Service configurations
-
-## Exports
-
-- `AppKind`
-- `AppServiceArgs`
-- `AppService`
+> Page in progress — tracked in DRK-2876.

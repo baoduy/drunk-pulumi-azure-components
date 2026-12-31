@@ -1,41 +1,9 @@
-# PrivateDnsZone.ts
+# PrivateDnsZone
 
-**File Path:** `vnet/PrivateDnsZone.ts`
+Creates a private DNS zone, its records and its virtual network links.
 
-## Purpose
+```typescript
+import { PrivateDnsZone } from '@drunk-pulumi/azure-components/vnet';
+```
 
-Provides private dns zone functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/privatedns`
-- `@pulumi/pulumi`
-- `../base/BaseComponent`
-- `../base/helpers`
-- `../helpers`
-- `../types`
-- `./helpers`
-
-## Classes
-
-### PrivateDnsZone
-
-PrivateDnsZone class implementation.
-
-## Interfaces
-
-### PrivateDnsZoneArgs
-
-PrivateDnsZoneArgs interface definition.
-
-## Types
-
-### DnsRecordArgs
-
-DnsRecordArgs type definition.
-
-## Exports
-
-- `DnsRecordArgs`
-- `PrivateDnsZoneArgs`
-- `PrivateDnsZone`
+> Page in progress — tracked in DRK-2876.

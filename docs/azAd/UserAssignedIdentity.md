@@ -1,32 +1,9 @@
-# UserAssignedIdentity.ts
+# UserAssignedIdentity
 
-**File Path:** `azAd/UserAssignedIdentity.ts`
+Creates an Azure user-assigned managed identity, with optional federated credentials and group memberships.
 
-## Purpose
+```typescript
+import { UserAssignedIdentity } from '@drunk-pulumi/azure-components/azAd';
+```
 
-Provides user assigned identity functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/managedidentity`
-- `@pulumi/azuread`
-- `@pulumi/pulumi`
-- `../base`
-- `../types`
-
-## Classes
-
-### UserAssignedIdentity
-
-UserAssignedIdentity class implementation.
-
-## Interfaces
-
-### UserAssignedIdentityArgs
-
-UserAssignedIdentityArgs interface definition.
-
-## Exports
-
-- `UserAssignedIdentityArgs`
-- `UserAssignedIdentity`
+> Page in progress — tracked in DRK-2876.

@@ -1,32 +1,9 @@
-# ContainerRegistry.ts
+# ContainerRegistry
 
-**File Path:** `aks/ContainerRegistry.ts`
+Creates an Azure Container Registry.
 
-## Purpose
+```typescript
+import { ContainerRegistry } from '@drunk-pulumi/azure-components/aks';
+```
 
-Provides container registry functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/containerregistry`
-- `@pulumi/pulumi`
-- `../base`
-- `../types`
-- `../vnet/PrivateEndpoint`
-
-## Classes
-
-### ContainerRegistry
-
-ContainerRegistry class implementation.
-
-## Interfaces
-
-### ContainerRegistryArgs
-
-ContainerRegistryArgs interface definition.
-
-## Exports
-
-- `ContainerRegistryArgs`
-- `ContainerRegistry`
+> Page in progress — tracked in DRK-2876.

@@ -18,8 +18,7 @@
     "copy-pkg": "tsx ./.tasks/npm-package.ts && cpy README.md bin/ && cpy PulumiPlugin.yaml bin/",
     "update-tsconfig": "tsx ./.tasks/update-tsconfig.ts",
     "update": "npx npm-check-updates -u && pnpm install",
-    "test": "jest",
-    "docs": "tsx ./.tasks/generate-docs.ts"
+    "test": "jest"
   },
   "keywords": [],
   "author": "Steven Hoang",

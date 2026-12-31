@@ -1,43 +1,9 @@
-# NetworkPeering.ts
+# NetworkPeering
 
-**File Path:** `vnet/NetworkPeering.ts`
+Peers two virtual networks, in one direction or both.
 
-## Purpose
+```typescript
+import { NetworkPeering } from '@drunk-pulumi/azure-components/vnet';
+```
 
-Provides network peering functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/network`
-- `@pulumi/pulumi`
-- `../base/helpers`
-- `../types`
-- `../helpers`
-
-## Classes
-
-### NetworkPeering
-
-NetworkPeering class implementation.
-
-## Interfaces
-
-### NetworkPeeringArgs
-
-NetworkPeeringArgs interface definition.
-
-## Types
-
-### PeeringDirectionType
-
-PeeringDirectionType type definition.
-
-### NetworkPeeringProps
-
-NetworkPeeringProps type definition.
-
-## Exports
-
-- `PeeringDirectionType`
-- `NetworkPeeringArgs`
-- `NetworkPeering`
+> Page in progress — tracked in DRK-2876.

@@ -1,33 +1,9 @@
-# AzSearch.ts
+# AzSearch
 
-**File Path:** `services/AzSearch.ts`
+Creates an Azure AI Search service and writes its query keys to Key Vault.
 
-## Purpose
+```typescript
+import { AzSearch } from '@drunk-pulumi/azure-components/services';
+```
 
-Provides az search functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/search`
-- `@pulumi/pulumi`
-- `../base`
-- `../types`
-- `../vault`
-- `../vnet/PrivateEndpoint`
-
-## Classes
-
-### AzSearch
-
-AzSearch class implementation.
-
-## Interfaces
-
-### AzSearchArgs
-
-AzSearchArgs interface definition.
-
-## Exports
-
-- `AzSearchArgs`
-- `AzSearch`
+> Page in progress — tracked in DRK-2876.

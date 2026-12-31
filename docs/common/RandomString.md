@@ -1,33 +1,9 @@
-# RandomString.ts
+# RandomString
 
-**File Path:** `common/RandomString.ts`
+Generates a random string or UUID.
 
-## Purpose
+```typescript
+import { RandomString } from '@drunk-pulumi/azure-components/common';
+```
 
-Provides random string functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/pulumi`
-- `@pulumi/random`
-- `../base/BaseComponent`
-- `../base/helpers`
-- `../types`
-- `../vault/VaultSecret`
-
-## Classes
-
-### RandomString
-
-RandomString class implementation.
-
-## Interfaces
-
-### RandomStringArgs
-
-RandomStringArgs interface definition.
-
-## Exports
-
-- `RandomStringArgs`
-- `RandomString`
+> Page in progress — tracked in DRK-2876.

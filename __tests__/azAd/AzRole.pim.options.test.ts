@@ -1,6 +1,6 @@
 import { dropExitListenerHooks, quietStackHooks } from '../testUtils/pulumiMocks';
 import { captureResourceParents } from '../testUtils/pulumiParentSpy';
-import { deployWith, LINH, MINH, PIM_ELIGIBILITY, PIM_POLICY } from './infraRolesHarness';
+import { deployWith, GROUP, LINH, MINH, PIM_ELIGIBILITY, PIM_POLICY } from './infraRolesHarness';
 
 /**
  * DRK-2848 Build — `AzRole` PIM resource options the spec scenarios do not reach (brief R7): an eligible assignment
@@ -31,6 +31,13 @@ describe('AzRole — PIM resource options', () => {
     });
     const policies = registered.filter((r) => r.type === PIM_POLICY);
     const schedules = registered.filter((r) => r.type === PIM_ELIGIBILITY);
+    const group = registered.find((r) => r.type === GROUP)!;
+
+    // both policies sit under the AzRole and go with its group
+    expect(policies.map((p) => [p.props.roleId, p.parent === group.parent, p.opts.deletedWith === group.res])).toEqual([
+      ['member', true, true],
+      ['owner', true, true],
+    ]);
 
     expect(schedules.map((s) => [s.props.principalId, s.props.assignmentType])).toEqual([
       [MINH, 'member'],

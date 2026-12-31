@@ -121,7 +121,8 @@ export function createPimPolicy(
       groupId,
       roleId: role,
       activationRules: {
-        maximumDuration: `PT${s.maxActivationHours}H`,
+        // the provider takes PT30M..PT23H30M or P1D, never PT24H
+        maximumDuration: s.maxActivationHours === 24 ? 'P1D' : `PT${s.maxActivationHours}H`,
         requireMultifactorAuthentication: s.activationRequirement === 'MFA',
         requireJustification: s.requireJustification,
         requireTicketInfo: s.requireTicketInfo,

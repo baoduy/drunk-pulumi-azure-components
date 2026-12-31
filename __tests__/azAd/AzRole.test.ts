@@ -136,7 +136,7 @@ describe('AzRole', () => {
   describe('Scenario Outline: Maximum activation limits', () => {
     test.each([
       { hours: 1, maximumDuration: 'PT1H' },
-      { hours: 24, maximumDuration: 'PT24H' },
+      { hours: 24, maximumDuration: 'P1D' },
     ])('$hours hours succeeds', async ({ hours, maximumDuration }) => {
       const { captured } = await deployRole({ enablePIM: true, pim: { owners: { maxActivationHours: hours } } });
 

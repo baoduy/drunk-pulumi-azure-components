@@ -18,10 +18,19 @@ import {
 /**
  * DRK-2838 Build — the resource options and tree of the Infra roles component that the spec scenarios do not reach:
  * every child sits under the component, names are unique, groups survive membership drift, and eligible members can
- * be permanent.
+ * be permanent. PIM approvers get the `type` their directory object kind maps to.
  */
 
-async function deployInfra() {
+const DIRECTORY_OBJECT = 'azuread:index/getDirectoryObject:getDirectoryObject';
+const PIM_ARGS = {
+  enablePIM: true,
+  approvers: [LINH],
+  sre: { subscriptions: [{ id: 'sub-1', isPrd: true }], reader: { members: [TUAN] } },
+  mdm: { supportScopeGroups: ['s'], managedScopeGroups: ['m'], engineer: { eligibleMembers: [MINH] } },
+};
+
+/** Deploys `InfraRoles`; the directory lookup reports each approver's kind from `kinds`, a user by default. */
+async function deployInfra(args: object = PIM_ARGS, kinds: Record<string, string> = {}) {
   let spy!: ReturnType<typeof captureResourceParents>;
   const { azAd, captured } = withStack(
     'dev',
@@ -30,16 +39,12 @@ async function deployInfra() {
       return { azAd: require('../../src/azAd') };
     },
     groupOidState,
+    (call) =>
+      call.token === DIRECTORY_OBJECT
+        ? { ...call.inputs, type: kinds[call.inputs.objectId as string] ?? 'User' }
+        : undefined,
   );
-  const roles = new azAd.InfraRoles(
-    'roles',
-    infraArgs({
-      enablePIM: true,
-      approvers: [LINH],
-      sre: { subscriptions: [{ id: 'sub-1', isPrd: true }], reader: { members: [TUAN] } },
-      mdm: { supportScopeGroups: ['s'], managedScopeGroups: ['m'], engineer: { eligibleMembers: [MINH] } },
-    }),
-  );
+  const roles = new azAd.InfraRoles('roles', infraArgs(args));
   let seen = -1;
   while (seen !== captured.length) {
     seen = captured.length;
@@ -127,5 +132,57 @@ describe('InfraRoles — resource options', () => {
 
     expect(error.message).toContain('ROL INFRA MDM-ADMIN');
     expect(captured.map((c) => c.type)).toEqual(['drunk:azure:InfraRoles']);
+  });
+
+  describe('PIM approvers carry the type of their directory object', () => {
+    const GROUP_APPROVER = 'approver-group-oid';
+    const SP_APPROVER = 'approver-sp-oid';
+    const approversOn = (captured: any[], displayName: string) => {
+      const oid = `${captured.find((c) => c.type === GROUP && c.inputs.displayName === displayName).name}_oid`;
+      return captured.filter((c) => c.type === PIM_POLICY && c.inputs.groupId === oid)[0]?.inputs.activationRules
+        .approvalStage.primaryApprovers;
+    };
+
+    test('a user approver is a singleUser on groups 4 and 7', async () => {
+      const { captured } = await deployInfra();
+
+      expect(approversOn(captured, 'ROL INFRA AZ-SRE-PLATFORM-ADMIN')).toEqual([
+        { objectId: LINH, type: 'singleUser' },
+      ]);
+      expect(approversOn(captured, 'ROL INFRA MDM-ADMIN')).toEqual([{ objectId: LINH, type: 'singleUser' }]);
+    });
+
+    test('a group approver is groupMembers', async () => {
+      const { captured } = await deployInfra(
+        { ...PIM_ARGS, mdm: { ...PIM_ARGS.mdm, admin: { approvers: [GROUP_APPROVER] } } },
+        { [GROUP_APPROVER]: 'Group' },
+      );
+
+      expect(approversOn(captured, 'ROL INFRA MDM-ADMIN')).toEqual([
+        { objectId: GROUP_APPROVER, type: 'groupMembers' },
+      ]);
+      expect(approversOn(captured, 'ROL INFRA AZ-SRE-PLATFORM-ADMIN')).toEqual([
+        { objectId: LINH, type: 'singleUser' },
+      ]);
+    });
+
+    // A refused registration only surfaces as an unhandled rejection, which jest cannot observe: the refusal is
+    // read from the lookup that feeds the policy's approver `type`.
+    test('a service principal approver refuses the deploy, naming the group', async () => {
+      const { pulumi, helper } = withStack(
+        'dev',
+        (p) => ({ pulumi: p, helper: require('../../src/azAd/helpers/infraRoleGroup') }),
+        undefined,
+        (call) => (call.token === DIRECTORY_OBJECT ? { ...call.inputs, type: 'ServicePrincipal' } : undefined),
+      );
+      const parent = new pulumi.ComponentResource('test:index:Parent', 'parent');
+      const type = helper.approverType('ROL INFRA AZ-SRE-PLATFORM-ADMIN', SP_APPROVER, parent);
+      // an Output rejects 3 more internal promises; handle them the way the SDK's own `recover` does
+      [type.isKnown, type.isSecret, type.allResources()].forEach((p: Promise<unknown>) => p.catch(() => undefined));
+
+      await expect(type.promise()).rejects.toThrow(
+        'ROL INFRA AZ-SRE-PLATFORM-ADMIN: PIM approver approver-sp-oid is a ServicePrincipal; only a user or a group can approve.',
+      );
+    });
   });
 });

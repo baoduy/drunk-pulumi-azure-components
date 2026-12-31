@@ -89,12 +89,27 @@ export function createInfraRoleGroup(
       );
   }
 
-  if (args.pim) createPim(name, group, args.pim, parent);
+  if (args.pim) createPim(name, args.displayName, group, args.pim, parent);
 
   return { objectId: group.objectId, displayName: group.displayName };
 }
 
-function createPim(name: string, group: azAd.Group, pim: InfraRolePimArgs, parent: pulumi.Resource) {
+/** The PIM approver `type` of a user or group object id; any other directory object refuses the deploy. */
+export function approverType(displayName: string, objectId: pulumi.Input<string>, parent: pulumi.Resource) {
+  return azAd.getDirectoryObjectOutput({ objectId }, { parent }).apply((o) => {
+    if (o.type === 'User') return 'singleUser';
+    if (o.type === 'Group') return 'groupMembers';
+    throw new Error(`${displayName}: PIM approver ${o.objectId} is a ${o.type}; only a user or a group can approve.`);
+  });
+}
+
+function createPim(
+  name: string,
+  displayName: string,
+  group: azAd.Group,
+  pim: InfraRolePimArgs,
+  parent: pulumi.Resource,
+) {
   const emails = { defaultRecipients: true, notificationLevel: 'All' };
   const policy = new azAd.GroupRoleManagementPolicy(
     `${name}-pim`,
@@ -107,7 +122,12 @@ function createPim(name: string, group: azAd.Group, pim: InfraRolePimArgs, paren
         requireJustification: true,
         requireTicketInfo: pim.requireTicketInfo,
         requireApproval: pim.approvers !== undefined,
-        approvalStage: pim.approvers && { primaryApprovers: pim.approvers.map((objectId) => ({ objectId })) },
+        approvalStage: pim.approvers && {
+          primaryApprovers: pim.approvers.map((objectId) => ({
+            objectId,
+            type: approverType(displayName, objectId, parent),
+          })),
+        },
       },
       // eligible members are added with no end date
       eligibleAssignmentRules: { expirationRequired: false },

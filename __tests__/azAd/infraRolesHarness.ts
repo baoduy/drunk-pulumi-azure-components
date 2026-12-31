@@ -214,6 +214,11 @@ export async function deployWith(build: (azAd: any) => any): Promise<Deploy> {
     'dev',
     (p) => ({ pulumi: p, azAd: require('../../src/azAd') }),
     groupOidState,
+    // every person the scenarios name is a user
+    (args) =>
+      args.token === 'azuread:index/getDirectoryObject:getDirectoryObject'
+        ? { ...args.inputs, type: 'User' }
+        : undefined,
   );
   let result: any;
   let error: Error | undefined;

@@ -21,8 +21,8 @@ importers:
         specifier: ^4.12.0
         version: 4.12.0
       '@drunk-pulumi/azure-providers':
-        specifier: ^1.0.17
-        version: 1.0.17(@types/node@26.6.12)(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))
+        specifier: ^1.0.20
+        version: 1.0.20(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.12)(typescript@6.0.3))(@pulumi/pulumi@3.283.0(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))(typescript@6.0.3))
       '@pulumi/azure-native':
         specifier: ^3.32.2
         version: 3.32.2(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))(typescript@6.0.3)
@@ -89,6 +89,10 @@ packages:
     resolution: {integrity: sha512-KMVIPxG6ygcQ1M2hKHahF7eddKejYsWTjoLIfTWiqnaj42dBkYzj4+S8rK9xxmlOaEHKZHcMrRbm0NfN4kgwHw==}
     engines: {node: '>=20.0.0'}
 
+  '@azure-rest/core-client@2.9.0':
+    resolution: {integrity: sha512-6933vNLqh06RR7rumnrq3UZIeBtRLeBHDPMrieDPIljiCaMMwt0nRw++nd3TOxiohtasNtm29rC+b/9ZVKCOqg==}
+    engines: {node: '>=22.0.0'}
+
   '@azure/abort-controller@1.1.0':
     resolution: {integrity: sha512-TrRLIoSQVzfAJX9H1JeFjzAoDGcoK1IYX1UImfceTZpsyYfWr09Ss1aHW1y5TrrR3iq6RZLBwJ3E24uwPhwahw==}
     engines: {node: '>=12.0.0'}
@@ -101,17 +105,17 @@ packages:
     resolution: {integrity: sha512-Gf6xnuTWjeB4VSPXlFMoIa70GmRvRD6cd/frO+zDijiGYwBZ4vzydDLqZPlDEXPtHbK7Pj0lOslDg4BuBfdyGA==}
     engines: {node: '>=18.0.0'}
 
-  '@azure/arm-cdn@9.1.0':
-    resolution: {integrity: sha512-qbT7nHUecJIowC2jlilqyA5M+iSPuwp3UaqOHZR5/y/6M9K/F0VTsaYnLw0qA53FznY+VxyOv+GwGjJn8TCXWQ==}
-    engines: {node: '>=18.0.0'}
+  '@azure/arm-cdn@10.1.0':
+    resolution: {integrity: sha512-7Ap1dbnf3HZumGrKvf+9m2voaAjVdxtpQ0VwF1DHBV9Erai4JEheHTVGBKy6z0cQnnKEJ8ii1qlDyzAgEKKvgg==}
+    engines: {node: '>=22.0.0'}
 
-  '@azure/arm-compute@24.1.0':
-    resolution: {integrity: sha512-RabLRMQ05DF13VgV5BKKJ1/+7KG5LkwCaYTPNQxwbUTYm0vgH4WEypBMCiWHklt5FoBL8EFyfux2f1gWVU4JkQ==}
-    engines: {node: '>=20.0.0'}
+  '@azure/arm-compute@25.3.1':
+    resolution: {integrity: sha512-8AyAFE9vgQXcB27Ve4X8ShHjQ3atnrhuhEC/ERLcs1w7ObXcG7uW9bS/xdk+o+JAttF2SEWh3lteDG5no5dPFw==}
+    engines: {node: '>=22.0.0'}
 
-  '@azure/arm-containerservice@25.3.0':
-    resolution: {integrity: sha512-kHO3O2mjhrTASm12JKptq+jvXI+K0d5N/jRBd0Z0/VxEsmueGnSgtJjuUXZrdJxc2ZTqH/GAuHNvfjhPeUwmGw==}
-    engines: {node: '>=20.0.0'}
+  '@azure/arm-containerservice@25.9.0':
+    resolution: {integrity: sha512-CmgRzLIH4SIUg5KB9/+MbEd1PEyraS/Z8a43uAAnY8gHixJGRybufz2VRU+ua+gcY8kc5P+hOhV07Yz9XOeI5A==}
+    engines: {node: '>=22.0.0'}
 
   '@azure/arm-keyvault@5.0.0':
     resolution: {integrity: sha512-kQX6pu/sjOoPadT37UxgyuFuXOPqp+KzEjgYCVW7r4nonvRjBPCYxANddNwmzzoYIolShur6K5u9G01M5gH5yw==}
@@ -131,6 +135,10 @@ packages:
 
   '@azure/arm-sql@11.0.0':
     resolution: {integrity: sha512-XuM/fuNfWN8KM30PABKEzSGrTzbauJGroXBrJgeqQ/HtbrYM/OjP0T5GCDFFInJtYrFaN9hKHw1GuYOb6+wyMw==}
+    engines: {node: '>=22.0.0'}
+
+  '@azure/core-auth@1.11.0':
+    resolution: {integrity: sha512-IUZydyTUkDnYdstOW9pFOOUQlBjAepK5teihDE3x6yxsPJs/hsAaaYpeGxdxrgtOiJbBKSjKW7MDk7AEhb4LRg==}
     engines: {node: '>=22.0.0'}
 
   '@azure/core-auth@1.9.0':
@@ -157,9 +165,17 @@ packages:
     resolution: {integrity: sha512-ASoP8uqZBS3H/8N8at/XwFr6vYrRP3syTK0EUjDXQy0Y1/AUS+QeIRThKmTNJO2RggvBBxaXDPM7YoIwDGeA0g==}
     engines: {node: '>=18.0.0'}
 
+  '@azure/core-rest-pipeline@1.25.1':
+    resolution: {integrity: sha512-fTIA3CAm/cdODqiXkO6jYOIkU2Ylld7vq65KGc70gTwl12sLQsC8v7I5t6tp2N2CfUONzZBXyeFw7KEu6Ks2zg==}
+    engines: {node: '>=22.0.0'}
+
   '@azure/core-tracing@1.2.0':
     resolution: {integrity: sha512-UKTiEJPkWcESPYJz3X5uKRYyOcJD+4nYph+KpfdPRnQJVrZfk0KJgdnaAWKfhsBBtAf/D58Az4AvCJEmWgIBAg==}
     engines: {node: '>=18.0.0'}
+
+  '@azure/core-tracing@1.4.0':
+    resolution: {integrity: sha512-eGwxD0AtncrxeBM4tG8R55Pc3rdX1hNW2WibJAgYpCVA6E93mvvVH+LcssoVjOBrSKWS55yEIHsk0X8ctHmfOQ==}
+    engines: {node: '>=22.0.0'}
 
   '@azure/core-util@1.13.1':
     resolution: {integrity: sha512-XPArKLzsvl0Hf0CaGyKHUyVgF7oDnhKoP85Xv6M4StF/1AhfORhZudHtOyf2s+FcbuQ9dPRAjB8J2KvRRMUK2A==}
@@ -370,8 +386,11 @@ packages:
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
 
-  '@drunk-pulumi/azure-providers@1.0.17':
-    resolution: {integrity: sha512-pWr1d4UodWl0+djV4Zplc6A54YOnlVOGAVOQoSrifTLPXKTJN9V2ZAde0v09s1Wfw3BCTsOxIUqToQKJ8OJgZw==}
+  '@drunk-pulumi/azure-providers@1.0.20':
+    resolution: {integrity: sha512-6whZty5MtpcFcncbLEYz9ww+oGiEvn488Or8GsxAkVbCHv90dcDlcYZRtb+xHFcNxdFC/Xb7GFPfAjNGgK9wbg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@pulumi/pulumi': ^3.0.0
 
   '@epic-web/invariant@1.0.0':
     resolution: {integrity: sha512-lrTPqgvfFQtR/eY/qkIzp98OGdNJu0m5ji3q/nJI8v3SXkRKEnWiOxMmbvcSoAIzv/cGiuvRy57k4suKQSAdwA==}
@@ -1005,6 +1024,10 @@ packages:
   '@typespec/ts-http-runtime@0.3.0':
     resolution: {integrity: sha512-sOx1PKSuFwnIl7z4RN0Ls7N9AQawmR9r66eI5rFCzLDIs8HTIYrIpH9QjYWoX0lkgGrkLxXhi4QnK7MizPRrIg==}
     engines: {node: '>=20.0.0'}
+
+  '@typespec/ts-http-runtime@0.3.11':
+    resolution: {integrity: sha512-KZlacW7zFdcIOAcpNiV5U9fy0Tfgw7xdEc4rVyuUtQS+UR1Sn32PXuAz+AJ70Y0yzTWh62/pEEpFmWUJl6YySw==}
+    engines: {node: '>=22.0.0'}
 
   '@ungap/structured-clone@1.3.0':
     resolution: {integrity: sha512-WmoN8qaIAo7WTYWbAZuG8PYEhn5fkz7dZrqTBZ7dtt//lL2Gwms1IcnQ5yHqjDfX8Ft5j4YzDM23f87zBfDe9g==}
@@ -2338,6 +2361,17 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@azure-rest/core-client@2.9.0':
+    dependencies:
+      '@azure/abort-controller': 2.1.2
+      '@azure/core-auth': 1.11.0
+      '@azure/core-rest-pipeline': 1.25.1
+      '@azure/core-tracing': 1.4.0
+      '@typespec/ts-http-runtime': 0.3.11
+      tslib: 2.8.1
+    transitivePeerDependencies:
+      - supports-color
+
   '@azure/abort-controller@1.1.0':
     dependencies:
       tslib: 2.8.1
@@ -2358,38 +2392,39 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@azure/arm-cdn@9.1.0':
+  '@azure/arm-cdn@10.1.0':
     dependencies:
-      '@azure/abort-controller': 1.1.0
-      '@azure/core-auth': 1.9.0
-      '@azure/core-client': 1.9.4
-      '@azure/core-lro': 2.7.2
-      '@azure/core-paging': 1.6.2
-      '@azure/core-rest-pipeline': 1.20.0
-      tslib: 2.8.1
-    transitivePeerDependencies:
-      - supports-color
-
-  '@azure/arm-compute@24.1.0':
-    dependencies:
-      '@azure-rest/core-client': 2.5.0
+      '@azure-rest/core-client': 2.9.0
       '@azure/abort-controller': 2.1.2
       '@azure/core-auth': 1.9.0
       '@azure/core-lro': 3.3.1
-      '@azure/core-rest-pipeline': 1.20.0
+      '@azure/core-rest-pipeline': 1.25.1
       '@azure/core-util': 1.13.1
       '@azure/logger': 1.3.0
       tslib: 2.8.1
     transitivePeerDependencies:
       - supports-color
 
-  '@azure/arm-containerservice@25.3.0':
+  '@azure/arm-compute@25.3.1':
     dependencies:
-      '@azure-rest/core-client': 2.5.0
+      '@azure-rest/core-client': 2.9.0
       '@azure/abort-controller': 2.1.2
       '@azure/core-auth': 1.9.0
       '@azure/core-lro': 3.3.1
-      '@azure/core-rest-pipeline': 1.20.0
+      '@azure/core-rest-pipeline': 1.25.1
+      '@azure/core-util': 1.13.1
+      '@azure/logger': 1.3.0
+      tslib: 2.8.1
+    transitivePeerDependencies:
+      - supports-color
+
+  '@azure/arm-containerservice@25.9.0':
+    dependencies:
+      '@azure-rest/core-client': 2.9.0
+      '@azure/abort-controller': 2.1.2
+      '@azure/core-auth': 1.9.0
+      '@azure/core-lro': 3.3.1
+      '@azure/core-rest-pipeline': 1.25.1
       '@azure/core-util': 1.13.1
       '@azure/logger': 1.3.0
       tslib: 2.8.1
@@ -2459,6 +2494,14 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@azure/core-auth@1.11.0':
+    dependencies:
+      '@azure/abort-controller': 2.1.2
+      '@azure/core-util': 1.13.1
+      tslib: 2.8.1
+    transitivePeerDependencies:
+      - supports-color
+
   '@azure/core-auth@1.9.0':
     dependencies:
       '@azure/abort-controller': 2.1.2
@@ -2513,7 +2556,23 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@azure/core-rest-pipeline@1.25.1':
+    dependencies:
+      '@azure/abort-controller': 2.1.2
+      '@azure/core-auth': 1.11.0
+      '@azure/core-tracing': 1.4.0
+      '@azure/core-util': 1.13.1
+      '@azure/logger': 1.3.0
+      '@typespec/ts-http-runtime': 0.3.11
+      tslib: 2.8.1
+    transitivePeerDependencies:
+      - supports-color
+
   '@azure/core-tracing@1.2.0':
+    dependencies:
+      tslib: 2.8.1
+
+  '@azure/core-tracing@1.4.0':
     dependencies:
       tslib: 2.8.1
 
@@ -2814,12 +2873,12 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.9
     optional: true
 
-  '@drunk-pulumi/azure-providers@1.0.17(@types/node@26.6.12)(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))':
+  '@drunk-pulumi/azure-providers@1.0.20(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.12)(typescript@6.0.3))(@pulumi/pulumi@3.283.0(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))(typescript@6.0.3))':
     dependencies:
       '@azure/arm-apimanagement': 10.0.0
-      '@azure/arm-cdn': 9.1.0
-      '@azure/arm-compute': 24.1.0
-      '@azure/arm-containerservice': 25.3.0
+      '@azure/arm-cdn': 10.1.0
+      '@azure/arm-compute': 25.3.1
+      '@azure/arm-containerservice': 25.9.0
       '@azure/arm-keyvault': 5.0.0
       '@azure/arm-mysql-flexible': 3.1.0
       '@azure/arm-network': 37.0.0
@@ -2829,16 +2888,12 @@ snapshots:
       '@azure/keyvault-certificates': 4.11.0
       '@azure/keyvault-keys': 4.11.0
       '@azure/keyvault-secrets': 4.12.0
-      '@openpgp/web-stream-tools': 0.3.1(@types/node@26.6.12)(typescript@6.0.3)
-      '@pulumi/azure-native': 3.32.2(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))(typescript@6.0.3)
       '@pulumi/pulumi': 3.283.0(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))(typescript@6.0.3)
       node-forge: 1.4.0
       openpgp: 6.3.3(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.12)(typescript@6.0.3))
-      typescript: 6.0.3
     transitivePeerDependencies:
-      - '@types/node'
+      - '@openpgp/web-stream-tools'
       - supports-color
-      - ts-node
 
   '@epic-web/invariant@1.0.0': {}
 
@@ -3170,6 +3225,7 @@ snapshots:
     optionalDependencies:
       '@types/node': 26.6.12
       typescript: 6.0.3
+    optional: true
 
   '@opentelemetry/api-logs@0.220.0':
     dependencies:
@@ -3516,6 +3572,14 @@ snapshots:
       - supports-color
 
   '@typespec/ts-http-runtime@0.3.0':
+    dependencies:
+      http-proxy-agent: 7.0.2
+      https-proxy-agent: 7.0.6
+      tslib: 2.8.1
+    transitivePeerDependencies:
+      - supports-color
+
+  '@typespec/ts-http-runtime@0.3.11':
     dependencies:
       http-proxy-agent: 7.0.2
       https-proxy-agent: 7.0.6

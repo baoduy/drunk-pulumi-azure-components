@@ -53,8 +53,32 @@ describe('CustomRoles — registerOutputs (PULUMI-PKG-002)', () => {
     await settle();
     const roleDefinitions = captured.filter((c) => c.type === 'azure-native:authorization:RoleDefinition');
     expect(roleDefinitions).toHaveLength(1);
-    expect(roleDefinitions[0].inputs.roleName).toBe('Just-In-Time-User-Remote-Request-Role');
+    expect(roleDefinitions[0].inputs.roleName).toBe('custom-Just-In-Time-User-Remote-Request-Role');
+    expect(roleDefinitions[0].name).toBe('JustInTime-User-Remote-Request');
 
     spy.mockRestore();
+  });
+});
+
+/** DRK-2829 §5 — every custom role starts with `custom-`; the renamed role keeps its id and its assignments. */
+describe('CustomRoles — just-in-time role rename (DRK-2829)', () => {
+  const ORIGINAL_STACK = process.env.PULUMI_NODEJS_STACK;
+  afterEach(() => restoreStack(ORIGINAL_STACK));
+
+  // @new
+  test('Scenario: The just-in-time role is renamed and keeps its id', async () => {
+    const { CustomRoles, captured } = withStack('dev', (p) => ({
+      CustomRoles: (require('../../src/azAd/CustomRoles') as typeof import('../../src/azAd/CustomRoles')).CustomRoles,
+    }));
+
+    new CustomRoles('roles', { enableJustInTimeRemoteRole: true });
+    await settle();
+
+    const [role] = captured.filter((c) => c.type === 'azure-native:authorization:RoleDefinition');
+    expect(role.inputs.roleName).toBe('custom-Just-In-Time-User-Remote-Request-Role');
+    // the same resource name and no new roleDefinitionId: an in-place rename, so the role id and its assignments stay
+    expect(role.name).toBe('JustInTime-User-Remote-Request');
+    expect(role.inputs.roleDefinitionId).toBeUndefined();
+    expect(role.inputs.assignableScopes).toEqual([role.inputs.scope]);
   });
 });

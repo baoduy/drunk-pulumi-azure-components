@@ -25,7 +25,8 @@ export class CustomRoles extends BaseComponent<CustomRoleArgs> {
 
   private createJustInTimeRemoteRole() {
     return new auth.RoleDefinition('JustInTime-User-Remote-Request', {
-      roleName: 'Just-In-Time-User-Remote-Request-Role',
+      // renamed in place: same resource name, so the role id and its assignments stay
+      roleName: 'custom-Just-In-Time-User-Remote-Request-Role',
       description: 'Just-in-time virtual machine user remote request role',
       scope: azureEnv.defaultSubScope,
       permissions: [

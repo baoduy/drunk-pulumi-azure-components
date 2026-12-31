@@ -23,8 +23,9 @@ const GRAPH = '00000003-0000-0000-c000-000000000000';
 const OWNER_DEFINITION =
   /\/providers\/Microsoft\.Authorization\/roleDefinitions\/8e3af657-a8ff-443c-a75c-2fe8c4bcb635$/;
 
-// Spec §3 Azure option, ids from DRK-2856 §6 R6 (checked against learn.microsoft.com/graph/permissions-reference).
-const AZURE_PERMISSIONS = {
+// DRK-2905 spec §3 Entra option (DRK-2854's Azure option), ids from DRK-2856 §6 R6 (checked against
+// learn.microsoft.com/graph/permissions-reference).
+const ENTRA_PERMISSIONS = {
   'Application.ReadWrite.All': '1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9',
   'Group.ReadWrite.All': '62a82d76-70ea-41e2-9197-370581804d09',
   'GroupMember.ReadWrite.All': 'dbaae8cf-10b5-4b86-a4a1-f871c94c6695',
@@ -43,8 +44,12 @@ const INTUNE_PERMISSIONS = {
   'DeviceManagementRBAC.ReadWrite.All': 'e330c4f0-4170-414e-a55a-2f022ec2b57b',
 };
 
-const AZURE_IDS = Object.values(AZURE_PERMISSIONS);
+const ENTRA_IDS = Object.values(ENTRA_PERMISSIONS);
 const INTUNE_IDS = Object.values(INTUNE_PERMISSIONS);
+
+// DRK-2905 spec §3: the refusal when all three options resolve to off.
+const ALL_OFF_REFUSAL =
+  "InfraPulumiDeployer 'empty-deployer': enableAzureDeployment, enableEntraDeployment and enableIntuneDeployment are all off; turn on at least one.";
 
 const kvDevInfra = { resourceGroupName: 'rg-dev-infra', resourceName: 'kv-dev-infra', id: 'kv-dev-infra_id' };
 
@@ -64,6 +69,19 @@ async function deploy(name: string, args: import('../../src/azAd').InfraPulumiDe
   return { pulumi, azAd, deployer, captured };
 }
 
+/** Builds the deployer `name` with `args`; returns the error it threw, if any, and what reached the engine. */
+async function build(name: string, args: import('../../src/azAd').InfraPulumiDeployerArgs) {
+  const { azAd, captured } = load();
+  let error: Error | undefined;
+  try {
+    new azAd.InfraPulumiDeployer(name, args);
+  } catch (e) {
+    error = e as Error;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  return { error, captured };
+}
+
 const ofType = (captured: Captured[], type: string) => captured.filter((c) => c.type === type);
 
 /** The one Graph entry the application declares: its resource app id and its permission ids, sorted. */
@@ -75,6 +93,13 @@ function declaredGraphPermissions(captured: Captured[]) {
   const [{ resourceAppId, resourceAccesses }] = accesses;
   for (const access of resourceAccesses) expect(access.type).toBe('Role');
   return { resourceAppId, ids: resourceAccesses.map((a: { id: string }) => a.id).sort() };
+}
+
+/** The application declares no API permission at all: no `requiredResourceAccesses`, not even an empty Graph entry. */
+function expectNoApiPermission(captured: Captured[]) {
+  const apps = ofType(captured, APP);
+  expect(apps).toHaveLength(1);
+  expect(apps[0].inputs.requiredResourceAccesses).toBeUndefined();
 }
 
 /** Each Azure role assignment the deploy created, as `[name, scope, principalId]`, sorted by name. */
@@ -115,11 +140,11 @@ describe('InfraPulumiDeployer — Pulumi deployer identity (DRK-2854)', () => {
     ]);
   });
 
-  test('The Azure option declares the 8 Azure Graph permissions and no Intune permission', async () => {
+  test('The default options declare the 8 Entra Graph permissions and no Intune permission', async () => {
     const { azAd, captured } = await deploy('infra-deployer');
 
-    expect(declaredGraphPermissions(captured)).toEqual({ resourceAppId: GRAPH, ids: [...AZURE_IDS].sort() });
-    expect(azAd.AZURE_DEPLOYER_GRAPH_PERMISSIONS).toEqual(AZURE_PERMISSIONS);
+    expect(declaredGraphPermissions(captured)).toEqual({ resourceAppId: GRAPH, ids: [...ENTRA_IDS].sort() });
+    expect(azAd.AZURE_DEPLOYER_GRAPH_PERMISSIONS).toEqual(ENTRA_PERMISSIONS);
   });
 
   test.each([
@@ -160,7 +185,7 @@ describe('InfraPulumiDeployer — Pulumi deployer identity (DRK-2854)', () => {
 
     expect(declaredGraphPermissions(captured)).toEqual({
       resourceAppId: GRAPH,
-      ids: [...AZURE_IDS, ...INTUNE_IDS].sort(),
+      ids: [...ENTRA_IDS, ...INTUNE_IDS].sort(),
     });
     expect(ownerAssignments(captured)).toEqual([['all-deployer-Owner', '/subscriptions/sub-a', 'all-deployer-sp_oid']]);
   });
@@ -293,7 +318,7 @@ describe('InfraPulumiDeployer — Pulumi deployer identity (DRK-2854)', () => {
     expect(ofType(captured, DELEGATED_GRANT)).toEqual([]);
     expect(ofType(captured, SP_PASSWORD)).toEqual([]);
     // The permissions stay declared, waiting for a Global Administrator's consent.
-    expect(declaredGraphPermissions(captured).ids).toEqual([...AZURE_IDS, ...INTUNE_IDS].sort());
+    expect(declaredGraphPermissions(captured).ids).toEqual([...ENTRA_IDS, ...INTUNE_IDS].sort());
   });
 
   test('The deployer grants no data-plane role', async () => {
@@ -308,5 +333,121 @@ describe('InfraPulumiDeployer — Pulumi deployer identity (DRK-2854)', () => {
       ['all-deployer-Owner', '/subscriptions/sub-a', 'all-deployer-sp_oid'],
       ['all-deployer-Owner-2', '/subscriptions/sub-b', 'all-deployer-sp_oid'],
     ]);
+  });
+
+  /**
+   * DRK-2905 §5 — the separate Entra deployment option. One test per scenario, named after it; every expected value
+   * is a literal from the spec.
+   */
+  describe('Entra deployment option (DRK-2905)', () => {
+    // @existing
+    test("Scenario: Default options keep today's access", async () => {
+      const { captured } = await deploy('infra-deployer', { subscriptionIds: ['sub-b'] });
+
+      expect(ownerAssignments(captured)).toEqual([
+        ['infra-deployer-Owner', '/subscriptions/sub-a', 'infra-deployer-sp_oid'],
+        ['infra-deployer-Owner-2', '/subscriptions/sub-b', 'infra-deployer-sp_oid'],
+      ]);
+      expect(declaredGraphPermissions(captured)).toEqual({ resourceAppId: GRAPH, ids: [...ENTRA_IDS].sort() });
+    });
+
+    // brief §6a D4: the Entra option follows the Azure option's given value, not only its default
+    test("Scenario: Default options keep today's access — the Azure option given as on turns the Entra option on", async () => {
+      const { captured } = await deploy('infra-deployer', { enableAzureDeployment: true });
+
+      expect(ownerAssignments(captured)).toEqual([
+        ['infra-deployer-Owner', '/subscriptions/sub-a', 'infra-deployer-sp_oid'],
+      ]);
+      expect(declaredGraphPermissions(captured)).toEqual({ resourceAppId: GRAPH, ids: [...ENTRA_IDS].sort() });
+    });
+
+    // @existing
+    test('Scenario: The Intune option alone stays Intune only', async () => {
+      const { captured } = await deploy('mdm-deployer', { enableAzureDeployment: false, enableIntuneDeployment: true });
+
+      expect(ofType(captured, AZ_ROLE_ASSIGNMENT)).toEqual([]);
+      expect(declaredGraphPermissions(captured)).toEqual({ resourceAppId: GRAPH, ids: [...INTUNE_IDS].sort() });
+    });
+
+    // @existing
+    test("Scenario: The Intune option on top of the defaults keeps today's access", async () => {
+      const { captured } = await deploy('mdm-ops-deployer', { enableIntuneDeployment: true });
+
+      expect(ownerAssignments(captured)).toEqual([
+        ['mdm-ops-deployer-Owner', '/subscriptions/sub-a', 'mdm-ops-deployer-sp_oid'],
+      ]);
+      expect(declaredGraphPermissions(captured)).toEqual({
+        resourceAppId: GRAPH,
+        ids: [...ENTRA_IDS, ...INTUNE_IDS].sort(),
+      });
+    });
+
+    // @new
+    test('Scenario: Azure only declares no API permission', async () => {
+      const { captured } = await deploy('azure-deployer', { enableEntraDeployment: false });
+
+      expect(ownerAssignments(captured)).toEqual([
+        ['azure-deployer-Owner', '/subscriptions/sub-a', 'azure-deployer-sp_oid'],
+      ]);
+      expectNoApiPermission(captured);
+    });
+
+    // @new
+    test('Scenario: Entra only ignores extra subscriptions', async () => {
+      const { captured } = await deploy('entra-deployer', {
+        enableAzureDeployment: false,
+        enableEntraDeployment: true,
+        subscriptionIds: ['sub-b'],
+      });
+
+      expect(ofType(captured, AZ_ROLE_ASSIGNMENT)).toEqual([]);
+      expect(declaredGraphPermissions(captured)).toEqual({ resourceAppId: GRAPH, ids: [...ENTRA_IDS].sort() });
+    });
+
+    // @new
+    test('Scenario: Azure and Intune without Entra', async () => {
+      const { captured } = await deploy('ops-deployer', { enableEntraDeployment: false, enableIntuneDeployment: true });
+
+      expect(ownerAssignments(captured)).toEqual([
+        ['ops-deployer-Owner', '/subscriptions/sub-a', 'ops-deployer-sp_oid'],
+      ]);
+      expect(declaredGraphPermissions(captured)).toEqual({ resourceAppId: GRAPH, ids: [...INTUNE_IDS].sort() });
+    });
+
+    // @new
+    test('Scenario: Entra and Intune without Azure', async () => {
+      const { captured } = await deploy('identity-deployer', {
+        enableAzureDeployment: false,
+        enableEntraDeployment: true,
+        enableIntuneDeployment: true,
+      });
+
+      expect(ofType(captured, AZ_ROLE_ASSIGNMENT)).toEqual([]);
+      expect(declaredGraphPermissions(captured)).toEqual({
+        resourceAppId: GRAPH,
+        ids: [...ENTRA_IDS, ...INTUNE_IDS].sort(),
+      });
+    });
+
+    // @changed
+    test.each([
+      ['unset', 'unset', { enableAzureDeployment: false }],
+      ['unset', 'off', { enableAzureDeployment: false, enableIntuneDeployment: false }],
+      ['off', 'off', { enableAzureDeployment: false, enableEntraDeployment: false, enableIntuneDeployment: false }],
+    ])('Scenario Outline: All options off is refused — Entra %s, Intune %s', async (_entra, _intune, args) => {
+      const { error, captured } = await build('empty-deployer', args);
+
+      expect(error?.message).toBe(ALL_OFF_REFUSAL);
+      // Nothing but the component itself reached the engine.
+      expect(captured.map((c) => c.type)).toEqual([DEPLOYER]);
+    });
+
+    // @new
+    test('Scenario: The old permission list name still works', () => {
+      const { azAd } = load();
+
+      expect(azAd.ENTRA_DEPLOYER_GRAPH_PERMISSIONS).toEqual(ENTRA_PERMISSIONS);
+      expect(azAd.AZURE_DEPLOYER_GRAPH_PERMISSIONS).toEqual(ENTRA_PERMISSIONS);
+    });
   });
 });

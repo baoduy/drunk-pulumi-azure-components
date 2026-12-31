@@ -21,8 +21,9 @@ const GRAPH = '00000003-0000-0000-c000-000000000000';
 // The built-in Azure `Owner` role definition.
 const OWNER_DEFINITION =
   /\/providers\/Microsoft\.Authorization\/roleDefinitions\/8e3af657-a8ff-443c-a75c-2fe8c4bcb635$/;
-// DRK-2850 spec §3: the 8 Graph permissions of the Azure option and the 4 of the Intune option, by app role id.
-const AZURE_IDS = [
+// DRK-2905 spec §3: the 8 Graph permissions of the Entra option (DRK-2850's Azure option) and the 4 of the Intune
+// option, by app role id.
+const ENTRA_IDS = [
   '1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9',
   '62a82d76-70ea-41e2-9197-370581804d09',
   'dbaae8cf-10b5-4b86-a4a1-f871c94c6695',
@@ -42,8 +43,9 @@ const INTUNE_IDS = [
 const PLATFORM_LEADS = 'grp-platform-leads';
 const PIM_REFUSAL =
   'ROL INFRA AZ-SRE-PLATFORM-ADMIN: PIM is on but no approver is given. Set its own approvers or the global approvers.';
-const BOTH_OFF_REFUSAL =
-  "InfraPulumiDeployer 'empty-deployer': enableAzureDeployment and enableIntuneDeployment are both off; turn on at least one.";
+// DRK-2905 spec §3: the refusal when all three deployer options resolve to off.
+const ALL_OFF_REFUSAL =
+  "InfraPulumiDeployer 'empty-deployer': enableAzureDeployment, enableEntraDeployment and enableIntuneDeployment are all off; turn on at least one.";
 
 const vault = (name: string, rg: string) => ({ resourceGroupName: rg, resourceName: name, id: `${name}_id` });
 const KV_DEV_INFRA = vault('kv-dev-infra', 'rg-dev-infra');
@@ -98,6 +100,13 @@ function graphPermissionsOf(captured: Captured[], key: string) {
   expect(accesses).toHaveLength(1);
   expect(accesses[0].resourceAppId).toBe(GRAPH);
   return accesses[0].resourceAccesses.map((a: { id: string; type: string }) => `${a.type}:${a.id}`).sort();
+}
+
+/** The deployer `key`'s application declares no API permission at all: not even an empty Graph entry. */
+function expectNoApiPermission(captured: Captured[], key: string) {
+  const apps = ofType(captured, APP).filter((c) => c.name === `dev-${key}`);
+  expect(apps).toHaveLength(1);
+  expect(apps[0].inputs.requiredResourceAccesses).toBeUndefined();
 }
 
 /** The Azure role assignments of the deployer `key`'s service principal, as `[name, scope]`; each must be Owner. */
@@ -205,7 +214,7 @@ describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () 
     expect(azureRolesOfDeployer(captured, 'infra-deployer')).toEqual([
       ['infra-deployer-Owner', '/subscriptions/sub-a'],
     ]);
-    expect(graphPermissionsOf(captured, 'infra-deployer')).toEqual(roles(...AZURE_IDS));
+    expect(graphPermissionsOf(captured, 'infra-deployer')).toEqual(roles(...ENTRA_IDS));
     expect(azureRolesOfDeployer(captured, 'mdm-deployer')).toEqual([]);
     expect(graphPermissionsOf(captured, 'mdm-deployer')).toEqual(roles(...INTUNE_IDS));
     // Only the infra deployer holds an Azure role at all.
@@ -234,7 +243,7 @@ describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () 
       }),
     );
 
-    expect(error?.message).toBe(BOTH_OFF_REFUSAL);
+    expect(error?.message).toBe(ALL_OFF_REFUSAL);
     // No group "ops", no infra group and no deployer identity, though they come before or beside the refused one.
     expectNothingCreated(captured);
 
@@ -242,7 +251,7 @@ describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () 
     const accepted = await deployed('infra-entra', declaration({ 'infra-deployer': AZURE_DEPLOYER }));
     groupOf(accepted.captured, 'ROL DEV OPS');
     groupOf(accepted.captured, G.platformAdmin);
-    expect(graphPermissionsOf(accepted.captured, 'infra-deployer')).toEqual(roles(...AZURE_IDS));
+    expect(graphPermissionsOf(accepted.captured, 'infra-deployer')).toEqual(roles(...ENTRA_IDS));
   });
 
   // @new
@@ -374,5 +383,44 @@ describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () 
       ['orders-api-client-id', 'kv-dev-orders', asSecret('dev-orders-api_client')],
       ['orders-api-principal-id', 'kv-dev-orders', asSecret('orders-api-sp_id')],
     ]);
+  });
+
+  /** DRK-2905 §5 — the separate Entra deployment option on the component. One test per scenario, named after it. */
+  describe('Entra deployment option (DRK-2905)', () => {
+    const AZURE_ONLY_DEPLOYER = { enableEntraDeployment: false };
+
+    // @changed
+    test('Scenario: The Entra ID resources component refuses an all-off deployer first', async () => {
+      const declaration = (deployers: Record<string, object>) => ({
+        groups: { [PLATFORM_LEADS]: {} },
+        pulumiDeployers: deployers,
+      });
+      const { error, captured } = await deployEntra(
+        'identity',
+        declaration({ 'empty-deployer': { enableAzureDeployment: false, enableEntraDeployment: false } }),
+      );
+
+      expect(error?.message).toBe(ALL_OFF_REFUSAL);
+      // Group "grp-platform-leads" is not created: nothing but the component itself reached the engine.
+      expectNothingCreated(captured);
+
+      // presence sibling: without the refused deployer, the same declaration creates the group
+      const accepted = await deployed('identity', declaration({}));
+      groupOf(accepted.captured, 'ROL DEV GRP-PLATFORM-LEADS');
+    });
+
+    // @new
+    test('Scenario: The Entra ID resources component passes the Entra option through', async () => {
+      const { captured } = await deployed('identity', { pulumiDeployers: { 'azure-deployer': AZURE_ONLY_DEPLOYER } });
+
+      expect(azureRolesOfDeployer(captured, 'azure-deployer')).toEqual([
+        ['azure-deployer-Owner', '/subscriptions/sub-a'],
+      ]);
+      expectNoApiPermission(captured, 'azure-deployer');
+
+      // It matches a standalone deployer with the same options.
+      const alone = await deployAlone((azAd) => new azAd.InfraPulumiDeployer('azure-deployer', AZURE_ONLY_DEPLOYER));
+      expect(childrenOf(captured)).toEqual(childrenOf(alone.captured));
+    });
   });
 });

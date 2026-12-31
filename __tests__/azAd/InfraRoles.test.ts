@@ -16,7 +16,7 @@ import {
   membersOf,
   NONPROD,
   PIM_POLICY,
-  pimPoliciesOf,
+  pimPolicyOf,
   PROD,
   QUAN,
   scopeOf,
@@ -112,10 +112,10 @@ describe('InfraRoles', () => {
     ])('$group — $maximumDuration', async ({ group, maximumDuration, ticket, approval }) => {
       const { captured } = await deploy('InfraRoles', infraArgs({ enablePIM: true, approvers: [LINH] }));
 
-      const policies = pimPoliciesOf(captured, groupOf(captured, group).oid);
-      expect(policies).toHaveLength(1);
-      const [policy] = policies;
-      expect(policy.roleId).toBe('member');
+      // DRK-2845: the group is role-assignable, and its member policy keeps the built-in values
+      expect(groupOf(captured, group).inputs.assignableToRole).toBe(true);
+      const policy = pimPolicyOf(captured, groupOf(captured, group).oid, 'member');
+      expect(policy.eligibleAssignmentRules.expirationRequired).toBe(false);
       expect(policy.activationRules).toEqual(
         expect.objectContaining({
           maximumDuration,
@@ -136,15 +136,13 @@ describe('InfraRoles', () => {
       );
     });
 
-    // R6: only groups 3, 4, 6 and 7 get a PIM policy.
+    // R6: only groups 3, 4, 6 and 7 get a PIM policy (DRK-2845: one per role, so each group id once).
     test('no other group gets a PIM policy', async () => {
       const { captured } = await deploy('InfraRoles', infraArgs({ enablePIM: true, approvers: [LINH] }));
 
-      expect(
-        ofType(captured, PIM_POLICY)
-          .map((c) => c.inputs.groupId)
-          .sort(),
-      ).toEqual([G.prodOperator, G.platformAdmin, G.engineer, G.admin].map((g) => groupOf(captured, g).oid).sort());
+      expect([...new Set(ofType(captured, PIM_POLICY).map((c) => c.inputs.groupId as string))].sort()).toEqual(
+        [G.prodOperator, G.platformAdmin, G.engineer, G.admin].map((g) => groupOf(captured, g).oid).sort(),
+      );
     });
   });
 
@@ -155,7 +153,7 @@ describe('InfraRoles', () => {
       infraArgs({ enablePIM: true, approvers: [LINH], mdm: mdmArgs({ admin: { approvers: [QUAN] } }) }),
     );
     const approversOf = (group: string) =>
-      pimPoliciesOf(captured, groupOf(captured, group).oid)[0].activationRules.approvalStage.primaryApprovers.map(
+      pimPolicyOf(captured, groupOf(captured, group).oid, 'member').activationRules.approvalStage.primaryApprovers.map(
         (a: any) => a.objectId,
       );
 

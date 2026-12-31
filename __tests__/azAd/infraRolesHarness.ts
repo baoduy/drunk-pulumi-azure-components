@@ -205,19 +205,21 @@ export const infraArgs = (args: object = {}) => ({ sre: sreArgs(), mdm: mdmArgs(
 
 export type Deploy = { pulumi: typeof import('@pulumi/pulumi'); result: any; captured: Captured[]; error?: Error };
 
+const DIRECTORY_OBJECT = 'azuread:index/getDirectoryObject:getDirectoryObject';
+
 /**
  * Loads `src/azAd` fresh under stack "dev", runs `build` with it and lets every child registration land.
+ * The directory lookup reports each object id's kind from `kinds`, a user by default.
  * Returns the error a constructor threw, if any.
  */
-export async function deployWith(build: (azAd: any) => any): Promise<Deploy> {
+export async function deployWith(build: (azAd: any) => any, kinds: Record<string, string> = {}): Promise<Deploy> {
   const { pulumi, azAd, captured } = withStack(
     'dev',
     (p) => ({ pulumi: p, azAd: require('../../src/azAd') }),
     groupOidState,
-    // every person the scenarios name is a user
     (args) =>
-      args.token === 'azuread:index/getDirectoryObject:getDirectoryObject'
-        ? { ...args.inputs, type: 'User' }
+      args.token === DIRECTORY_OBJECT
+        ? { ...args.inputs, type: kinds[args.inputs.objectId as string] ?? 'User' }
         : undefined,
   );
   let result: any;
@@ -297,6 +299,13 @@ export const pimPoliciesOf = (captured: Captured[], oid: string) =>
     .filter((c) => c.inputs.groupId === oid)
     .map((c) => c.inputs);
 
+/** The one PIM policy of `roleId` on the group `oid`; fails the test on zero or several. */
+export function pimPolicyOf(captured: Captured[], oid: string, roleId: 'member' | 'owner') {
+  const found = pimPoliciesOf(captured, oid).filter((p) => p.roleId === roleId);
+  expect(found).toHaveLength(1);
+  return found[0];
+}
+
 /** The PIM eligibility schedules on the group `oid`. */
 export const eligibilitiesOf = (captured: Captured[], oid: string) =>
   ofType(captured, PIM_ELIGIBILITY)
@@ -349,4 +358,84 @@ export function expectEligibleOnly(captured: Captured[], displayName: string, pr
   expect(eligible[0].expirationDate).toBeUndefined();
   expect(eligible[0].duration).toBeUndefined();
   expect(membersOf(captured, oid)).toEqual([]);
+}
+
+/* ---- DRK-2845: AzRole with PIM, and the infra roles components built on it ---- */
+
+/** `AzRole` "Ops" under stack "dev". */
+export const OPS = 'ROL DEV OPS';
+export const SRE_LEADS = 'sre-leads-oid';
+export const CI_RUNNER = 'ci-runner';
+
+/** Deploys `AzRole` "Ops" with `args`; fails the test if it throws. `kinds` as in {@link deployWith}. */
+export async function deployRole(args: object, kinds: Record<string, string> = {}) {
+  const d = await deployWith((azAd) => new azAd.AzRole('Ops', args), kinds);
+  if (d.error) throw d.error;
+  return d;
+}
+
+/** Deploys `AzRole` "Ops" with `args` and returns the error that refused it; fails the test if none. */
+export async function deployRoleRefused(args: object) {
+  const d = await deployWith((azAd) => new azAd.AzRole('Ops', args));
+  if (!d.error) throw new Error('expected AzRole "Ops" to be refused, but it deployed');
+  return { error: d.error, captured: d.captured };
+}
+
+/** The refusal names the group and the PIM role: its message opens with `<group> <role>: `. */
+export function expectRefusal(error: Error, displayName: string, role: 'member' | 'owner') {
+  const prefix = `${displayName} ${role}: `;
+  expect(error.message.slice(0, prefix.length)).toBe(prefix);
+}
+
+/** Every PIM email category (activation, eligible and active assignment), each to admins, approvers and assignees. */
+const allEmailsToDefaultRecipients = () => {
+  const emails = { defaultRecipients: true, notificationLevel: 'All' };
+  const toAll = { adminNotifications: emails, approverNotifications: emails, assigneeNotifications: emails };
+  return { activeAssignments: toAll, eligibleActivations: toAll, eligibleAssignments: toAll };
+};
+
+/** Spec DRK-2845 §3 defaults of one role's PIM policy. */
+export const DEFAULT_POLICY = {
+  activationRules: {
+    maximumDuration: 'PT12H',
+    requireMultifactorAuthentication: true,
+    requireJustification: true,
+    requireTicketInfo: true,
+    requireApproval: false,
+  },
+  eligibleAssignmentRules: { expirationRequired: true, expireAfter: 'P180D' },
+  activeAssignmentRules: {
+    expirationRequired: true,
+    expireAfter: 'P180D',
+    requireMultifactorAuthentication: true,
+    requireJustification: true,
+  },
+  notificationRules: allEmailsToDefaultRecipients(),
+};
+
+/** The 4 infra groups with PIM, each with the component that creates it and its own arguments' key. */
+export const PIM_GROUPS = [
+  { group: G.prodOperator, component: 'sre', key: 'prodOperator' },
+  { group: G.platformAdmin, component: 'sre', key: 'platformAdmin' },
+  { group: G.engineer, component: 'mdm', key: 'engineer' },
+  { group: G.admin, component: 'mdm', key: 'admin' },
+] as const;
+
+/**
+ * Resolves the PIM approver `type` of `objectId`, a directory object of `kind`, for the group `displayName`;
+ * rejects with the refusal for any kind but a user or a group. A refused registration only surfaces as an
+ * unhandled rejection, which jest cannot observe, so the refusal is read from this lookup.
+ */
+export async function approverTypeOf(displayName: string, objectId: string, kind: string) {
+  const { pulumi, pim } = withStack(
+    'dev',
+    (p) => ({ pulumi: p, pim: require('../../src/azAd/helpers/pim') }),
+    undefined,
+    (call) => (call.token === DIRECTORY_OBJECT ? { ...call.inputs, type: kind } : undefined),
+  );
+  const parent = new pulumi.ComponentResource('test:index:Parent', 'parent');
+  const type = pim.approverType(displayName, objectId, parent);
+  // an Output rejects 3 more internal promises; handle them the way the SDK's own `recover` does
+  [type.isKnown, type.isSecret, type.allResources()].forEach((p: Promise<unknown>) => p.catch(() => undefined));
+  return type.promise();
 }

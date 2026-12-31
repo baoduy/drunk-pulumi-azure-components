@@ -210,13 +210,18 @@ const DIRECTORY_OBJECT = 'azuread:index/getDirectoryObject:getDirectoryObject';
 /**
  * Loads `src/azAd` fresh under stack "dev", runs `build` with it and lets every child registration land.
  * The directory lookup reports each object id's kind from `kinds`, a user by default.
+ * `state` is the extra mock state of each resource (a group's objectId by default).
  * Returns the error a constructor threw, if any.
  */
-export async function deployWith(build: (azAd: any) => any, kinds: Record<string, string> = {}): Promise<Deploy> {
+export async function deployWith(
+  build: (azAd: any) => any,
+  kinds: Record<string, string> = {},
+  state: (args: { type: string; name: string }) => object = groupOidState,
+): Promise<Deploy> {
   const { pulumi, azAd, captured } = withStack(
     'dev',
     (p) => ({ pulumi: p, azAd: require('../../src/azAd') }),
-    groupOidState,
+    state,
     (args) =>
       args.token === DIRECTORY_OBJECT
         ? { ...args.inputs, type: kinds[args.inputs.objectId as string] ?? 'User' }

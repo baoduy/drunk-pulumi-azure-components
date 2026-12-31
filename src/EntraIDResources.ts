@@ -2,7 +2,16 @@ import * as pulumi from '@pulumi/pulumi';
 import * as types from './types';
 import { BaseComponent } from './base';
 import { getComponentResourceType } from './base/helpers';
-import { AppRegistration, AppRegistrationArgs, AzRole, AzRoleArgs, GroupRole, GroupRoleArgs } from './azAd';
+import {
+  AppRegistration,
+  AppRegistrationArgs,
+  AzRole,
+  AzRoleArgs,
+  GroupRole,
+  GroupRoleArgs,
+  InfraPulumiDeployerArgs,
+  InfraRolesArgs,
+} from './azAd';
 
 export interface EntraIDResourcesArgs extends types.WithVaultInfo {
   /** Single security groups (`ROL <STACK> <KEY>`), keyed by name. */
@@ -21,6 +30,15 @@ export interface EntraIDResourcesArgs extends types.WithVaultInfo {
       memberOfGroups?: string[];
     }
   >;
+  /** One set of infra roles (`InfraRoles`): the SRE and MDM groups under their fixed, tenant-wide names. */
+  infraRoles?: InfraRolesArgs;
+  /**
+   * Pulumi deployer identities (`InfraPulumiDeployer`), keyed by name. `vaultInfo` defaults to the component's.
+   * They sign in with federated credentials and get no client secret unless `enableClientSecret` is on.
+   * Protect who can change their federated credentials (break-glass owners only), as they grant everything the
+   * identity holds.
+   */
+  pulumiDeployers?: Record<string, InfraPulumiDeployerArgs>;
 }
 
 export class EntraIDResources extends BaseComponent<EntraIDResourcesArgs> {

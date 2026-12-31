@@ -758,7 +758,7 @@ When asking for help, include:
 
 ### Resources
 
-- **Project Documentation**: See `README.md` and `doc/` folder
+- **Project Documentation**: See `README.md` and `docs/` folder
 - **Copilot Instructions**: `.github/copilot-instructions.md`
 - **Pulumi Docs**: https://www.pulumi.com/docs/
 - **Azure Docs**: https://docs.microsoft.com/azure/

@@ -252,7 +252,7 @@ Skills are living documents that evolve with the project. They are:
 - **README.md** - Project overview and getting started
 - **COPILOT_GUIDELINES.md** - Supplementary Copilot patterns
 - **copilot-instructions.md** - Core Copilot instructions
-- **doc/** - Category-specific deep dives
+- **docs/** - Category-specific deep dives
 
 ### Pulumi Resources
 

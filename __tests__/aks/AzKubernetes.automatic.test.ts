@@ -543,7 +543,7 @@ describe('The docs warn that removing the SKU name from a prd stack requests Aut
   });
 
   test('the component docs carry both warnings in a "SKU name" section', () => {
-    const docs = fs.readFileSync(path.join(repoRoot, 'doc/aks/AzKubernetes.md'), 'utf8');
+    const docs = fs.readFileSync(path.join(repoRoot, 'docs/aks/AzKubernetes.md'), 'utf8');
     const section = docs.match(/^#+ SKU name\s*$([\s\S]*?)(?=^#+ |(?![\s\S]))/im);
     expect(section).not.toBeNull();
     const text = normalise(section![1]);

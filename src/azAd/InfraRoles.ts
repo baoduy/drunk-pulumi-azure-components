@@ -14,6 +14,19 @@ export interface InfraRolesArgs extends Pick<AzSRERolesArgs, SharedRoleArgs> {
   mdm: Omit<MDMRolesArgs, SharedRoleArgs>;
 }
 
+/**
+ * Splits {@link InfraRolesArgs} into the SRE and MDM components' own arguments, each with the shared options, and
+ * throws the error either component would throw for its PIM approvers. Creates nothing.
+ */
+export function resolveInfraRolesArgs({ sre, mdm, enablePIM, approvers, owners, pim }: InfraRolesArgs) {
+  const shared = { enablePIM, approvers, owners, pim };
+  const sreArgs: AzSRERolesArgs = { ...sre, ...shared };
+  const mdmArgs: MDMRolesArgs = { ...mdm, ...shared };
+  resolveSREPim(sreArgs);
+  resolveMDMPim(mdmArgs);
+  return { sreArgs, mdmArgs };
+}
+
 /** Creates the SRE and MDM roles components from one set of inputs and returns both sets of groups. */
 export class InfraRoles extends BaseComponent<InfraRolesArgs> {
   /** The SRE groups. */
@@ -24,14 +37,9 @@ export class InfraRoles extends BaseComponent<InfraRolesArgs> {
   constructor(name: string, args: InfraRolesArgs, opts?: pulumi.ComponentResourceOptions) {
     super(getComponentResourceType('InfraRoles'), name, args, opts);
 
-    const { sre, mdm, enablePIM, approvers, owners, pim } = args;
-    const shared = { enablePIM, approvers, owners, pim };
-    const sreArgs = { ...sre, ...shared };
-    const mdmArgs = { ...mdm, ...shared };
-    const childOpts = { ...this.childOpts, parent: this };
     // refuse before either child registers anything
-    resolveSREPim(sreArgs);
-    resolveMDMPim(mdmArgs);
+    const { sreArgs, mdmArgs } = resolveInfraRolesArgs(args);
+    const childOpts = { ...this.childOpts, parent: this };
 
     this.sre = new AzSRERoles(`${name}-sre`, sreArgs, childOpts).getOutputs();
     this.mdm = new MDMRoles(`${name}-mdm`, mdmArgs, childOpts).getOutputs();

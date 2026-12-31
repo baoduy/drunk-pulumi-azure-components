@@ -28,7 +28,7 @@ src/
   vm/            # Virtual machine and disk encryption components
   vnet/          # Networking (VNet, Firewall, CDN, etc.)
   types.ts       # Shared TypeScript types
-  EntraIDResources.ts # Entry point: Entra ID groups, group roles, app registrations
+  EntraIDResources.ts # Entry point: Entra ID groups, group roles, app registrations, infra roles, Pulumi deployers
   ResourceBuilder.ts  # Entry point: resource group and foundation resources
   AppResources.ts     # Entry point: every other Azure resource
 ```
@@ -72,7 +72,7 @@ The package root exports three components, plus `helpers`, `types` and `rsRoleDe
 
 | Component | Use it for |
 |-----------|------------|
-| `EntraIDResources` | Anything in Entra ID: keyed lists of `groups` (one `ROL` group each), `groupRoles` (contributor/readOnly pairs) and `appRegistrations`. An app joins this component's groups by key with `memberOfGroups` (`'ops'`, `'env.readOnly'`); unknown keys fail at `pulumi preview`. |
+| `EntraIDResources` | Anything in Entra ID: keyed lists of `groups` (one `ROL` group each), `groupRoles` (contributor/readOnly pairs) and `appRegistrations`; one optional `infraRoles` set (the `InfraRoles` SRE and MDM groups, under their fixed, tenant-wide names); and keyed `pulumiDeployers` (`InfraPulumiDeployer` identities, stored in the component's vault unless they name their own). An app joins this component's groups by key with `memberOfGroups` (`'ops'`, `'env.readOnly'`); unknown keys fail at `pulumi preview`. |
 | `ResourceBuilder` | The resource group and its foundation: Key Vault, Log Analytics, default user-assigned identity, disk encryption set, VNet. |
 | `AppResources` | Every other Azure resource: storage, Service Bus, Redis, SQL/MySQL/Postgres, APIM, App Service, Container Apps, Container Registry, AKS, VMs, and more. It takes `ResourceBuilder`'s outputs as its base (`...rs.getOutputs()`). |
 
@@ -155,7 +155,7 @@ Entry points (package root): **EntraIDResources**, **ResourceBuilder**, **AppRes
 
 Building blocks (import from the module, e.g. `@drunk-pulumi/azure-components/vault`):
 
-- **azAd/**: Azure AD roles, group roles, user-assigned identities, the Pulumi deployer identity (`InfraPulumiDeployer`)
+- **azAd/**: Entra ID groups (`AzRole`, `GroupRole`), the SRE and MDM roles, user-assigned identities, the Pulumi deployer identity (`InfraPulumiDeployer`)
 - **vault/**: Key Vaults, encryption keys, secrets
 - **vm/**: Virtual machines, disk encryption sets
 - **vnet/**: Virtual networks, firewalls, peering, endpoints
@@ -167,146 +167,48 @@ Building blocks (import from the module, e.g. `@drunk-pulumi/azure-components/va
 
 ## Runtime architecture
 
-![Your Pulumi program creates the entry points and the access-group components inside its own process; they reach Azure Resource Manager through the azure-native provider, and Microsoft Graph (Entra ID directory, PIM for Groups, Intune RBAC) through the azuread provider and the @drunk-pulumi/azure-providers dynamic providers.](doc/diagrams/runtime.svg)
+![Your Pulumi program creates the entry points and the access-group components inside its own process; they reach Azure Resource Manager through the azure-native provider, and Microsoft Graph (Entra ID directory, PIM for Groups, Intune RBAC) through the azuread provider and the @drunk-pulumi/azure-providers dynamic providers.](docs/diagrams/runtime.svg)
 
 The package runs inside your Pulumi program. It crosses two trust boundaries: Azure Resource Manager (resources, Azure RBAC, Key Vault data) and Microsoft Graph (Entra ID groups and directory roles, PIM for Groups, Intune roles). The dynamic providers of `@drunk-pulumi/azure-providers` sign in with `DefaultAzureCredential`; the `azuread` and `azure-native` providers use their own provider configuration.
 
 ## Access Groups and Roles
 
-Access is "add someone to an Entra group", not "assign a role by hand". There are two kinds of group.
+Access is "add someone to an Entra group", not "assign a role by hand". Every group, its nesting, its roles and scope, its members setting and its PIM settings are in the **[Access and permissions reference](docs/access-and-permissions.md)**, with a reverse table from each role to the components that grant it. Each component has its own page with an example and its role map: [Component pages](docs/components/README.md).
 
-### Env roles (shared)
+In short:
 
-The env `groupRoles` (`contributor`, `readOnly`) are made once per stack by `ResourceBuilder` (`groupRolesCreate`) and passed to components. They are the shared roles for components that have **no** groups of their own. `RsGroup` grants them the lists in `rsRoleDefinitions` (`src/azAd/helpers/rsRoleDefinition.ts`) at resource-group scope, but only the lists passed in its `roleAssignments`. A resource group given no list grants nothing (the `rsGroup` list is empty on purpose, so env readOnly cannot query every Log Analytics workspace).
+- **Groups are `AzRole`s.** Every group the package creates is an [`AzRole`](docs/components/AzRole.md): `ROL <STACK> <NAME>`, upper case (`disableStackPrefix: true` drops the stack). An `AzRole` can be role-assignable (`assignableToRole`) and can turn on PIM (`enablePIM`, with `eligibleMembers`, `eligibleOwners` and the `pim` settings). [`GroupRole`](docs/components/GroupRole.md) makes a contributor/readOnly pair, contributor nested in readOnly.
+- **Env roles (shared).** One `GroupRole` pair per stack, from an `EntraIDResources` `groupRoles` entry, for components with no groups of their own. A resource group grants it only the `rsRoleDefinitions` lists passed in `roleAssignments`. The entries `aks`, `keyVault`, `logs` and `serviceBus` are refused at resource-group scope: those components grant through their own groups.
+- **Dedicated groups.** KeyVault, Logs, AzKubernetes, ServiceBus, AzSql, Postgres, MySql, AppRegistration and VirtualMachine create their own groups and grant roles on themselves only. They are never linked to the env roles; set members with each component's `groupMembers`.
+- **Infra groups (`ROL INFRA`).** `AzSRERoles`, `MDMRoles` and `InfraRoles` create 8 fixed, role-assignable groups for the SRE, MDM and audit teams. PIM is on with `enablePIM: true`; the activation hours, ticket and approval of each PIM group are configurable through the component-wide `pim` and each group's own `pim`. Deploy them standalone or as the `infraRoles` entry of `EntraIDResources` (below). Setup and manual steps: [Entra ID Groups for SRE and MDM Teams](docs/azAd/SRE-MDM-Access-Guide.md).
+- **The deploying identity.** [`InfraPulumiDeployer`](docs/components/InfraPulumiDeployer.md), standalone or as a `pulumiDeployers` entry, gets `Owner` on its subscriptions and declares the Graph permissions the components need. A `pulumiDeployers` key must differ from every `appRegistrations` key on the same `EntraIDResources`: both store their ids in the same vault under that key, and the code does not check this.
 
-Every entry states in `allowResourceGroupScope` whether a resource group may grant it. An entry whose component has its own groups (`aks`, `keyVault`, `logs`, `serviceBus`) is refused: `RsGroup` fails the preview with an error that names the entry and says its component grants it through its own groups. The entry is refused in every form (the entry itself, `getReadOnly()`, `getContributor()`). A hand-built `{ readOnly: [...], contributor: [...] }` list is granted as given.
+### Infra roles on `EntraIDResources`
 
-| Entry | readOnly | contributor | Resource-group scope |
-|---|---|---|---|
-| `rsGroup` | none | none | yes |
-| `aks` | `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Reader` | `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Writer` | **no** (AzKubernetes groups) |
-| `iotHub` | `IoT Hub Data Reader` | `IoT Hub Data Contributor` | yes |
-| `keyVault` | `Key Vault Crypto Service Encryption User` | `Key Vault Secrets Officer`, `Key Vault Certificates Officer` | **no** (KeyVault groups) |
-| `storage` | `Storage Blob Data Reader`, `Storage Queue Data Reader`, `Storage Table Data Reader`, `Storage File Data SMB Share Reader` | `Storage Blob Data Contributor`, `Storage Queue Data Contributor`, `Storage Table Data Contributor`, `Storage File Data SMB Share Contributor` | yes |
-| `containerRegistry` | `Container Registry Repository Reader` | `Container Registry Repository Writer` | yes |
-| `appConfig` | `App Configuration Data Reader` | `App Configuration Data Owner` | yes |
-| `serviceBus` | `Reader` | `Azure Service Bus Data Sender`, `Azure Service Bus Data Receiver` | **no** (ServiceBus groups) |
-| `signalR` | `SignalR REST API Reader` | `SignalR REST API Owner` | yes |
-| `redis` | none | `Redis Cache Contributor` | yes |
-| `virtualMachine` | none | `Virtual Machine User Login` | yes |
-| `logs` | `Log Analytics Reader` | none | **no** (Logs group) |
-| `search` | `Search Index Data Reader` | `Search Index Data Contributor` | yes |
-| `apim` | `API Management Service Reader Role` | none | yes |
+```typescript
+import { EntraIDResources } from '@drunk-pulumi/azure-components';
 
-`SignalR App Server` is in no list: the `SignalR` component grants it to the shared default identity it is given (`defaultUAssignedId`), on that SignalR only. With no default identity nobody gets it; grant it yourself to any other app identity.
+const entra = new EntraIDResources('my-stack', {
+  infraRoles: {
+    enablePIM: true,
+    approvers: ['<approver group object id>'],
+    sre: {
+      subscriptions: [
+        { id: '<non-prod subscription id>', isPrd: false },
+        { id: '<production subscription id>', isPrd: true },
+      ],
+    },
+    mdm: {
+      supportScopeGroups: ['<group of the staff the helpdesk supports>'],
+      managedScopeGroups: ['<group of the users and devices MDM manages>'],
+    },
+  },
+});
 
-### Group descriptions
+export const sreReaderGroupId = entra.infraRoles?.sre.reader.objectId;
+```
 
-Every readOnly and contributor group the package creates in pairs says what it grants and who belongs in it. An upgrade changes the description in place: each group keeps its name, object ID and members.
-
-| Group | Description |
-|---|---|
-| Env readOnly | `Shared read access for stack <stack>. Gets the readOnly roles that resource groups grant, for components without their own groups.` |
-| Env contributor | `Shared write access for stack <stack>. Gets the contributor roles that resource groups grant. Member of the env readOnly group.` |
-| Key Vault readOnly | `Component identities only, no people. Reads secrets and certificates of vault <name> by URL, and uses its keys to encrypt.` |
-| Key Vault contributor | `People, under PIM. Manages and lists secrets and certificates of vault <name>. Member of the vault readOnly group.` |
-| AKS readOnly | `Read-only access to cluster <name>: views Kubernetes objects.` |
-| AKS contributor | `Write access to cluster <name>: changes core Kubernetes objects and secrets. Member of the cluster readOnly group.` |
-| Service Bus readOnly | `Read-only view of Service Bus namespace <name>: queues, topics, subscriptions and message counts. Cannot read messages.` |
-| Service Bus contributor | `People, under PIM. Sends, receives and peeks messages of Service Bus namespace <name>, dead-letter queues included. Member of the namespace readOnly group.` |
-| A pair a caller creates (`GroupRole`, `EntraIDResources`) | the caller's `readOnly.description` / `contributor.description`, else `<tier> group of <name>.` |
-
-### Dedicated groups
-
-These components create their own groups and grant roles on themselves only. Their groups are **never linked to the env roles**, in either direction: no env group is a member of them, and none of them joins an env group. Set members through each component's `groupMembers` prop (`types.GroupMembersArgs`).
-
-Group names follow `ROL <STACK> <NAME>`, upper case. `→` means "is a member of", so the left group gets everything the right one has.
-
-| Component | Groups | Roles / permissions (scope) | Members |
-|---|---|---|---|
-| **KeyVault** (`src/vault/KeyVault.ts`) | `<name>-KV CONTRIBUTOR` → `<name>-KV READONLY` | **readOnly** (vault): `Key Vault Crypto Service Encryption User`, plus the custom `Key Vault Read By Url (<vault>)` (`secrets/getSecret/action` only: secrets and certs are read by URL, never listed). For component identities only, no people.<br>**contributor** (vault): `Key Vault Secrets Officer`, `Key Vault Certificates Officer`. For people, under PIM: manages and lists secrets and certificates, never keys.<br>**deployer** (vault, direct): `Key Vault Crypto Officer` to the identity running `pulumi up`, only on a vault its own stack creates. | `groupMembers.contributor` / `.readOnly`. The shared default identity joins readOnly. **The deployer must be in `contributor`** to write `additionalSecrets` or any component's vault secrets. |
-| **Logs** (`src/logs/Logs.ts`) | `<name>-LOGS READONLY` (only when a workspace is created) | The `rsRoleDefinitions.logs` readOnly roles, `Log Analytics Reader` (workspace and App Insights). The workspace is in workspace-permission mode, so this group is the only way to query. | `groupMembers.readOnly` |
-| **AzKubernetes** (`src/aks/AzKubernetes.ts`) | `<name>-AKS ADMIN` → `<name>-AKS CONTRIBUTOR` → `<name>-AKS READONLY` | **admin**: cluster-admin inside Kubernetes via `aadProfile.adminGroupObjectIDs` (set only when `groupRoles` is passed).<br>**contributor** (cluster): `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Writer` (core objects and secrets, not CRDs or RBAC).<br>**readOnly** (cluster): `Azure Kubernetes Service Cluster User Role`, `Azure Kubernetes Service RBAC Reader`. | `groupMembers.admin` / `.contributor` / `.readOnly` |
-| **ServiceBus** (`src/services/ServiceBus.ts`) | `<name>-SB CONTRIBUTOR` → `<name>-SB READONLY`, always | The `rsRoleDefinitions.serviceBus` roles.<br>**readOnly** (namespace): `Reader`. Sees queues, topics, subscriptions and message counts; no message access.<br>**contributor** (namespace): `Azure Service Bus Data Sender`, `Azure Service Bus Data Receiver`. For people, under PIM: sends, receives and peeks messages, dead-letter queues included. Both groups are in the outputs (`groupRoles`) for PIM setup. | `groupMembers.contributor` / `.readOnly`. The shared default identity joins neither group. |
-| **AzSql** (`src/database/AzSql.ts`) | `<name>-SQL-ADMIN` (`<name>-ADMIN` when the name has `sql`) | The server's Entra administrator (`administrators`), with Entra-only auth unless `administrators.azureAdOnlyAuthentication: false`. | `groupMembers.admin` |
-| **Postgres** (`src/database/Postgres.ts`) | `<name>-POSTGRES-ADMIN` (`<name>-ADMIN` when the name has `postgres`), only when `enableAzureADAdmin` | The server's Microsoft Entra administrator. | `groupMembers.admin` |
-| **MySql** (`src/database/MySql.ts`) | `<name>-MYSQL-ADMIN` (`<name>-ADMIN` when the name has `mysql`), only when `enableAzureADAdmin` | The server's Azure AD administrator. | `groupMembers.admin` |
-| **AppRegistration** (`src/azAd/AppRegistration.ts`) | `<app>-<role value>`, one per enabled app role that allows `User` | Assigned to its app role on the app's service principal. Declaring any app role forces `appRoleAssignmentRequired: true`, so only assigned principals can sign in. | `appRoles[].members` (users or service principals: nested groups are ignored by Entra ID) |
-| **VirtualMachine** (`src/vm/VirtualMachine.ts`) | `<name> JIT`, only when `jitAccess` is set | `Desktop Virtualization Power On Off Contributor` (VM), `Reader` (VM, NIC, and `jitAccess.bastionId`), and `Virtual Machine Administrator Login` (VM) when `jitAccess.entraLogin`. | `jitAccess.members` / `jitAccess.owners` |
-
-### SRE and MDM groups (`ROL INFRA`)
-
-`AzSRERoles`, `MDMRoles` and `InfraRoles` (which creates both from one set of inputs) are in the `azAd` module (`@drunk-pulumi/azure-components/azAd`). They create 8 fixed, role-assignable groups for the SRE, MDM and audit teams, with their Entra, Azure and Intune roles and, with `enablePIM: true`, their PIM policies. These groups are not linked to the env roles. Setup, the deploying identity's permissions and the manual steps: [Entra ID Groups for SRE and MDM Teams](doc/azAd/SRE-MDM-Access-Guide.md).
-
-| # | Group | Made by | Description |
-|---|---|---|---|
-| 1 | `ROL INFRA AZ-SRE-READER` | `AzSRERoles` | Read-only access to both Azure subscriptions (Production and Non-Prod), including AKS and Defender. Standing membership for SRE engineers. |
-| 2 | `ROL INFRA AZ-SRE-NONPROD-OPERATOR` | `AzSRERoles` | Operate the Non-Prod subscription (Dev and Sandbox): change Azure resources, administer AKS clusters and manage Key Vault secrets. Standing membership for SRE engineers. |
-| 3 | `ROL INFRA AZ-SRE-PROD-OPERATOR` | `AzSRERoles` | Change and fix the Production subscription: Azure resources, AKS clusters, Key Vault secrets and Defender alerts. Eligible through PIM, 4-hour activation with a ticket. |
-| 4 | `ROL INFRA AZ-SRE-PLATFORM-ADMIN` | `AzSRERoles` | Owner of every Azure subscription and Security Administrator in Entra ID, including granting access. Eligible through PIM, 2-hour activation with a ticket and approval. 2 members at most. |
-| 5 | `ROL INFRA MDM-HELPDESK` | `MDMRoles` | Everyday device and user support: sync, reboot and lock devices in Intune (no wipe, retire, delete or reset), and manage users and passwords. Standing membership for helpdesk technicians. |
-| 6 | `ROL INFRA MDM-ENGINEER` | `MDMRoles` | Manage Intune policies, profiles, apps and endpoint security, Entra ID devices and user MFA resets. Eligible through PIM, 8-hour activation. |
-| 7 | `ROL INFRA MDM-ADMIN` | `MDMRoles` | Tenant-wide Intune administration, including wipe and retire, plus Entra ID device, user and authentication administration. Eligible through PIM, 2-hour activation with a ticket and approval. 2 members at most. |
-| 8 | `ROL INFRA SEC-AUDIT-READER` | `AzSRERoles` | Read-only access to Entra ID, Intune, Defender and every Azure subscription for auditors. Active membership with an end date. |
-
-Entra roles are active, at directory scope. Azure roles are granted at subscription scope, on the subscriptions in `sre.subscriptions` split by `isPrd`.
-
-| # | Entra roles | Intune roles (scope) | Non-Prod subscriptions | Production subscriptions | Members |
-|---|---|---|---|---|---|
-| 1 | Security Reader | none | Read set | Read set | `sre.reader.members` |
-| 2 | none | none | Operate set | none | `sre.nonProdOperator.members` |
-| 3 | Security Operator | none | none | Operate set | `sre.prodOperator.eligibleMembers` (PIM only) |
-| 4 | Security Administrator | none | Owner | Owner | `sre.platformAdmin.eligibleMembers` (PIM only) |
-| 5 | Helpdesk Administrator, Authentication Administrator | `custom-mdm-help-desk-operator` (`supportScopeGroups`) | none | none | `mdm.helpdesk.members` |
-| 6 | Cloud Device Administrator, Authentication Administrator, Security Reader | `custom-mdm-help-desk-operator` (`supportScopeGroups`); Policy and Profile Manager, Application Manager, Endpoint Security Manager (`managedScopeGroups`) | none | none | `mdm.engineer.eligibleMembers` (PIM only) |
-| 7 | Intune Administrator, Cloud Device Administrator, Security Reader, User Administrator, Authentication Administrator | none | none | none | `mdm.admin.eligibleMembers` (PIM only) |
-| 8 | Global Reader | none | Reader | Reader | none: add auditors by hand |
-
-- **Read set:** Reader, Azure Kubernetes Service Cluster User Role, Azure Kubernetes Service RBAC Reader.
-- **Operate set:** Contributor, Azure Kubernetes Service RBAC Cluster Admin, Key Vault Secrets Officer.
-- `custom-mdm-help-desk-operator` is the built-in Help Desk Operator Intune role without remote wipe, retire, Clean PC, device delete or managed app wipe.
-- With `enablePIM: true`, groups 4 and 7 need approvers (their own or the global `approvers`); without them the deploy stops before anything is created.
-
-### Managed Redis admins
-
-`ManagedRedis` creates no Entra group: Redis does not support Entra groups. List admins in `groupMembers.admin` (`types.GroupMembersArgs<'admin'>`) as object IDs of Entra users or service principals. Each becomes its own Redis user on the cache with the `default` access policy (full data access), next to the shared default identity and `additionalUserAssignedIds`. A group object ID grants nothing. An admin taken off the list loses access on the next deploy; the other admins and the app identities keep their Redis users unchanged. An object ID listed twice, among the admins or equal to an app identity's principal ID (compared without case), fails the deploy with an error naming it. Pass object IDs as plain strings: an ID only known at deploy time is named by its list position.
-
-### Who joins a Key Vault's groups
-
-Components reach a vault only through its readOnly group (`addMemberToVaultRole`); no component identity gets a direct key role, and the vault's roles are never granted at resource-group level. A vault the package did not create (it has no groups) gets no grant and no membership. A vault another stack created works the same way: components join its groups when it has them.
-
-| Joiner | Vault group | Why |
-|---|---|---|
-| `ResourceBuilder` default user-assigned identity | readOnly, unless `defaultUAssignedIdCreate.joinVaultReadOnly: false` (then none). `memberof` picks only its env group. | Apps read vault secrets with it; components encrypt with it. |
-| StorageAccount, AzSql, DiskEncryptionSet identity | readOnly, only when no shared default identity is given (the component then turns its own identity on). Given the default identity, it encrypts with that and adds nobody. | Unwraps its CMK / TDE key. |
-| Postgres, MySql CMK identity (no default identity) | readOnly | Unwraps the CMK key. Azure accepts only a user-assigned identity here. |
-| Automation identity (CMK, no default identity) | readOnly | Unwraps the CMK key. |
-| AzCdn identity (`enableResourceIdentity`) | readOnly | Reads its custom-domain certificates. |
-| AKS Key Vault secrets provider identity (`features.enableAzureKeyVault`) | readOnly | The CSI driver reads secrets. |
-| AppCert: the `Microsoft.Azure.CertificateRegistration` service principal | contributor | Writes the App Service certificate into the vault. |
-
-With `joinVaultReadOnly: false`, nothing gives the shared default identity key access: a component that encrypts with it adds nobody to the vault group, so grant the identity access by hand.
-
-### Migration (MINOR)
-
-The least-privilege role map is a breaking change. Check each point before you upgrade:
-
-- **Refused entries.** A resource group given the `aks`, `keyVault`, `logs` or `serviceBus` entry now fails the preview. Remove it from `roleAssignments`: those components grant the roles through their own groups.
-- **Removed roles.** These roles left the map and are removed from live stacks on the next `pulumi up`. Grant any you still need yourself:
-  - `keyVault` contributor: `Key Vault Crypto Officer`. People in the vault contributor group can no longer create or delete keys.
-  - `storage` contributor: `Storage Account Backup Contributor`, `Storage Account Contributor`, `Storage File Data Privileged Reader`, `Storage File Data SMB Share Elevated Contributor`, `Storage Queue Data Message Processor`, `Storage Queue Data Message Sender`.
-  - `containerRegistry`: `AcrPull` (readOnly); `AcrPush`, `Container Registry Repository Contributor`, `Container Registry Data Importer and Data Reader` (contributor).
-  - `signalR` contributor: `SignalR App Server`, replaced by `SignalR REST API Owner`.
-  - `virtualMachine`: `Virtual Machine User Login`, `Virtual Machine Local User Login` (readOnly); `Virtual Machine Contributor` (contributor). The contributor list is now `Virtual Machine User Login`.
-- **Deployer on another stack's vault.** The identity running `pulumi up` gets `Key Vault Crypto Officer` only on a vault its own stack creates. On a vault another stack created, a person grants it by hand.
-- **Default identity at the contributor tier.** A shared default identity with `memberof: 'contributor'` no longer joins the vault contributor group; it joins the vault readOnly group (unless `joinVaultReadOnly: false`).
-- **`joinVaultReadOnly: false`.** The shared default identity joins no vault group, and a component that encrypts with it adds nobody. Grant that identity key access by hand.
-- **SignalR App Server.** Only the shared default identity given to `SignalR` gets it. Grant it yourself to any other app identity.
-- **Own identities of encrypting components.** On new stacks, a storage account, SQL server or disk encryption set given the shared default identity no longer adds its own identity to the vault group. A caller who reads the vault with that identity must grant access by hand.
-- **Service Bus data access.** App identities lose Service Bus data access through the env groups. The env groups no longer get any Service Bus role. A person grants `Azure Service Bus Data Sender` or `Azure Service Bus Data Receiver` to each app identity by hand, on the namespace it uses.
-- **Service Bus entry.** A resource group given the `serviceBus` entry now fails the preview. Remove it from `roleAssignments`. Each namespace grants the roles through its own `<name>-SB` groups.
-- **Service Bus shared access keys.** Connection strings in the vault still work when local auth is on.
-- **Memberships left behind.** The upgrade removes no vault group membership. You may remove these by hand: the own identities of storage accounts, SQL servers and disk encryption sets that also use the shared default identity.
+`infraRoles` takes the same inputs as [`InfraRoles`](docs/components/InfraRoles.md). The `ROL INFRA` names are tenant-wide: create one set, either here or with the standalone components.
 
 ## GitHub Copilot Skills
 

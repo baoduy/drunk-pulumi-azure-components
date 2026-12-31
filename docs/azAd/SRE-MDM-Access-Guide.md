@@ -114,6 +114,8 @@ The identity that runs `pulumi up` needs:
 - **Microsoft Graph permissions** to manage groups, directory roles, PIM for Groups and Intune roles.
 - **`Directory.Read.All`**: with PIM on, the component looks up each approver to tell a user from a group.
 
+[InfraPulumiDeployer](../components/InfraPulumiDeployer.md) creates an identity with `Owner` on the subscriptions and these Graph permissions (turn on `enableIntuneDeployment` for the Intune ones); a Global Administrator still grants admin consent, and it does not get the Privileged Role Administrator role.
+
 Intune roles are created by the dynamic providers of `@drunk-pulumi/azure-providers`, which run inside your Pulumi program and sign in with `DefaultAzureCredential` (Azure CLI login, environment variables or a managed identity). The `azuread` and `azure-native` providers use their own provider configuration. Both sign-ins need the rights above.
 
 PIM needs Entra ID P2 or Entra ID Governance licences for everyone who uses it.
@@ -156,7 +158,45 @@ export const mdmAdminGroupId = roles.mdm.admin.objectId;
 
 This one program creates the 8 groups, 14 Entra role assignments, 16 Azure role assignments (2 subscriptions), 4 PIM policies, 1 eligible member, 1 standing member, the `custom-mdm-help-desk-operator` Intune role and 4 Intune role assignments.
 
-Use `AzSRERoles` or `MDMRoles` alone when you need only one team's groups. `InfraRoles` passes `enablePIM`, `approvers` and `owners` to both.
+Use `AzSRERoles` or `MDMRoles` alone when you need only one team's groups. `InfraRoles` passes `enablePIM`, `approvers`, `owners` and `pim` to both.
+
+#### Or as part of `EntraIDResources`
+
+The same inputs work as the `infraRoles` entry of `EntraIDResources`, next to the stack's other Entra ID groups and its Pulumi deployer:
+
+```typescript
+import { EntraIDResources } from '@drunk-pulumi/azure-components';
+
+const platformLead = '00000000-0000-0000-0000-000000000001'; // Entra user object id
+const approverGroup = '00000000-0000-0000-0000-000000000002'; // Entra group object id
+const staffUsers = '00000000-0000-0000-0000-000000000003'; // group of the staff the helpdesk supports
+const managedDevices = '00000000-0000-0000-0000-000000000004'; // group of the users and devices MDM manages
+
+const entra = new EntraIDResources('my-stack', {
+  infraRoles: {
+    enablePIM: true, // needs Entra ID P2
+    approvers: [approverGroup],
+    owners: [platformLead],
+    sre: {
+      subscriptions: [
+        { id: '<non-prod-subscription-id>', isPrd: false },
+        { id: '<production-subscription-id>', isPrd: true },
+      ],
+      reader: { members: [platformLead] },
+      platformAdmin: { eligibleMembers: [platformLead] },
+    },
+    mdm: {
+      supportScopeGroups: [staffUsers],
+      managedScopeGroups: [managedDevices],
+    },
+  },
+});
+
+export const sreReaderGroupId = entra.infraRoles?.sre.reader.objectId;
+export const mdmAdminGroupId = entra.infraRoles?.mdm.admin.objectId;
+```
+
+It creates the same groups and roles as the `InfraRoles` program above. The group names are tenant-wide, so create one set: either the standalone components or one `infraRoles` entry. Component pages: [InfraRoles](../components/InfraRoles.md), [EntraIDResources](../components/EntraIDResources.md).
 
 ### Inputs
 

@@ -30,6 +30,10 @@ export interface InfraRoleGroupArgs {
 /** `Key Vault Secrets Officer` → `key-vault-secrets-officer`, for resource names. */
 export const slug = (value: string) => value.toLowerCase().replace(/\s+/g, '-');
 
+/** The two groups whose PIM activation needs approval. */
+export const PLATFORM_ADMIN_GROUP = 'ROL INFRA AZ-SRE-PLATFORM-ADMIN';
+export const MDM_ADMIN_GROUP = 'ROL INFRA MDM-ADMIN';
+
 /** `own` approvers when given and not empty, else `global` ones; throws, naming the group, when both are empty. */
 export function resolveApprovers(
   displayName: string,

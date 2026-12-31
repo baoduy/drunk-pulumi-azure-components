@@ -1,7 +1,19 @@
 import { dropExitListenerHooks, quietStackHooks, withStack } from '../testUtils/pulumiMocks';
 import { captureResourceParents, RegisteredResource } from '../testUtils/pulumiParentSpy';
 import { drain, groupOidState } from '../testUtils/roleHarness';
-import { GROUP, infraArgs, LINH, MEMBER, MINH, PIM_POLICY, TUAN } from './infraRolesHarness';
+import {
+  deployRefused,
+  GROUP,
+  infraArgs,
+  LINH,
+  mdmArgs,
+  MEMBER,
+  MINH,
+  PIM_POLICY,
+  QUAN,
+  sreArgs,
+  TUAN,
+} from './infraRolesHarness';
 
 /**
  * DRK-2838 Build — the resource options and tree of the Infra roles component that the spec scenarios do not reach:
@@ -104,5 +116,16 @@ describe('InfraRoles — resource options', () => {
       'auditReader',
     ]);
     expect(Object.keys(roles.mdm)).toEqual(['helpdesk', 'engineer', 'admin']);
+  });
+
+  // R7, rework round 1: the MDM admin approver check must not wait until the SRE groups are registered.
+  test('PIM on with only an SRE own approver refuses before either child registers', async () => {
+    const { error, captured } = await deployRefused(
+      'InfraRoles',
+      infraArgs({ enablePIM: true, sre: sreArgs({ platformAdmin: { approvers: [QUAN] } }), mdm: mdmArgs() }),
+    );
+
+    expect(error.message).toContain('ROL INFRA MDM-ADMIN');
+    expect(captured.map((c) => c.type)).toEqual(['drunk:azure:InfraRoles']);
   });
 });

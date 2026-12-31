@@ -3,10 +3,15 @@ import { BaseComponent } from '../base';
 import { getComponentResourceType } from '../base/helpers';
 import { IntuneRoleAssignmentResource, IntuneRoleDefinitionResource } from '@drunk-pulumi/azure-providers';
 import * as types from '../types';
-import { createInfraRoleGroup, InfraRoleGroupArgs, resolveApprovers, slug } from './helpers/infraRoleGroup';
+import {
+  createInfraRoleGroup,
+  InfraRoleGroupArgs,
+  MDM_ADMIN_GROUP,
+  resolveApprovers,
+  slug,
+} from './helpers/infraRoleGroup';
 import { helpDeskOperatorActions, helpDeskOperatorExcludedActions, intuneBuiltInRoleIds } from './helpers/intuneRoles';
 
-const ADMIN = 'ROL INFRA MDM-ADMIN';
 const HELP_DESK_ROLE = 'custom-mdm-help-desk-operator';
 
 /** Arguments of {@link MDMRoles}. */
@@ -44,7 +49,7 @@ export class MDMRoles extends BaseComponent<MDMRolesArgs> {
     const { owners, engineer, admin } = args;
     const pim = args.enablePIM === true;
     // refuse before any child registers
-    const adminApprovers = pim ? resolveApprovers(ADMIN, admin?.approvers, args.approvers) : undefined;
+    const adminApprovers = pim ? resolveApprovers(MDM_ADMIN_GROUP, admin?.approvers, args.approvers) : undefined;
 
     this.helpdesk = this.createGroup('helpdesk', {
       displayName: 'ROL INFRA MDM-HELPDESK',
@@ -65,7 +70,7 @@ export class MDMRoles extends BaseComponent<MDMRolesArgs> {
         : undefined,
     });
     this.admin = this.createGroup('admin', {
-      displayName: ADMIN,
+      displayName: MDM_ADMIN_GROUP,
       description:
         'Tenant-wide Intune administration, including wipe and retire, plus Entra ID device, user and authentication administration. Eligible through PIM, 2-hour activation with a ticket and approval. 2 members at most.',
       entraRoles: [

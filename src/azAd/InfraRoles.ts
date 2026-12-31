@@ -2,6 +2,7 @@ import * as pulumi from '@pulumi/pulumi';
 import { BaseComponent } from '../base';
 import { getComponentResourceType } from '../base/helpers';
 import { AzSRERoles, AzSRERolesArgs } from './AzSRERoles';
+import { MDM_ADMIN_GROUP, PLATFORM_ADMIN_GROUP, resolveApprovers } from './helpers/infraRoleGroup';
 import { MDMRoles, MDMRolesArgs } from './MDMRoles';
 
 type SharedRoleArgs = 'enablePIM' | 'approvers' | 'owners';
@@ -27,6 +28,11 @@ export class InfraRoles extends BaseComponent<InfraRolesArgs> {
     const { sre, mdm, enablePIM, approvers, owners } = args;
     const shared = { enablePIM, approvers, owners };
     const childOpts = { ...this.childOpts, parent: this };
+    // refuse before either child registers anything
+    if (enablePIM === true) {
+      resolveApprovers(PLATFORM_ADMIN_GROUP, sre.platformAdmin?.approvers, approvers);
+      resolveApprovers(MDM_ADMIN_GROUP, mdm.admin?.approvers, approvers);
+    }
 
     this.sre = new AzSRERoles(`${name}-sre`, { ...sre, ...shared }, childOpts).getOutputs();
     this.mdm = new MDMRoles(`${name}-mdm`, { ...mdm, ...shared }, childOpts).getOutputs();

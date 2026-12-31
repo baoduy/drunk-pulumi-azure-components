@@ -2,12 +2,17 @@ import * as pulumi from '@pulumi/pulumi';
 import { BaseComponent } from '../base';
 import { getComponentResourceType } from '../base/helpers';
 import * as types from '../types';
-import { createInfraRoleGroup, InfraRoleGroupArgs, resolveApprovers, slug } from './helpers/infraRoleGroup';
+import {
+  createInfraRoleGroup,
+  InfraRoleGroupArgs,
+  PLATFORM_ADMIN_GROUP,
+  resolveApprovers,
+  slug,
+} from './helpers/infraRoleGroup';
 import { RoleAssignment } from './RoleAssignment';
 
 const READ_SET = ['Reader', 'Azure Kubernetes Service Cluster User Role', 'Azure Kubernetes Service RBAC Reader'];
 const OPERATE_SET = ['Contributor', 'Azure Kubernetes Service RBAC Cluster Admin', 'Key Vault Secrets Officer'];
-const PLATFORM_ADMIN = 'ROL INFRA AZ-SRE-PLATFORM-ADMIN';
 
 /** An Azure subscription the SRE groups get their Azure roles on. */
 export interface SRESubscription {
@@ -56,7 +61,9 @@ export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
     const { subscriptions, owners, prodOperator, platformAdmin } = args;
     const pim = args.enablePIM === true;
     // refuse before any child registers
-    const adminApprovers = pim ? resolveApprovers(PLATFORM_ADMIN, platformAdmin?.approvers, args.approvers) : undefined;
+    const adminApprovers = pim
+      ? resolveApprovers(PLATFORM_ADMIN_GROUP, platformAdmin?.approvers, args.approvers)
+      : undefined;
     const nonProd = subscriptions.filter((s) => !s.isPrd);
     const prod = subscriptions.filter((s) => s.isPrd);
 
@@ -104,7 +111,7 @@ export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
     this.platformAdmin = this.createGroup(
       'platform-admin',
       {
-        displayName: PLATFORM_ADMIN,
+        displayName: PLATFORM_ADMIN_GROUP,
         description:
           'Owner of every Azure subscription and Security Administrator in Entra ID, including granting access. Eligible through PIM, 2-hour activation with a ticket and approval. 2 members at most.',
         entraRoles: ['Security Administrator'],

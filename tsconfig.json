@@ -70,6 +70,7 @@
     "src/azAd/helpers/index.ts",
     "src/azAd/helpers/infraRoleGroup.ts",
     "src/azAd/helpers/intuneRoles.ts",
+    "src/azAd/helpers/pim.ts",
     "src/azAd/helpers/rolesBuiltIn.ts",
     "src/azAd/helpers/rsRoleDefinition.ts",
     "src/azAd/index.ts",

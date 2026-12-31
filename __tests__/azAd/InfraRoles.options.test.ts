@@ -2,6 +2,7 @@ import { dropExitListenerHooks, quietStackHooks, withStack } from '../testUtils/
 import { captureResourceParents, RegisteredResource } from '../testUtils/pulumiParentSpy';
 import { drain, groupOidState } from '../testUtils/roleHarness';
 import {
+  approverTypeOf,
   deployRefused,
   GROUP,
   infraArgs,
@@ -103,10 +104,16 @@ describe('InfraRoles — resource options', () => {
     const members = registered.filter((r) => r.type === MEMBER);
     expect(members).toHaveLength(1);
     expect(members[0].opts.deleteBeforeReplace).toBe(true);
-    expect(captured.filter((c) => c.type === PIM_POLICY)).toHaveLength(4);
-    captured
-      .filter((c) => c.type === PIM_POLICY)
-      .forEach((p) => expect(p.inputs.eligibleAssignmentRules).toEqual({ expirationRequired: false }));
+    // DRK-2845: a member and an owner policy on each of the 4 PIM groups; members keep permanent eligibility,
+    // owners take the AzRole default of a 180-day expiry
+    const policies = captured.filter((c) => c.type === PIM_POLICY).map((c) => c.inputs);
+    expect(policies).toHaveLength(8);
+    expect(policies.filter((p) => p.roleId === 'member')).toHaveLength(4);
+    policies.forEach((p) =>
+      expect(p.eligibleAssignmentRules).toEqual(
+        p.roleId === 'member' ? { expirationRequired: false } : { expirationRequired: true, expireAfter: 'P180D' },
+      ),
+    );
   });
 
   test('getOutputs returns both sets of groups', async () => {
@@ -139,8 +146,9 @@ describe('InfraRoles — resource options', () => {
     const SP_APPROVER = 'approver-sp-oid';
     const approversOn = (captured: any[], displayName: string) => {
       const oid = `${captured.find((c) => c.type === GROUP && c.inputs.displayName === displayName).name}_oid`;
-      return captured.filter((c) => c.type === PIM_POLICY && c.inputs.groupId === oid)[0]?.inputs.activationRules
-        .approvalStage.primaryApprovers;
+      return captured.filter(
+        (c) => c.type === PIM_POLICY && c.inputs.groupId === oid && c.inputs.roleId === 'member',
+      )[0]?.inputs.activationRules.approvalStage.primaryApprovers;
     };
 
     test('a user approver is a singleUser on groups 4 and 7', async () => {
@@ -166,21 +174,9 @@ describe('InfraRoles — resource options', () => {
       ]);
     });
 
-    // A refused registration only surfaces as an unhandled rejection, which jest cannot observe: the refusal is
-    // read from the lookup that feeds the policy's approver `type`.
+    // DRK-2845: `approverType` moved to `helpers/pim`, shared with AzRole (see `approverTypeOf`).
     test('a service principal approver refuses the deploy, naming the group', async () => {
-      const { pulumi, helper } = withStack(
-        'dev',
-        (p) => ({ pulumi: p, helper: require('../../src/azAd/helpers/infraRoleGroup') }),
-        undefined,
-        (call) => (call.token === DIRECTORY_OBJECT ? { ...call.inputs, type: 'ServicePrincipal' } : undefined),
-      );
-      const parent = new pulumi.ComponentResource('test:index:Parent', 'parent');
-      const type = helper.approverType('ROL INFRA AZ-SRE-PLATFORM-ADMIN', SP_APPROVER, parent);
-      // an Output rejects 3 more internal promises; handle them the way the SDK's own `recover` does
-      [type.isKnown, type.isSecret, type.allResources()].forEach((p: Promise<unknown>) => p.catch(() => undefined));
-
-      await expect(type.promise()).rejects.toThrow(
+      await expect(approverTypeOf('ROL INFRA AZ-SRE-PLATFORM-ADMIN', SP_APPROVER, 'ServicePrincipal')).rejects.toThrow(
         'ROL INFRA AZ-SRE-PLATFORM-ADMIN: PIM approver approver-sp-oid is a ServicePrincipal; only a user or a group can approve.',
       );
     });

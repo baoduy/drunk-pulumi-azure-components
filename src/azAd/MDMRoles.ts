@@ -5,14 +5,19 @@ import { IntuneRoleAssignmentResource, IntuneRoleDefinitionResource } from '@dru
 import * as types from '../types';
 import {
   createInfraRoleGroup,
+  infraMemberPim,
+  InfraPimGroupArgs,
+  InfraPimSettings,
   InfraRoleGroupArgs,
   MDM_ADMIN_GROUP,
-  resolveApprovers,
+  resolveInfraPim,
   slug,
 } from './helpers/infraRoleGroup';
+import { PimArgs } from './helpers/pim';
 import { helpDeskOperatorActions, helpDeskOperatorExcludedActions, intuneBuiltInRoleIds } from './helpers/intuneRoles';
 
 const HELP_DESK_ROLE = 'custom-mdm-help-desk-operator';
+const ENGINEER_GROUP = 'ROL INFRA MDM-ENGINEER';
 
 /** Arguments of {@link MDMRoles}. */
 export interface MDMRolesArgs {
@@ -20,6 +25,8 @@ export interface MDMRolesArgs {
   enablePIM?: boolean;
   /** Global approvers (user or group object ids) of PIM activations. */
   approvers?: pulumi.Input<string>[];
+  /** Component-wide PIM settings of members and owners of the 2 PIM groups; a group's own `pim` wins per setting. */
+  pim?: PimArgs<InfraPimSettings>;
   /** Owners of every group this component creates. */
   owners?: pulumi.Input<string>[];
   /** Entra group ids the `custom-mdm-help-desk-operator` Intune assignment covers. */
@@ -28,10 +35,28 @@ export interface MDMRolesArgs {
   managedScopeGroups: pulumi.Input<string>[];
   /** `ROL INFRA MDM-HELPDESK`: its standing members. */
   helpdesk?: { members?: pulumi.Input<string>[] };
-  /** `ROL INFRA MDM-ENGINEER`: eligible members (only with PIM on) and approvers replacing the global ones. */
-  engineer?: { eligibleMembers?: pulumi.Input<string>[]; approvers?: pulumi.Input<string>[] };
-  /** `ROL INFRA MDM-ADMIN`: eligible members (only with PIM on) and approvers replacing the global ones. */
-  admin?: { eligibleMembers?: pulumi.Input<string>[]; approvers?: pulumi.Input<string>[] };
+  /**
+   * `ROL INFRA MDM-ENGINEER`: eligible members (only with PIM on), approvers replacing the global ones, and PIM settings
+   * overriding the component-wide ones.
+   */
+  engineer?: InfraPimGroupArgs;
+  /**
+   * `ROL INFRA MDM-ADMIN`: eligible members (only with PIM on), approvers replacing the global ones, and PIM settings
+   * overriding the component-wide ones.
+   */
+  admin?: InfraPimGroupArgs;
+}
+
+/**
+ * The PIM settings of the 2 MDM PIM groups, none with PIM off. Throws, naming the group, on a setting outside the
+ * limits or an approval with no approver.
+ */
+export function resolveMDMPim(args: MDMRolesArgs): { engineer?: PimArgs; admin?: PimArgs } {
+  if (args.enablePIM !== true) return {};
+  return {
+    engineer: resolveInfraPim(ENGINEER_GROUP, infraMemberPim(8, false, false), args.pim, args.engineer, args.approvers),
+    admin: resolveInfraPim(MDM_ADMIN_GROUP, infraMemberPim(2, true, true), args.pim, args.admin, args.approvers),
+  };
 }
 
 /** The MDM groups 5, 6 and 7 with their Entra roles, Intune roles and optional PIM. */
@@ -47,9 +72,8 @@ export class MDMRoles extends BaseComponent<MDMRolesArgs> {
     super(getComponentResourceType('MDMRoles'), name, args, opts);
 
     const { owners, engineer, admin } = args;
-    const pim = args.enablePIM === true;
     // refuse before any child registers
-    const adminApprovers = pim ? resolveApprovers(MDM_ADMIN_GROUP, admin?.approvers, args.approvers) : undefined;
+    const pim = resolveMDMPim(args);
 
     this.helpdesk = this.createGroup('helpdesk', {
       displayName: 'ROL INFRA MDM-HELPDESK',
@@ -60,14 +84,13 @@ export class MDMRoles extends BaseComponent<MDMRolesArgs> {
       members: args.helpdesk?.members,
     });
     this.engineer = this.createGroup('engineer', {
-      displayName: 'ROL INFRA MDM-ENGINEER',
+      displayName: ENGINEER_GROUP,
       description:
         'Manage Intune policies, profiles, apps and endpoint security, Entra ID devices and user MFA resets. Eligible through PIM, 8-hour activation.',
       entraRoles: ['Cloud Device Administrator', 'Authentication Administrator', 'Security Reader'],
       owners,
-      pim: pim
-        ? { maximumDuration: 'PT8H', requireTicketInfo: false, eligibleMembers: engineer?.eligibleMembers }
-        : undefined,
+      eligibleMembers: engineer?.eligibleMembers,
+      pim: pim.engineer,
     });
     this.admin = this.createGroup('admin', {
       displayName: MDM_ADMIN_GROUP,
@@ -81,14 +104,8 @@ export class MDMRoles extends BaseComponent<MDMRolesArgs> {
         'Authentication Administrator',
       ],
       owners,
-      pim: pim
-        ? {
-            maximumDuration: 'PT2H',
-            requireTicketInfo: true,
-            approvers: adminApprovers,
-            eligibleMembers: admin?.eligibleMembers,
-          }
-        : undefined,
+      eligibleMembers: admin?.eligibleMembers,
+      pim: pim.admin,
     });
 
     this.createIntuneRoles();

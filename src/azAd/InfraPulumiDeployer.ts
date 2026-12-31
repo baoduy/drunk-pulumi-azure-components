@@ -18,6 +18,10 @@ export const AZURE_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>> 
   'PrivilegedEligibilitySchedule.ReadWrite.AzureADGroup': '618b6020-bca8-4de6-99f6-ef445fa4d857',
 };
 
+/** Microsoft Graph application permissions (name → app role id) the Entra deployment option declares. */
+// AT stub (DRK-2907): signature only; the Build gives it the 8 Entra permissions.
+export declare const ENTRA_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>>;
+
 /** Microsoft Graph application permissions (name → app role id) the Intune deployment option declares. */
 export const INTUNE_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>> = {
   'DeviceManagementConfiguration.ReadWrite.All': '9241abd9-d0e6-425a-bd4f-47ba86e767a4',
@@ -38,6 +42,8 @@ export interface InfraPulumiDeployerArgs extends Pick<
 > {
   /** Grants `Owner` on the subscriptions and the Graph permissions Azure components need. Defaults to `true`. */
   enableAzureDeployment?: boolean;
+  /** Declares the 8 Entra Graph permissions. Defaults to the resolved `enableAzureDeployment`. */
+  enableEntraDeployment?: boolean;
   /**
    * Grants the Graph permissions Intune components need. Defaults to `false`.
    * The MDM roles and Infra roles components need this option as well as the Azure one.

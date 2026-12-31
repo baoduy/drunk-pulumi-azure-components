@@ -72,7 +72,7 @@ The package root exports three components, plus `helpers`, `types` and `rsRoleDe
 
 | Component | Use it for |
 |-----------|------------|
-| `EntraIDResources` | Anything in Entra ID: keyed lists of `groups` (one `ROL` group each), `groupRoles` (contributor/readOnly pairs) and `appRegistrations`. An app joins this component's groups by key with `memberOfGroups` (`'ops'`, `'env.readOnly'`); unknown keys fail at `pulumi preview`. |
+| `EntraIDResources` | Anything in Entra ID: keyed lists of `groups` (one `ROL` group each), `groupRoles` (contributor/readOnly pairs) and `appRegistrations`; one optional `infraRoles` set (the `InfraRoles` SRE and MDM groups, under their fixed, tenant-wide names); and keyed `pulumiDeployers` (`InfraPulumiDeployer` identities, stored in the component's vault unless they name their own). An app joins this component's groups by key with `memberOfGroups` (`'ops'`, `'env.readOnly'`); unknown keys fail at `pulumi preview`. |
 | `ResourceBuilder` | The resource group and its foundation: Key Vault, Log Analytics, default user-assigned identity, disk encryption set, VNet. |
 | `AppResources` | Every other Azure resource: storage, Service Bus, Redis, SQL/MySQL/Postgres, APIM, App Service, Container Apps, Container Registry, AKS, VMs, and more. It takes `ResourceBuilder`'s outputs as its base (`...rs.getOutputs()`). |
 

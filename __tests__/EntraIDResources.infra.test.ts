@@ -1,0 +1,378 @@
+import { asSecret, Captured, dropExitListenerHooks, quietStackHooks } from './testUtils/pulumiMocks';
+import { ofType } from './testUtils/roleHarness';
+import { deployWith, entraIds, entraRolesOf, G, groupOf, infraArgs, pimPolicyOf } from './azAd/infraRolesHarness';
+
+/**
+ * DRK-2863 §5 — infra roles and Pulumi deployers on the Entra ID resources component. One test per scenario,
+ * named after it. Stack "dev" deploys to subscription "sub-a" in tenant "tenant-dev"; the mocks give every resource
+ * the object id `<resource name>_oid`, the client id `<resource name>_client` and the id `<resource name>_id`.
+ * "The same as on their own" is checked against the standalone component deployed in the same harness (brief R3).
+ */
+
+const ENTRA_RESOURCES = 'drunk:azure:EntraIDResources';
+const APP = 'azuread:index/application:Application';
+const APP_PASSWORD = 'azuread:index/applicationPassword:ApplicationPassword';
+const SP_PASSWORD = 'azuread:index/servicePrincipalPassword:ServicePrincipalPassword';
+const FED = 'azuread:index/applicationFederatedIdentityCredential:ApplicationFederatedIdentityCredential';
+const AZ_ROLE_ASSIGNMENT = 'azure-native:authorization:RoleAssignment';
+const VAULT_SECRET = 'drunk:azure:VaultSecret';
+
+const GRAPH = '00000003-0000-0000-c000-000000000000';
+// The built-in Azure `Owner` role definition.
+const OWNER_DEFINITION =
+  /\/providers\/Microsoft\.Authorization\/roleDefinitions\/8e3af657-a8ff-443c-a75c-2fe8c4bcb635$/;
+// DRK-2850 spec §3: the 8 Graph permissions of the Azure option and the 4 of the Intune option, by app role id.
+const AZURE_IDS = [
+  '1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9',
+  '62a82d76-70ea-41e2-9197-370581804d09',
+  'dbaae8cf-10b5-4b86-a4a1-f871c94c6695',
+  '06b708a9-e830-4db3-a914-8e69da51d44f',
+  '7ab1d382-f21e-4acd-a863-ba3e13f7da61',
+  '9e3f62cf-ca93-4989-b6ce-bf83c28f9fe8',
+  'b38dcc4d-a239-4ed6-aa84-6c65b284f97c',
+  '618b6020-bca8-4de6-99f6-ef445fa4d857',
+].sort();
+const INTUNE_IDS = [
+  '9241abd9-d0e6-425a-bd4f-47ba86e767a4',
+  '5ac13192-7ace-4fcf-b828-1a26f28068ee',
+  '243333ab-4d21-40cb-a475-36241daa0842',
+  'e330c4f0-4170-414e-a55a-2f022ec2b57b',
+].sort();
+
+const PLATFORM_LEADS = 'grp-platform-leads';
+const PIM_REFUSAL =
+  'ROL INFRA AZ-SRE-PLATFORM-ADMIN: PIM is on but no approver is given. Set its own approvers or the global approvers.';
+const BOTH_OFF_REFUSAL =
+  "InfraPulumiDeployer 'empty-deployer': enableAzureDeployment and enableIntuneDeployment are both off; turn on at least one.";
+
+const vault = (name: string, rg: string) => ({ resourceGroupName: rg, resourceName: name, id: `${name}_id` });
+const KV_DEV_INFRA = vault('kv-dev-infra', 'rg-dev-infra');
+const KV_CI = vault('kv-ci', 'rg-ci');
+const GITHUB_MAIN = {
+  name: 'github-main',
+  issuer: 'https://token.actions.githubusercontent.com',
+  subject: 'repo:baoduy/infra:ref:refs/heads/main',
+};
+
+/** Mai's infra roles: PIM on, approved by "grp-platform-leads". */
+const infraRolesWithApprover = () => infraArgs({ enablePIM: true, approvers: [PLATFORM_LEADS] });
+const AZURE_DEPLOYER = {};
+const INTUNE_DEPLOYER = { enableAzureDeployment: false, enableIntuneDeployment: true };
+
+const mockIds = ({ name }: { name: string }) => ({ clientId: `${name}_client`, objectId: `${name}_oid` });
+const KINDS = { [PLATFORM_LEADS]: 'Group' };
+
+/** Deploys the Entra ID resources component `name` with `args`; returns the error that refused it, if any. */
+const deployEntra = (name: string, args: import('../src/EntraIDResources').EntraIDResourcesArgs) =>
+  deployWith((_azAd) => new (require('../src/EntraIDResources').EntraIDResources)(name, args), KINDS, mockIds);
+
+/** Deploys standalone components through `build` in the same harness; fails the test if it throws. */
+async function deployAlone(build: (azAd: typeof import('../src/azAd')) => unknown) {
+  const d = await deployWith(build, KINDS, mockIds);
+  if (d.error) throw d.error;
+  return d;
+}
+
+/** Deploys the component and fails the test if it was refused. */
+async function deployed(name: string, args: import('../src/EntraIDResources').EntraIDResourcesArgs) {
+  const d = await deployEntra(name, args);
+  if (d.error) throw d.error;
+  return d;
+}
+
+/** Every registration but the Entra ID resources component itself, in a stable order. */
+const childrenOf = (captured: Captured[]) =>
+  captured
+    .filter((c) => c.type !== ENTRA_RESOURCES)
+    .map(({ type, name, inputs }) => ({ type, name, inputs }))
+    .sort((a, b) => `${a.type} ${a.name}`.localeCompare(`${b.type} ${b.name}`));
+
+/** Nothing but the Entra ID resources component itself reached the engine. */
+const expectNothingCreated = (captured: Captured[]) => expect(captured.map((c) => c.type)).toEqual([ENTRA_RESOURCES]);
+
+/** The Graph permission ids the deployer `key`'s application declares, sorted. */
+function graphPermissionsOf(captured: Captured[], key: string) {
+  const apps = ofType(captured, APP).filter((c) => c.name === `dev-${key}`);
+  expect(apps).toHaveLength(1);
+  const accesses = apps[0].inputs.requiredResourceAccesses;
+  expect(accesses).toHaveLength(1);
+  expect(accesses[0].resourceAppId).toBe(GRAPH);
+  return accesses[0].resourceAccesses.map((a: { id: string; type: string }) => `${a.type}:${a.id}`).sort();
+}
+
+/** The Azure role assignments of the deployer `key`'s service principal, as `[name, scope]`; each must be Owner. */
+function azureRolesOfDeployer(captured: Captured[], key: string) {
+  const assignments = ofType(captured, AZ_ROLE_ASSIGNMENT).filter((c) => c.inputs.principalId === `${key}-sp_oid`);
+  assignments.forEach((a) => expect(a.inputs.roleDefinitionId).toMatch(OWNER_DEFINITION));
+  return assignments.map((a) => [a.name, a.inputs.scope]);
+}
+
+/** Each vault secret as `[name, vault name, value]`, sorted by name. */
+const vaultSecretsOf = (captured: Captured[]) =>
+  ofType(captured, VAULT_SECRET)
+    .map((s) => [s.name, s.inputs.vaultInfo.resourceName, s.inputs.value])
+    .sort(([a], [b]) => a.localeCompare(b));
+
+const roles = (...ids: string[]) => ids.map((id) => `Role:${id}`).sort();
+
+describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () => {
+  const ORIGINAL_CONFIG = process.env.PULUMI_CONFIG;
+  beforeEach(() => {
+    // azureEnv reads the subscription and tenant at module load; each deploy reloads the modules.
+    process.env.PULUMI_CONFIG = JSON.stringify({
+      'azure-native:config:subscriptionId': 'sub-a',
+      'azure-native:config:tenantId': 'tenant-dev',
+    });
+  });
+  afterEach(() => {
+    if (ORIGINAL_CONFIG === undefined) delete process.env.PULUMI_CONFIG;
+    else process.env.PULUMI_CONFIG = ORIGINAL_CONFIG;
+  });
+  quietStackHooks();
+  dropExitListenerHooks();
+
+  // @new
+  test('Scenario: Infra roles declared on the component create the same groups as on their own', async () => {
+    const { captured } = await deployed('infra-entra', { infraRoles: infraRolesWithApprover() });
+
+    const entraRolesOfGroup = (group: string) => entraRolesOf(captured, groupOf(captured, group).oid);
+    expect(entraRolesOfGroup(G.prodOperator)).toEqual(entraIds('Security Operator'));
+    expect(entraRolesOfGroup(G.platformAdmin)).toEqual(entraIds('Security Administrator'));
+    expect(entraRolesOfGroup(G.engineer)).toEqual(
+      entraIds('Cloud Device Administrator', 'Authentication Administrator', 'Security Reader'),
+    );
+    expect(entraRolesOfGroup(G.admin)).toEqual(
+      entraIds(
+        'Intune Administrator',
+        'Cloud Device Administrator',
+        'Security Reader',
+        'User Administrator',
+        'Authentication Administrator',
+      ),
+    );
+    // The member PIM policy of each PIM group: activation hours, and approval by "grp-platform-leads" where required.
+    const memberPolicy = (group: string) => {
+      const { maximumDuration, requireApproval, approvalStage } = pimPolicyOf(
+        captured,
+        groupOf(captured, group).oid,
+        'member',
+      ).activationRules;
+      return {
+        maximumDuration,
+        requireApproval,
+        approvers: approvalStage?.primaryApprovers?.map((a: any) => a.objectId),
+      };
+    };
+    expect(memberPolicy(G.prodOperator)).toEqual({ maximumDuration: 'PT4H', requireApproval: false });
+    expect(memberPolicy(G.platformAdmin)).toEqual({
+      maximumDuration: 'PT2H',
+      requireApproval: true,
+      approvers: [PLATFORM_LEADS],
+    });
+    expect(memberPolicy(G.engineer)).toEqual({ maximumDuration: 'PT8H', requireApproval: false });
+    expect(memberPolicy(G.admin)).toEqual({
+      maximumDuration: 'PT2H',
+      requireApproval: true,
+      approvers: [PLATFORM_LEADS],
+    });
+
+    // Every group, role, policy and eligibility matches the infra roles component given the same options.
+    const alone = await deployAlone((azAd) => new azAd.InfraRoles('infra-entra', infraRolesWithApprover()));
+    expect(childrenOf(captured)).toEqual(childrenOf(alone.captured));
+  });
+
+  // @new
+  test('Scenario: Infra roles refused on their own are refused on the component', async () => {
+    const { error, captured } = await deployEntra('infra-entra', {
+      groups: { ops: {} },
+      infraRoles: infraArgs({ enablePIM: true }),
+    });
+
+    expect(error?.message).toBe(PIM_REFUSAL);
+    expectNothingCreated(captured);
+
+    // presence sibling: with an approver, the same declaration creates the group "ops" and the infra groups
+    const accepted = await deployed('infra-entra', { groups: { ops: {} }, infraRoles: infraRolesWithApprover() });
+    groupOf(accepted.captured, 'ROL DEV OPS');
+    groupOf(accepted.captured, G.platformAdmin);
+  });
+
+  // @new
+  test('Scenario: Two deployers keyed by name get their own permissions', async () => {
+    const deployers = { 'infra-deployer': AZURE_DEPLOYER, 'mdm-deployer': INTUNE_DEPLOYER };
+    const { captured } = await deployed('infra-entra', { pulumiDeployers: deployers });
+
+    expect(azureRolesOfDeployer(captured, 'infra-deployer')).toEqual([
+      ['infra-deployer-Owner', '/subscriptions/sub-a'],
+    ]);
+    expect(graphPermissionsOf(captured, 'infra-deployer')).toEqual(roles(...AZURE_IDS));
+    expect(azureRolesOfDeployer(captured, 'mdm-deployer')).toEqual([]);
+    expect(graphPermissionsOf(captured, 'mdm-deployer')).toEqual(roles(...INTUNE_IDS));
+    // Only the infra deployer holds an Azure role at all.
+    expect(ofType(captured, AZ_ROLE_ASSIGNMENT)).toHaveLength(1);
+
+    // Each deployer matches the deployer component given the same options.
+    const alone = await deployAlone((azAd) => [
+      new azAd.InfraPulumiDeployer('infra-deployer', AZURE_DEPLOYER),
+      new azAd.InfraPulumiDeployer('mdm-deployer', INTUNE_DEPLOYER),
+    ]);
+    expect(childrenOf(captured)).toEqual(childrenOf(alone.captured));
+  });
+
+  // @new
+  test('Scenario: A deployer refused on its own is refused on the component', async () => {
+    const declaration = (deployers: Record<string, object>) => ({
+      groups: { ops: {} },
+      infraRoles: infraRolesWithApprover(),
+      pulumiDeployers: deployers,
+    });
+    const { error, captured } = await deployEntra(
+      'infra-entra',
+      declaration({
+        'infra-deployer': AZURE_DEPLOYER,
+        'empty-deployer': { enableAzureDeployment: false, enableIntuneDeployment: false },
+      }),
+    );
+
+    expect(error?.message).toBe(BOTH_OFF_REFUSAL);
+    // No group "ops", no infra group and no deployer identity, though they come before or beside the refused one.
+    expectNothingCreated(captured);
+
+    // presence sibling: without the refused deployer, the same declaration creates all three
+    const accepted = await deployed('infra-entra', declaration({ 'infra-deployer': AZURE_DEPLOYER }));
+    groupOf(accepted.captured, 'ROL DEV OPS');
+    groupOf(accepted.captured, G.platformAdmin);
+    expect(graphPermissionsOf(accepted.captured, 'infra-deployer')).toEqual(roles(...AZURE_IDS));
+  });
+
+  // @new
+  describe("Scenario Outline: A deployer's vault", () => {
+    test.each([
+      { vault: 'no vault of its own', own: {}, stored: 'kv-dev-infra' },
+      { vault: 'its own vault "kv-ci"', own: { vaultInfo: KV_CI }, stored: 'kv-ci' },
+    ])('$vault', async ({ own, stored }) => {
+      const { captured } = await deployed('infra-entra', {
+        vaultInfo: KV_DEV_INFRA,
+        pulumiDeployers: { 'infra-deployer': { federatedCredentials: [GITHUB_MAIN], ...own } },
+      });
+
+      expect(vaultSecretsOf(captured)).toEqual([
+        ['infra-deployer-client-id', stored, asSecret('dev-infra-deployer_client')],
+        ['infra-deployer-principal-id', stored, asSecret('infra-deployer-sp_id')],
+      ]);
+      expect(ofType(captured, APP_PASSWORD)).toEqual([]);
+      expect(ofType(captured, SP_PASSWORD)).toEqual([]);
+      // presence sibling: the deployer signs in with its federated credential instead
+      expect(ofType(captured, FED).map((c) => c.inputs.subject)).toEqual([GITHUB_MAIN.subject]);
+    });
+  });
+
+  // @new
+  test('Scenario: The component returns the infra roles groups', async () => {
+    const { pulumi, result } = await deployed('infra-entra', { infraRoles: infraRolesWithApprover() });
+
+    const outputs = await pulumi.output(result.getOutputs()).promise();
+    // An infra group's resource name comes from its fixed display name, so its object id is `rol-<display name>_oid`.
+    const group = (resource: string, displayName: string) => ({ objectId: `${resource}_oid`, displayName });
+    expect(outputs.infraRoles).toEqual({
+      sre: {
+        reader: group('rol-infra-az-sre-reader', G.reader),
+        nonProdOperator: group('rol-infra-az-sre-nonprod-operator', G.nonProdOperator),
+        prodOperator: group('rol-infra-az-sre-prod-operator', G.prodOperator),
+        platformAdmin: group('rol-infra-az-sre-platform-admin', G.platformAdmin),
+        auditReader: group('rol-infra-sec-audit-reader', G.auditReader),
+      },
+      mdm: {
+        helpdesk: group('rol-infra-mdm-helpdesk', G.helpdesk),
+        engineer: group('rol-infra-mdm-engineer', G.engineer),
+        admin: group('rol-infra-mdm-admin', G.admin),
+      },
+    });
+  });
+
+  // @new
+  test("Scenario: The component returns each deployer's ids", async () => {
+    const { pulumi, result } = await deployed('infra-entra', {
+      vaultInfo: KV_DEV_INFRA,
+      pulumiDeployers: { 'infra-deployer': AZURE_DEPLOYER, 'mdm-deployer': INTUNE_DEPLOYER },
+    });
+
+    const outputs = await pulumi.output(result.getOutputs()).promise();
+    const idsOf = (key: string) => ({
+      tenantId: 'tenant-dev',
+      clientId: `dev-${key}_client`,
+      applicationId: `dev-${key}_id`,
+      servicePrincipalId: `${key}-sp_id`,
+      vaultSecrets: { 'client-id': { id: `${key}-client-id_id` }, 'principal-id': { id: `${key}-principal-id_id` } },
+    });
+    expect(outputs.pulumiDeployers).toEqual({
+      'infra-deployer': idsOf('infra-deployer'),
+      'mdm-deployer': idsOf('mdm-deployer'),
+    });
+  });
+
+  // @new
+  test('Scenario: A component declared as today is unchanged', async () => {
+    const { pulumi, result, captured } = await deployed('orders-entra', {
+      vaultInfo: vault('kv-dev-orders', 'rg-dev-orders'),
+      groups: { ops: {} },
+      groupRoles: { orders: {} },
+      appRegistrations: { 'orders-api': {} },
+    });
+
+    // The resources this declaration creates at 1990565, before this change.
+    expect(captured.map((c) => `${c.type} ${c.name}`).sort()).toEqual([
+      'azuread:index/application:Application dev-orders-api',
+      'azuread:index/group:Group rol-ops',
+      'azuread:index/group:Group rol-orders-contributor',
+      'azuread:index/group:Group rol-orders-readonly',
+      'azuread:index/groupMember:GroupMember orders-contributor2readOnly',
+      'azuread:index/servicePrincipal:ServicePrincipal orders-api-sp',
+      'drunk-pulumi:vault:VaultSecretResourceMock orders-api-client-id',
+      'drunk-pulumi:vault:VaultSecretResourceMock orders-api-principal-id',
+      'drunk:azure:AppRegistration orders-api',
+      'drunk:azure:AzRole rol-ops',
+      'drunk:azure:AzRole rol-orders-contributor',
+      'drunk:azure:AzRole rol-orders-readonly',
+      'drunk:azure:EntraIDResources orders-entra',
+      'drunk:azure:GroupRole orders',
+      'drunk:azure:VaultSecret orders-api-client-id',
+      'drunk:azure:VaultSecret orders-api-principal-id',
+      'drunk:azure:VaultSecrets orders-api',
+    ]);
+
+    // Today's outputs at 1990565, plus an empty deployers map and no infra roles.
+    const outputs = await pulumi.output(result.getOutputs()).promise();
+    expect(outputs).toEqual({
+      groups: { ops: { objectId: 'rol-ops_oid', displayName: 'ROL DEV OPS' } },
+      groupRoles: {
+        orders: {
+          contributor: { objectId: 'rol-orders-contributor_oid', displayName: 'ROL DEV ORDERS CONTRIBUTOR' },
+          readOnly: { objectId: 'rol-orders-readonly_oid', displayName: 'ROL DEV ORDERS READONLY' },
+        },
+      },
+      appRegistrations: {
+        'orders-api': {
+          tenantId: 'tenant-dev',
+          clientId: 'dev-orders-api_client',
+          applicationId: 'dev-orders-api_id',
+          servicePrincipalId: 'orders-api-sp_id',
+          vaultSecrets: {
+            'client-id': { id: 'orders-api-client-id_id' },
+            'principal-id': { id: 'orders-api-principal-id_id' },
+          },
+          roleGroups: {},
+        },
+      },
+      pulumiDeployers: {},
+    });
+    expect(Object.keys(outputs)).toContain('pulumiDeployers');
+    expect(outputs.infraRoles).toBeUndefined();
+
+    // The app registration with no vault of its own still uses the component's vault.
+    expect(vaultSecretsOf(captured)).toEqual([
+      ['orders-api-client-id', 'kv-dev-orders', asSecret('dev-orders-api_client')],
+      ['orders-api-principal-id', 'kv-dev-orders', asSecret('orders-api-sp_id')],
+    ]);
+  });
+});

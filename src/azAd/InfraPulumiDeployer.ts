@@ -48,6 +48,18 @@ export interface InfraPulumiDeployerArgs extends Pick<
 }
 
 /**
+ * Throws the error {@link InfraPulumiDeployer} `name` would throw for `args`: both deployment options off.
+ * Creates nothing.
+ */
+export function assertInfraPulumiDeployerArgs(name: string, args: InfraPulumiDeployerArgs): void {
+  const { enableAzureDeployment = true, enableIntuneDeployment = false } = args;
+  if (!enableAzureDeployment && !enableIntuneDeployment)
+    throw new Error(
+      `InfraPulumiDeployer '${name}': enableAzureDeployment and enableIntuneDeployment are both off; turn on at least one.`,
+    );
+}
+
+/**
  * The Entra ID identity a pipeline signs in as to run Pulumi deployments.
  *
  * The Graph permissions are only declared: a Global Administrator must grant admin consent after the first deploy
@@ -66,10 +78,7 @@ export class InfraPulumiDeployer extends BaseComponent<InfraPulumiDeployerArgs> 
 
     const { enableAzureDeployment = true, enableIntuneDeployment = false, subscriptionIds = [], ...appArgs } = args;
     // refused before the first child resource registers
-    if (!enableAzureDeployment && !enableIntuneDeployment)
-      throw new Error(
-        `InfraPulumiDeployer '${name}': enableAzureDeployment and enableIntuneDeployment are both off; turn on at least one.`,
-      );
+    assertInfraPulumiDeployerArgs(name, args);
 
     const permissions = {
       ...(enableAzureDeployment ? AZURE_DEPLOYER_GRAPH_PERMISSIONS : {}),

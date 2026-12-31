@@ -113,7 +113,7 @@ No difference: the groups have the same names on every stack, so deploy them onc
 
 - Both components' PIM checks run before either creates anything. A missing approver for group 4 or 7, or a PIM setting outside its limits, stops the whole deploy with an error naming the group.
 - The group names are tenant-wide. Create one set per tenant: either this component, or the `infraRoles` entry of one `EntraIDResources`, not both.
-- The deploying identity needs the Azure and the Intune Graph permissions: on [InfraPulumiDeployer](InfraPulumiDeployer.md), turn on both `enableAzureDeployment` and `enableIntuneDeployment`.
+- The deploying identity needs all three deployment options: on [InfraPulumiDeployer](InfraPulumiDeployer.md), keep `enableAzureDeployment` and `enableEntraDeployment` on (both are by default) and turn on `enableIntuneDeployment`.
 
 ## 🔗 Reference
 

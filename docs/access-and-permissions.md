@@ -9,7 +9,7 @@ Access is "add someone to an Entra group", not "assign a role by hand". There ar
 - **Infra groups.** [AzSRERoles](azAd/AzSRERoles.md) and [MDMRoles](azAd/MDMRoles.md) create eight fixed, tenant-wide `ROL INFRA` groups for the SRE, MDM and audit teams.
 - **Identities.** Some components grant a role, or a vault group membership, to a managed identity or service principal instead of a group. [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) is the identity Pulumi deploys with.
 
-![Your Pulumi program creates four kinds of access: the env group pair gets the rsRoleDefinitions lists on each resource group through RsGroup; dedicated component groups get roles on their own resource; the eight ROL INFRA groups get Entra, Azure subscription and Intune roles, with PIM on four of them; and identities join Key Vault readOnly groups or get direct roles, with InfraPulumiDeployer holding Owner and the Graph permissions.](diagrams/access.svg)
+![Your Pulumi program creates four kinds of access: the env group pair gets the rsRoleDefinitions lists on each resource group through RsGroup; dedicated component groups get roles on their own resource; the eight ROL INFRA groups get Entra, Azure subscription and Intune roles, with PIM on four of them; and identities join Key Vault readOnly groups or get direct roles, with InfraPulumiDeployer holding Owner through its Azure option and declaring the Graph permissions through its Entra and Intune options.](diagrams/access.svg)
 
 ## Group names
 
@@ -40,7 +40,7 @@ Members of a component's own groups are set through its `groupMembers` prop (`ty
 | [AzSRERoles](azAd/AzSRERoles.md) | `ROL INFRA AZ-SRE-READER`, `-NONPROD-OPERATOR`, `-PROD-OPERATOR`, `-PLATFORM-ADMIN`, `ROL INFRA SEC-AUDIT-READER`; role-assignable | none | Entra directory roles and Azure roles ([SRE and MDM groups](#sre-and-mdm-groups-rol-infra)) | directory; subscriptions | per group | groups 3 and 4 with `enablePIM`; group 4 needs approval by default | v1.7.2; PIM settings configurable in v1.7.3 |
 | [MDMRoles](azAd/MDMRoles.md) | `ROL INFRA MDM-HELPDESK`, `-ENGINEER`, `-ADMIN`; role-assignable | none | Entra directory roles and Intune roles ([SRE and MDM groups](#sre-and-mdm-groups-rol-infra)) | directory; Intune scope groups | per group | groups 6 and 7 with `enablePIM`; group 7 needs approval by default | v1.7.2; PIM settings configurable in v1.7.3 |
 | [InfraRoles](azAd/InfraRoles.md) | the groups of AzSRERoles and MDMRoles | none | as those two | as those two | `sre.*`, `mdm.*` | as those two; shared `enablePIM`, `approvers`, `pim` | v1.7.2 |
-| [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) | none: one service principal | — | `Owner`; Microsoft Graph application permissions (declared, admin consent by hand) | the stack's subscription and `subscriptionIds` | — | none | v1.7.4 |
+| [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) | none: one service principal | — | `Owner` (Azure option); Microsoft Graph application permissions (Entra and Intune options; declared, admin consent by hand) | the stack's subscription and `subscriptionIds` | — | none | v1.7.4; Entra option in v1.7.6 |
 | [SignalR](app/SignalR.md) | none | — | `SignalR App Server` to the shared default identity it is given | that SignalR | `defaultUAssignedId` | none | v1.7.0 |
 | [Apim](apim/Apim.md) | none | — | each `permissions[].roleNames` entry to the APIM identity | each `permissions[].resource` | `permissions` | none | before v1.6.0 |
 | [RoleAssignment](azAd/RoleAssignment.md) | none | — | any Azure role, by name | `scope` | `principalId` | none | before v1.6.0 |
@@ -51,7 +51,7 @@ Members of a component's own groups are set through its `groupMembers` prop (`ty
 
 | Role | Kind | Granted by (to) |
 |---|---|---|
-| `Owner` | Azure | AzSRERoles (`AZ-SRE-PLATFORM-ADMIN`, every subscription); InfraPulumiDeployer (the deployer, its subscriptions) |
+| `Owner` | Azure | AzSRERoles (`AZ-SRE-PLATFORM-ADMIN`, every subscription); InfraPulumiDeployer (the deployer, its subscriptions; `enableAzureDeployment`) |
 | `Contributor` | Azure | AzSRERoles (`AZ-SRE-NONPROD-OPERATOR`, `AZ-SRE-PROD-OPERATOR`); AzKubernetes (system identity, resource group and node resource group) |
 | `Network Contributor` | Azure | AzKubernetes (Automatic cluster identity, the VNet) |
 | `Container Registry Repository Reader` | Azure | AzKubernetes (kubelet identity, the `attachToAcr` registry); RsGroup (`containerRegistry` readOnly list) |
@@ -86,7 +86,7 @@ Members of a component's own groups are set through its `groupMembers` prop (`ty
 | Intune Administrator, User Administrator | Entra | MDMRoles (`MDM-ADMIN`) |
 | `custom-mdm-help-desk-operator` | Intune, custom | MDMRoles (`MDM-HELPDESK`, `MDM-ENGINEER`; `supportScopeGroups`) |
 | Policy and Profile Manager, Application Manager, Endpoint Security Manager | Intune | MDMRoles (`MDM-ENGINEER`; `managedScopeGroups`) |
-| Microsoft Graph application permissions | Graph | InfraPulumiDeployer (the deployer; declared only) |
+| Microsoft Graph application permissions | Graph | InfraPulumiDeployer (the deployer; `enableEntraDeployment`, `enableIntuneDeployment`; declared only) |
 
 ## Env role map (`rsRoleDefinitions`)
 
@@ -196,15 +196,67 @@ With `joinVaultReadOnly: false`, nothing gives the shared default identity key a
 | Access | When |
 |---|---|
 | `Owner` on the stack's subscription and each of `subscriptionIds` | `enableAzureDeployment` (default `true`) |
-| Microsoft Graph application permissions for groups, app registrations, directory roles and PIM for Groups | `enableAzureDeployment` |
+| Microsoft Graph application permissions for groups, app registrations, directory roles and PIM for Groups | `enableEntraDeployment` (default: the value of `enableAzureDeployment`) |
 | Microsoft Graph application permissions for Intune configuration, devices and Intune RBAC | `enableIntuneDeployment` (default `false`); `MDMRoles` and `InfraRoles` need it |
 | `Key Vault Crypto Officer` on a vault | granted by [KeyVault](vault/KeyVault.md) to whichever identity runs `pulumi up`, only on a vault its own stack creates |
 | Secret write access in a vault | only through the vault's contributor group: add the deployer to `groupMembers.contributor` |
 
-- The Graph permissions are only declared. A Global Administrator grants admin consent after the first deploy and again whenever the permissions change.
+- `enableAzureDeployment` grants `Owner` only, no Graph permission. With neither the Entra nor the Intune option on, the deployer declares no API permission.
+- The Graph permissions are only declared. A Global Administrator grants admin consent after the first deploy and again whenever the permissions change. Turning an option off removes its permissions from the declared list only: consent already granted stays active until a Global Administrator revokes it by hand.
 - The deployer signs in with federated credentials; a client secret exists only with `enableClientSecret: true`. Anyone who can change its federated credentials can act as the deployer, so keep that to break-glass owners.
 - On one `EntraIDResources`, a `pulumiDeployers` key must differ from every `appRegistrations` key. Both store their ids in the same vault under that key (`<key>-client-id`, `<key>-principal-id`), so the same key makes them collide. The code does not check this.
 - The full list of Graph permissions is on the [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) page. What a person running the deploy needs instead is in [the SRE and MDM guide](azAd/SRE-MDM-Access-Guide.md#the-deploying-identity).
+
+### Which options a stack needs
+
+Many Azure components create Entra groups, so a deployer with only the Azure option cannot deploy them. [Apim](apim/Apim.md) needs the Entra option as well, unless `disableSignIn` is set, because it creates an app registration for sign-in.
+
+| Stack contains | Azure | Entra | Intune |
+|---|---|---|---|
+| Azure resources with no Entra groups or app registrations | Yes | No | No |
+| KeyVault, ServiceBus, AzKubernetes, AzSql, or Logs with a workspace | Yes | Yes | No |
+| Postgres or MySql with `enableAzureADAdmin`, or VirtualMachine with `jitAccess` | Yes | Yes | No |
+| Any component that joins an existing vault or env group | Yes | Yes | No |
+| EntraIDResources with only groups and app registrations | No | Yes | No |
+| AzSRERoles | Yes | Yes | No |
+| MDMRoles | No | Yes | Yes |
+| InfraRoles | Yes | Yes | Yes |
+
+An `EntraIDResources` stack that also creates a deployer with `Owner`, or sets `roleAssignments` on an app, needs the Azure option too.
+
+### Upgrading to the Entra option (v1.7.6)
+
+Upgrading without setting `enableEntraDeployment` changes no resource: the Entra option follows the Azure option, which declared the same 8 permissions before.
+
+| Inputs in use today | Entra option resolves to | Change on upgrade |
+|---|---|---|
+| none | on | none |
+| `enableIntuneDeployment: true` | on | none |
+| `enableAzureDeployment: false`, `enableIntuneDeployment: true` | off | none |
+
+### Splitting an existing deployer
+
+1. Create the new deployers, each with its own federated credential.
+2. Have a Global Administrator grant consent to the Entra and Intune deployers.
+3. Move each stack to the deployer that matches its contents ([Which options a stack needs](#which-options-a-stack-needs)). The stack that defines the deployers belongs to the Entra deployer, or to a person, and also needs `Owner` wherever it assigns roles.
+4. Set `enableEntraDeployment: false` on the original deployer.
+5. Revoke its old Graph consent by hand in Entra ID.
+
+> ⚠️ **Step 5 is required.** Turning the option off only removes the permissions from the app registration's declared list. Consent that was already granted stays active until someone revokes it.
+
+```typescript
+import { EntraIDResources } from '@drunk-pulumi/azure-components';
+
+new EntraIDResources('identity', {
+  pulumiDeployers: {
+    'azure-deployer': { enableEntraDeployment: false },
+    'entra-deployer': { enableAzureDeployment: false, enableEntraDeployment: true },
+    'intune-deployer': { enableAzureDeployment: false, enableIntuneDeployment: true },
+  },
+});
+```
+
+The example leaves out `federatedCredentials`, which each deployer needs. An `intune-deployer` set up this way suits Intune policies but not MDMRoles, which also needs the Entra option.
 
 ## Upgrading to the least-privilege role map (v1.7.0, MINOR)
 

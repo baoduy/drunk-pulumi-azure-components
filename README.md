@@ -167,7 +167,7 @@ Building blocks (import from the module, e.g. `@drunk-pulumi/azure-components/va
 
 ## Runtime architecture
 
-![Your Pulumi program creates the entry points and the access-group components inside its own process; they reach Azure Resource Manager through the azure-native provider, and Microsoft Graph (Entra ID directory, PIM for Groups, Intune RBAC) through the azuread provider and the @drunk-pulumi/azure-providers dynamic providers.](doc/diagrams/runtime.svg)
+![Your Pulumi program creates the entry points and the access-group components inside its own process; they reach Azure Resource Manager through the azure-native provider, and Microsoft Graph (Entra ID directory, PIM for Groups, Intune RBAC) through the azuread provider and the @drunk-pulumi/azure-providers dynamic providers.](docs/diagrams/runtime.svg)
 
 The package runs inside your Pulumi program. It crosses two trust boundaries: Azure Resource Manager (resources, Azure RBAC, Key Vault data) and Microsoft Graph (Entra ID groups and directory roles, PIM for Groups, Intune roles). The dynamic providers of `@drunk-pulumi/azure-providers` sign in with `DefaultAzureCredential`; the `azuread` and `azure-native` providers use their own provider configuration.
 
@@ -236,7 +236,7 @@ Group names follow `ROL <STACK> <NAME>`, upper case. `→` means "is a member of
 
 ### SRE and MDM groups (`ROL INFRA`)
 
-`AzSRERoles`, `MDMRoles` and `InfraRoles` (which creates both from one set of inputs) are in the `azAd` module (`@drunk-pulumi/azure-components/azAd`). They create 8 fixed, role-assignable groups for the SRE, MDM and audit teams, with their Entra, Azure and Intune roles and, with `enablePIM: true`, their PIM policies. These groups are not linked to the env roles. Setup, the deploying identity's permissions and the manual steps: [Entra ID Groups for SRE and MDM Teams](doc/azAd/SRE-MDM-Access-Guide.md).
+`AzSRERoles`, `MDMRoles` and `InfraRoles` (which creates both from one set of inputs) are in the `azAd` module (`@drunk-pulumi/azure-components/azAd`). They create 8 fixed, role-assignable groups for the SRE, MDM and audit teams, with their Entra, Azure and Intune roles and, with `enablePIM: true`, their PIM policies. These groups are not linked to the env roles. Setup, the deploying identity's permissions and the manual steps: [Entra ID Groups for SRE and MDM Teams](docs/azAd/SRE-MDM-Access-Guide.md).
 
 | # | Group | Made by | Description |
 |---|---|---|---|

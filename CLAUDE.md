@@ -52,4 +52,4 @@ Package manager is **pnpm** (`packageManager: pnpm@11.3.0`). Do not run `npm ins
 - `README.md` — public-facing component catalog.
 - `SECURITY.md` — disclosure policy.
 - `.github/copilot-instructions.md`, `.github/COPILOT_GUIDELINES.md` — additional contributor guidance shared with Copilot.
-- `doc/` — generated component documentation.
+- `docs/` — generated component documentation.

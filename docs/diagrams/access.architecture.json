@@ -1,0 +1,498 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Who gets access: the four kinds of access the package creates",
+    "locale": "en",
+    "output": "access.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/baoduy/drunk-pulumi-azure-components",
+      "provider": "github",
+      "revision": "9924898558b6d3d0928832ad1407340fd72b79fb"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4,
+    "cellW": 210,
+    "cellH": 76,
+    "gapX": 190,
+    "gapY": 44
+  },
+  "components": [
+    {
+      "id": "program",
+      "type": "frontend",
+      "label": "Your Pulumi program",
+      "sublabel": "EntraIDResources, ResourceBuilder",
+      "detail": "The entry points build every group and grant below inside your own Pulumi process.",
+      "sources": [
+        {
+          "path": "src/EntraIDResources.ts",
+          "line": 57
+        }
+      ],
+      "row": 2,
+      "col": 0,
+      "size": [
+        210,
+        76
+      ]
+    },
+    {
+      "id": "envPair",
+      "type": "security",
+      "label": "Env group pair",
+      "sublabel": "CONTRIBUTOR nested in READONLY",
+      "detail": "A GroupRole pair per stack, for components with no groups of their own.",
+      "sources": [
+        {
+          "path": "src/azAd/GroupRole.ts",
+          "line": 58
+        }
+      ],
+      "row": 0,
+      "col": 1,
+      "size": [
+        210,
+        76
+      ]
+    },
+    {
+      "id": "rsGroup",
+      "type": "backend",
+      "label": "RsGroup",
+      "sublabel": "rsRoleDefinitions lists",
+      "detail": "Grants the env pair only the lists in roleAssignments, at resource-group scope; refuses aks, keyVault, logs and serviceBus.",
+      "sources": [
+        {
+          "path": "src/common/RsGroup.ts",
+          "line": 54
+        },
+        {
+          "path": "src/common/RsGroup.ts",
+          "line": 16
+        }
+      ],
+      "row": 0,
+      "col": 2,
+      "size": [
+        210,
+        76
+      ]
+    },
+    {
+      "id": "kvGroups",
+      "type": "security",
+      "label": "Key Vault groups",
+      "sublabel": "-KV CONTRIBUTOR, -KV READONLY",
+      "detail": "The vault's own pair; components reach the vault only through its readOnly group.",
+      "sources": [
+        {
+          "path": "src/vault/KeyVault.ts",
+          "line": 133
+        }
+      ],
+      "row": 1,
+      "col": 1,
+      "size": [
+        210,
+        76
+      ]
+    },
+    {
+      "id": "dedicated",
+      "type": "security",
+      "label": "Other dedicated groups",
+      "sublabel": "-AKS, -SB, -LOGS, -ADMIN, JIT",
+      "detail": "AzKubernetes, ServiceBus, Logs, the database admins and VirtualMachine JIT; never linked to the env pair.",
+      "sources": [
+        {
+          "path": "src/aks/AzKubernetes.ts",
+          "line": 350
+        },
+        {
+          "path": "src/services/ServiceBus.ts",
+          "line": 128
+        }
+      ],
+      "row": 2,
+      "col": 1,
+      "size": [
+        210,
+        76
+      ]
+    },
+    {
+      "id": "identities",
+      "type": "backend",
+      "label": "Component identities",
+      "sublabel": "default and CMK identities",
+      "detail": "The shared default identity and the own identities of encrypting components join the vault readOnly group.",
+      "sources": [
+        {
+          "path": "src/vault/helpers.ts",
+          "line": 17
+        },
+        {
+          "path": "src/base/BaseResourceComponent.ts",
+          "line": 101
+        }
+      ],
+      "row": 1,
+      "col": 0,
+      "size": [
+        210,
+        76
+      ]
+    },
+    {
+      "id": "infra",
+      "type": "security",
+      "label": "ROL INFRA groups",
+      "sublabel": "8 role-assignable; PIM on 3, 4, 6, 7",
+      "detail": "AzSRERoles and MDMRoles; PIM settings come from each group's pim, the component-wide pim, then the built-in ones.",
+      "sources": [
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 106
+        },
+        {
+          "path": "src/azAd/MDMRoles.ts",
+          "line": 78
+        },
+        {
+          "path": "src/azAd/helpers/infraRoleGroup.ts",
+          "line": 75
+        }
+      ],
+      "row": 3,
+      "col": 1,
+      "size": [
+        210,
+        76
+      ]
+    },
+    {
+      "id": "deployer",
+      "type": "security",
+      "label": "InfraPulumiDeployer",
+      "sublabel": "service principal Pulumi runs as",
+      "detail": "Owner on the stack's subscription and subscriptionIds; Graph permissions declared, consented by hand.",
+      "sources": [
+        {
+          "path": "src/azAd/InfraPulumiDeployer.ts",
+          "line": 88
+        }
+      ],
+      "row": 4,
+      "col": 1,
+      "size": [
+        210,
+        76
+      ]
+    },
+    {
+      "id": "arm",
+      "type": "cloud",
+      "label": "Azure RBAC",
+      "sublabel": "resource, group, subscription scope",
+      "sources": [
+        {
+          "path": "src/azAd/RoleAssignment.ts",
+          "line": 21
+        }
+      ],
+      "row": 1,
+      "col": 3,
+      "size": [
+        210,
+        76
+      ]
+    },
+    {
+      "id": "entra",
+      "type": "external",
+      "label": "Entra ID roles and PIM",
+      "sublabel": "directory roles, PIM for Groups",
+      "sources": [
+        {
+          "path": "src/azAd/helpers/infraRoleGroup.ts",
+          "line": 118
+        },
+        {
+          "path": "src/azAd/helpers/pim.ts",
+          "line": 118
+        }
+      ],
+      "row": 3,
+      "col": 3,
+      "size": [
+        210,
+        76
+      ]
+    },
+    {
+      "id": "intune",
+      "type": "external",
+      "label": "Intune RBAC",
+      "sublabel": "custom and built-in roles",
+      "sources": [
+        {
+          "path": "src/azAd/MDMRoles.ts",
+          "line": 124
+        }
+      ],
+      "row": 4,
+      "col": 3,
+      "size": [
+        210,
+        76
+      ]
+    },
+    {
+      "id": "graph",
+      "type": "external",
+      "label": "Microsoft Graph permissions",
+      "sublabel": "admin consent by hand",
+      "sources": [
+        {
+          "path": "src/azAd/InfraPulumiDeployer.ts",
+          "line": 92
+        }
+      ],
+      "row": 5,
+      "col": 3,
+      "size": [
+        210,
+        76
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Azure Resource Manager",
+      "wraps": [
+        "arm"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Microsoft Graph tenant",
+      "wraps": [
+        "entra",
+        "intune",
+        "graph"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "from": "program",
+      "to": "envPair",
+      "label": "groupRoles entry",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/EntraIDResources.ts",
+          "line": 68
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "from": "envPair",
+      "to": "rsGroup",
+      "label": "given as groupRoles",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/common/RsGroup.ts",
+          "line": 55
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "from": "rsGroup",
+      "to": "arm",
+      "label": "role lists on the group",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "src/common/RsGroup.ts",
+          "line": 61
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "from": "program",
+      "to": "kvGroups",
+      "label": "KeyVault",
+      "citations": [
+        {
+          "path": "src/vault/KeyVault.ts",
+          "line": 105
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "from": "kvGroups",
+      "to": "arm",
+      "label": "vault roles",
+      "citations": [
+        {
+          "path": "src/vault/KeyVault.ts",
+          "line": 161
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "from": "identities",
+      "to": "kvGroups",
+      "label": "join readOnly",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "src/vault/helpers.ts",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "from": "program",
+      "to": "dedicated",
+      "label": "resource components",
+      "citations": [
+        {
+          "path": "src/aks/AzKubernetes.ts",
+          "line": 353
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "from": "dedicated",
+      "to": "arm",
+      "label": "roles on own resource",
+      "citations": [
+        {
+          "path": "src/services/ServiceBus.ts",
+          "line": 148
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "from": "program",
+      "to": "infra",
+      "label": "infraRoles entry",
+      "citations": [
+        {
+          "path": "src/EntraIDResources.ts",
+          "line": 95
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "from": "infra",
+      "to": "entra",
+      "label": "directory roles, PIM",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "src/azAd/helpers/infraRoleGroup.ts",
+          "line": 120
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "from": "infra",
+      "to": "arm",
+      "label": "subscription roles",
+      "citations": [
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 195
+        }
+      ]
+    },
+    {
+      "id": "c12",
+      "from": "infra",
+      "to": "intune",
+      "label": "Intune roles",
+      "citations": [
+        {
+          "path": "src/azAd/MDMRoles.ts",
+          "line": 141
+        }
+      ]
+    },
+    {
+      "id": "c13",
+      "from": "program",
+      "to": "deployer",
+      "label": "pulumiDeployers entry",
+      "citations": [
+        {
+          "path": "src/EntraIDResources.ts",
+          "line": 96
+        }
+      ]
+    },
+    {
+      "id": "c14",
+      "from": "deployer",
+      "to": "arm",
+      "label": "Owner",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "src/azAd/InfraPulumiDeployer.ts",
+          "line": 99
+        }
+      ]
+    },
+    {
+      "id": "c15",
+      "from": "deployer",
+      "to": "graph",
+      "label": "declares permissions",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "src/azAd/InfraPulumiDeployer.ts",
+          "line": 92
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Never linked",
+      "items": [
+        "Dedicated and Key Vault groups never join the env pair, and the env pair never joins them.",
+        "RsGroup refuses the aks, keyVault, logs and serviceBus lists at resource-group scope."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Refused before deploy",
+      "items": [
+        "A PIM group that needs approval with no approver stops the deploy before any resource registers.",
+        "A deployer with both options off is refused the same way."
+      ]
+    }
+  ]
+}

@@ -2,6 +2,14 @@
 
 This directory contains auto-generated documentation for all source files in the `src/` directory of the drunk-pulumi-azure-components project.
 
+## Hand-written guides
+
+These pages are written by hand; the generator does not touch them.
+
+- [Component pages](components/README.md) — one page per component: what it is, a working example and its role map.
+- [Access and permissions reference](access-and-permissions.md) — every group, role and PIM setting the package creates, per component and per role.
+- [Entra ID Groups for SRE and MDM Teams](azAd/SRE-MDM-Access-Guide.md) — setting up the `ROL INFRA` groups.
+
 ## Overview
 
 The documentation is automatically generated using TypeScript AST parsing to extract:

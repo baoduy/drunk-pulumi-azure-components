@@ -16,12 +16,22 @@ export interface InfraRolesArgs extends Pick<AzSRERolesArgs, SharedRoleArgs> {
 
 /** Creates the SRE and MDM roles components from one set of inputs and returns both sets of groups. */
 export class InfraRoles extends BaseComponent<InfraRolesArgs> {
-  public readonly sre!: ReturnType<AzSRERoles['getOutputs']>;
-  public readonly mdm!: ReturnType<MDMRoles['getOutputs']>;
+  /** The SRE groups. */
+  public readonly sre: ReturnType<AzSRERoles['getOutputs']>;
+  /** The MDM groups. */
+  public readonly mdm: ReturnType<MDMRoles['getOutputs']>;
 
   constructor(name: string, args: InfraRolesArgs, opts?: pulumi.ComponentResourceOptions) {
     super(getComponentResourceType('InfraRoles'), name, args, opts);
-    throw new Error('Not implemented: InfraRoles');
+
+    const { sre, mdm, enablePIM, approvers, owners } = args;
+    const shared = { enablePIM, approvers, owners };
+    const childOpts = { ...this.childOpts, parent: this };
+
+    this.sre = new AzSRERoles(`${name}-sre`, { ...sre, ...shared }, childOpts).getOutputs();
+    this.mdm = new MDMRoles(`${name}-mdm`, { ...mdm, ...shared }, childOpts).getOutputs();
+
+    this.registerOutputs();
   }
 
   public getOutputs() {

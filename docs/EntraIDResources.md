@@ -1,22 +1,68 @@
 # EntraIDResources
 
-`EntraIDResources` is the package-root entry point for everything in Entra ID: keyed groups, contributor/readOnly group pairs, app registrations, one set of SRE and MDM infra roles, and Pulumi deployer identities.
+`EntraIDResources` creates everything a stack needs in Entra ID from one call: keyed security groups, contributor/readOnly group pairs, app registrations, one set of SRE and MDM infra roles, and Pulumi deployer identities.
 
 ```typescript
 import { EntraIDResources } from '@drunk-pulumi/azure-components';
 ```
 
-## 🚀 Usage
+> **Status:** stable
+> **Also created by:** entry point; nothing else creates it.
+
+## 🧭 Where it sits
+
+`EntraIDResources` comes first, and a stack usually has two of them:
+
+1. **Groups first.** One `EntraIDResources` creates the env group pair and any extra groups. Its `groupRoles.<key>` feeds `ResourceBuilder.groupRoles`, which needs it before it creates the vault.
+2. [ResourceBuilder](ResourceBuilder.md) creates the resource group and vault.
+3. **Apps after.** A second `EntraIDResources` takes `rs.vaultInfo` for app registrations and deployers that keep their ids and secrets in that vault. It joins the first one's groups through `memberof`.
+4. [AppResources](AppResources.md) creates the rest.
+
+| Output of `EntraIDResources` | Feeds |
+|---|---|
+| `groupRoles.<key>` | `ResourceBuilder.groupRoles` (and `AppResources.groupRoles` through `rs.getOutputs()`) |
+| `groups.<key>` | `memberof` of an app registration in another `EntraIDResources` |
+
+The full one-stack example is in the [README](../README.md#example-one-stack-with-all-three).
+
+## 🚀 Quick start
 
 ```typescript
-import { EntraIDResources } from '@drunk-pulumi/azure-components';
+import { EntraIDResources, ResourceBuilder } from '@drunk-pulumi/azure-components';
 
 const entra = new EntraIDResources('my-stack', {
   groups: { ops: { members: ['<ops user object id>'] } },
-  groupRoles: { env: { contributor: { members: ['<developer object id>'] } } },
+  groupRoles: { env: { contributor: { members: ['<deployer object id>'] } } },
+});
+
+const rs = new ResourceBuilder('my-stack', {
+  groupRoles: entra.groupRoles.env,
+  vaultCreate: { groupMembers: { contributor: ['<deployer object id>'] } },
+});
+
+const apps = new EntraIDResources('my-stack-apps', {
+  vaultInfo: rs.vaultInfo,
+  appRegistrations: {
+    api: { servicePrincipal: { enable: true }, memberof: [entra.groups.ops] },
+  },
+});
+
+export const outputs = { entra: entra.getOutputs(), apps: apps.getOutputs() };
+```
+
+## 🏭 Production example
+
+`EntraIDResources` has no prd check of its own. The example adds the infra roles with PIM and a deployer that signs in from GitHub Actions.
+
+```typescript
+const infra = new EntraIDResources('infra', {
+  groupRoles: { env: {} },
+  appRegistrations: {
+    api: { servicePrincipal: { enable: true }, memberOfGroups: ['env.readOnly'] }, // joins this component's group by key
+  },
   infraRoles: {
-    enablePIM: true,
-    approvers: ['<approver group object id>'],
+    enablePIM: true,                               // eligible, not standing, membership
+    approvers: ['<approver group object id>'],     // required with PIM
     sre: {
       subscriptions: [
         { id: '<non-prod subscription id>', isPrd: false },
@@ -31,7 +77,7 @@ const entra = new EntraIDResources('my-stack', {
   pulumiDeployers: {
     deployer: {
       enableIntuneDeployment: true,
-      federatedCredentials: [
+      federatedCredentials: [                      // no stored secret
         {
           name: 'github-main',
           issuer: 'https://token.actions.githubusercontent.com',
@@ -41,47 +87,72 @@ const entra = new EntraIDResources('my-stack', {
     },
   },
 });
-
-export const entraOutputs = entra.getOutputs(); // groups, groupRoles, appRegistrations, infraRoles, pulumiDeployers
 ```
 
-Each entry builds one component, keyed by the record key:
+## ⚙️ Inputs
 
-| Entry | Builds | Output |
-|---|---|---|
-| `groups` | one [AzRole](azAd/AzRole.md) per key | `groups.<key>` |
-| `groupRoles` | one [GroupRole](azAd/GroupRole.md) pair per key | `groupRoles.<key>.contributor` / `.readOnly` |
-| `appRegistrations` | one [AppRegistration](azAd/AppRegistration.md) per key | `appRegistrations.<key>` |
-| `infraRoles` | one [InfraRoles](azAd/InfraRoles.md) | `infraRoles.sre` / `.mdm`; `undefined` when not given |
-| `pulumiDeployers` | one [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) per key | `pulumiDeployers.<key>` |
-
-- **Joining groups by key.** An app registration joins this component's groups with `memberOfGroups`: a `groups` key (`'ops'`) or `<groupRoles key>.contributor` / `.readOnly` (`'env.readOnly'`). Its service principal is the member. Groups of another `EntraIDResources` are joined through `memberof`.
-- **Vault.** `vaultInfo` is passed to every app registration and deployer that does not name its own.
-- **Order.** `ResourceBuilder` needs the group roles before it creates the vault, and app registrations that store secrets need that vault. So a stack usually has two of these components: groups first, apps after. The [README example](../README.md#example-one-stack-with-all-three) shows the pattern.
-
-## 🔐 Role map
-
-`EntraIDResources` grants nothing itself. Each entry carries the role map of the component it builds:
-
-| Entry | Groups and names | Roles | PIM |
+| Input | Type | Default | What it does |
 |---|---|---|---|
-| `groups` | `ROL <STACK> <KEY>` ([AzRole](azAd/AzRole.md)) | none | per group, `enablePIM` |
-| `groupRoles` | `ROL <STACK> <KEY> CONTRIBUTOR` → `ROL <STACK> <KEY> READONLY` ([GroupRole](azAd/GroupRole.md)) | none here; [RsGroup](common/RsGroup.md) grants the env pair its role lists | none |
-| `appRegistrations` | `ROL <STACK> <KEY>-<ROLE VALUE>` per app role ([AppRegistration](azAd/AppRegistration.md)) | the service principal's `roleAssignments` | none |
-| `infraRoles` | the 8 `ROL INFRA …` groups ([AzSRERoles](azAd/AzSRERoles.md), [MDMRoles](azAd/MDMRoles.md)) | Entra, Azure and Intune roles | groups 3, 4, 6, 7 with `enablePIM` |
-| `pulumiDeployers` | none; one service principal per key | `Owner` on the subscriptions, Graph permissions ([InfraPulumiDeployer](azAd/InfraPulumiDeployer.md)) | none |
+| `groups` | `Record<string, AzRoleArgs>` | `{}` | One [AzRole](azAd/AzRole.md) per key: `ROL <STACK> <KEY>`. |
+| `groupRoles` | `Record<string, GroupRoleArgs>` | `{}` | One [GroupRole](azAd/GroupRole.md) pair per key. |
+| `appRegistrations` | `Record<string, AppRegistrationArgs & { memberOfGroups? }>` | `{}` | One [AppRegistration](azAd/AppRegistration.md) per key. `vaultInfo` defaults to the component's. |
+| `appRegistrations.<key>.memberOfGroups` | `string[]` | — | Groups of this component the app's service principal joins: a `groups` key (`'ops'`) or `<groupRoles key>.contributor` / `.readOnly` (`'env.readOnly'`). Added to the app's `memberof`. |
+| `infraRoles` | `InfraRolesArgs` | — | One [InfraRoles](azAd/InfraRoles.md): the SRE and MDM groups under their fixed, tenant-wide names. |
+| `pulumiDeployers` | `Record<string, InfraPulumiDeployerArgs>` | `{}` | One [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) per key. `vaultInfo` defaults to the component's. |
+| `vaultInfo` | `VaultInfoInputs` | — | The vault given to every app registration and deployer that does not name its own. See [Common inputs](types.md). |
 
-## ⚠️ Gotchas & limits
+## 📤 Outputs
 
-- **Refused before anything is created.** Bad `infraRoles` (a missing PIM approver, a PIM setting outside its limits) and a deployer with both deployment options off stop the deploy before any child of this component is created.
-- **Unknown group keys.** A `memberOfGroups` key that names no group of this component fails `pulumi preview`, listing the known keys. Setting `memberOfGroups` with `servicePrincipal.enable: false` fails too.
-- **Deployer keys.** A `pulumiDeployers` key must differ from every `appRegistrations` key on the same component. Both store their ids in the same vault under that key (`<key>-client-id`, `<key>-principal-id`), so the same key makes them collide. The code does not check this.
+`getOutputs()` returns the same five properties that are also public on the instance:
+
+| Property | Type | Notes |
+|---|---|---|
+| `groups` | `Record<string, { objectId, displayName }>` | one per `groups` key |
+| `groupRoles` | `Record<string, GroupRoleOutputTypes>` | `groupRoles.<key>.contributor` / `.readOnly` |
+| `appRegistrations` | `Record<string, AppRegistration outputs>` | one per `appRegistrations` key |
+| `infraRoles` | `InfraRoles` outputs \| `undefined` | `sre` / `mdm`; `undefined` when `infraRoles` is not given |
+| `pulumiDeployers` | `Record<string, InfraPulumiDeployer outputs>` | one per `pulumiDeployers` key |
+
+## 🧱 What it creates
+
+| Resource | Type | Created when |
+|---|---|---|
+| `<key>` security group | [AzRole](azAd/AzRole.md) | per `groups` key |
+| `<key>` group pair | [GroupRole](azAd/GroupRole.md) | per `groupRoles` key |
+| `<key>` app registration | [AppRegistration](azAd/AppRegistration.md) | per `appRegistrations` key |
+| the infra roles groups | [InfraRoles](azAd/InfraRoles.md) | `infraRoles` is set |
+| `<key>` deployer identity | [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) | per `pulumiDeployers` key |
+
+Each child is named by its record key (the infra roles by the component's name), not prefixed with the component's name.
+
+## 🌍 dev vs prd
+
+| Check | dev / sandbox | prd |
+|---|---|---|
+| `EntraIDResources` itself | no check | no check |
+
+`InfraRoles` separates non-prod and prod subscriptions by each entry's own `isPrd`, not by the stack. See [InfraRoles](azAd/InfraRoles.md).
+
+## 🔐 Security and access
+
+- **Identity:** app registrations and deployers each get a service principal; see their pages.
+- **Encryption:** none.
+- **Secrets written to the vault:** the app registrations and deployers write their ids (and any client secret) into their `vaultInfo` under their key. `EntraIDResources` itself writes none.
+- **Deployers:** they sign in with federated credentials and get no client secret unless `enableClientSecret` is on. Limit who can change their federated credentials, since those grant everything the identity holds.
+
+**Role map:** None — this component grants no roles itself. Each entry carries the role map of the component it builds: [AzRole](azAd/AzRole.md), [GroupRole](azAd/GroupRole.md), [AppRegistration](azAd/AppRegistration.md), [InfraRoles](azAd/InfraRoles.md), [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md).
+
+## ⚠️ Gotchas and limits
+
+- **Refused before anything is created.** Invalid `infraRoles` and invalid deployer args throw before any child of the component is created.
+- **Unknown group keys.** A `memberOfGroups` key that names no group of this component throws and lists the known keys. `memberOfGroups` with `servicePrincipal.enable: false` throws too.
+- **Other components' groups.** `memberOfGroups` only names this component's keys. Join groups of another `EntraIDResources` with `memberof`.
+- **Deployer and app keys.** A `pulumiDeployers` key must differ from every `appRegistrations` key on the same component: both write `<key>`-named vault secrets (`client-id`, `principal-id`), so the same key makes them collide. The code does not check this.
 - **One set of infra roles per tenant.** The `ROL INFRA` names are fixed. Give `infraRoles` to one `EntraIDResources` only, and do not also deploy a standalone [InfraRoles](azAd/InfraRoles.md).
-- **Deployer client secrets.** Deployers sign in with federated credentials and get no client secret unless `enableClientSecret` is on.
 
 ## 🔗 Reference
 
-- Generated API page: none yet (the docs generator has not written one).
-- Related: [ResourceBuilder](ResourceBuilder.md), [AppResources](AppResources.md), and every component in the table above.
-- Guide: [Entra ID Groups for SRE and MDM Teams](azAd/SRE-MDM-Access-Guide.md).
-- All groups and roles in one place: [Access and permissions reference](access-and-permissions.md).
+- Source: `src/EntraIDResources.ts`
+- Related: [ResourceBuilder](ResourceBuilder.md), [AppResources](AppResources.md), [Common inputs](types.md)
+- Guide: [Entra ID Groups for SRE and MDM Teams](azAd/SRE-MDM-Access-Guide.md)
+- All groups and roles: [Access and permissions reference](access-and-permissions.md)

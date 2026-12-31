@@ -1,31 +1,9 @@
-# IoTHub.ts
+# IoTHub
 
-**File Path:** `app/IoTHub.ts`
+Creates an Azure IoT Hub.
 
-## Purpose
+```typescript
+import { IoTHub } from '@drunk-pulumi/azure-components/app';
+```
 
-Provides io t hub functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/iothub`
-- `@pulumi/pulumi`
-- `../base`
-- `../types`
-
-## Classes
-
-### IoTHub
-
-IoTHub class implementation.
-
-## Interfaces
-
-### IoTHubArgs
-
-IoTHubArgs interface definition.
-
-## Exports
-
-- `IoTHubArgs`
-- `IoTHub`
+> Page in progress — tracked in DRK-2876.

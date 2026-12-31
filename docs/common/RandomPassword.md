@@ -1,33 +1,9 @@
-# RandomPassword.ts
+# RandomPassword
 
-**File Path:** `common/RandomPassword.ts`
+Generates a random password.
 
-## Purpose
+```typescript
+import { RandomPassword } from '@drunk-pulumi/azure-components/common';
+```
 
-Provides random password functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/pulumi`
-- `@pulumi/random`
-- `../base/helpers`
-- `../types`
-- `../vault/VaultSecret`
-- `../base/BaseComponent`
-
-## Classes
-
-### RandomPassword
-
-RandomPassword class implementation.
-
-## Interfaces
-
-### RandomPasswordArgs
-
-RandomPasswordArgs interface definition.
-
-## Exports
-
-- `RandomPasswordArgs`
-- `RandomPassword`
+> Page in progress — tracked in DRK-2876.

@@ -1,30 +1,9 @@
-# SshGenerator.ts
+# SshGenerator
 
-**File Path:** `common/SshGenerator.ts`
+Generates an SSH key pair through the `@drunk-pulumi/azure-providers` SSH provider.
 
-## Purpose
+```typescript
+import { SshGenerator } from '@drunk-pulumi/azure-components/common';
+```
 
-if vaultInfo is provided this password will be added into Key vault together with public key and private key */
-
-## Dependencies
-
-- `@drunk-pulumi/azure-providers`
-- `@pulumi/pulumi`
-- `../base`
-
-## Classes
-
-### SshGenerator
-
-SshGenerator class implementation.
-
-## Interfaces
-
-### SshGeneratorArgs
-
-SshGeneratorArgs interface definition.
-
-## Exports
-
-- `SshGeneratorArgs`
-- `SshGenerator`
+> Page in progress — tracked in DRK-2876.

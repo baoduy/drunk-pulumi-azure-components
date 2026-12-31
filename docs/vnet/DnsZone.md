@@ -1,43 +1,9 @@
-# DnsZone.ts
+# DnsZone
 
-**File Path:** `vnet/DnsZone.ts`
+Creates a public Azure DNS zone, its records and its child zones.
 
-## Purpose
+```typescript
+import { DnsZone } from '@drunk-pulumi/azure-components/vnet';
+```
 
-Provides dns zone functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/dns`
-- `@pulumi/pulumi`
-- `../base/BaseComponent`
-- `../base/helpers`
-- `../types`
-- `./helpers`
-
-## Classes
-
-### DnsZone
-
-DnsZone class implementation.
-
-## Interfaces
-
-### DnsZoneArgs
-
-DnsZoneArgs interface definition.
-
-## Types
-
-### DnsZoneRecordArgs
-
-DnsZoneRecordArgs type definition.
-
-### DnsZoneProps
-
-DnsZoneProps type definition.
-
-## Exports
-
-- `DnsZoneArgs`
-- `DnsZone`
+> Page in progress — tracked in DRK-2876.

@@ -1,52 +1,9 @@
-# PrivateEndpoint.ts
+# PrivateEndpoint
 
-**File Path:** `vnet/PrivateEndpoint.ts`
+Creates a private endpoint for an Azure resource and a private DNS zone linked to its virtual network.
 
-## Purpose
+```typescript
+import { PrivateEndpoint } from '@drunk-pulumi/azure-components/vnet';
+```
 
-Provides private endpoint functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/network`
-- `@pulumi/pulumi`
-- `../base/BaseComponent`
-- `../base/helpers`
-- `../helpers`
-- `../types`
-- `./helpers`
-- `./PrivateDnsZone`
-
-## Classes
-
-### PrivateEndpoint
-
-PrivateEndpoint class implementation.
-
-## Interfaces
-
-### PrivateEndpointArgs
-
-PrivateEndpointArgs interface definition.
-
-## Types
-
-### PrivateEndpointServices
-
-PrivateEndpointServices type definition.
-
-### StorageEndpointTypes
-
-StorageEndpointTypes type definition.
-
-### PrivateEndpointType
-
-PrivateEndpointType type definition.
-
-## Exports
-
-- `PrivateEndpointServices`
-- `StorageEndpointTypes`
-- `PrivateEndpointType`
-- `PrivateEndpointArgs`
-- `PrivateEndpoint`
+> Page in progress — tracked in DRK-2876.

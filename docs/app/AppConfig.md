@@ -1,33 +1,9 @@
-# AppConfig.ts
+# AppConfig
 
-**File Path:** `app/AppConfig.ts`
+Creates an Azure App Configuration store, with optional replicas in other regions, and writes its connection strings to Key Vault.
 
-## Purpose
+```typescript
+import { AppConfig } from '@drunk-pulumi/azure-components/app';
+```
 
-Provides app config functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/appconfiguration`
-- `@pulumi/pulumi`
-- `../base`
-- `../types`
-- `../vault`
-- `../vnet/PrivateEndpoint`
-
-## Classes
-
-### AppConfig
-
-AppConfig class implementation.
-
-## Interfaces
-
-### AppConfigArgs
-
-AppConfigArgs interface definition.
-
-## Exports
-
-- `AppConfigArgs`
-- `AppConfig`
+> Page in progress — tracked in DRK-2876.

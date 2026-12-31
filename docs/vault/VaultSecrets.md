@@ -1,39 +1,9 @@
-# VaultSecrets.ts
+# VaultSecrets
 
-**File Path:** `vault/VaultSecrets.ts`
+Writes a set of secrets to Key Vault.
 
-## Purpose
+```typescript
+import { VaultSecrets } from '@drunk-pulumi/azure-components/vault';
+```
 
-Provides vault secrets functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/pulumi`
-- `../base/BaseComponent`
-- `../base/helpers`
-- `../types`
-- `./VaultSecret`
-
-## Classes
-
-### VaultSecrets
-
-VaultSecrets class implementation.
-
-## Interfaces
-
-### VaultSecretsArgs
-
-VaultSecretsArgs interface definition.
-
-## Types
-
-### VaultSecretResult
-
-VaultSecretResult type definition.
-
-## Exports
-
-- `VaultSecretResult`
-- `VaultSecretsArgs`
-- `VaultSecrets`
+> Page in progress — tracked in DRK-2876.

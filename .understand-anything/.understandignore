@@ -11,8 +11,8 @@
 # with redundant compiled nodes. Repopulated by `pnpm build`.
 bin/
 
-# Generated component docs (92 files, regenerable via `pnpm docs`). Redundant
-# with the source analysis they are derived from.
+# Hand-written component docs and guides (published on GitHub Pages). Prose
+# about the source, not source itself.
 docs/
 
 # Local tooling / scratch

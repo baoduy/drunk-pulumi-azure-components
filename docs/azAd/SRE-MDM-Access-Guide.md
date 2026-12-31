@@ -114,7 +114,7 @@ The identity that runs `pulumi up` needs:
 - **Microsoft Graph permissions** to manage groups, directory roles, PIM for Groups and Intune roles.
 - **`Directory.Read.All`**: with PIM on, the component looks up each approver to tell a user from a group.
 
-[InfraPulumiDeployer](../components/InfraPulumiDeployer.md) creates an identity with `Owner` on the subscriptions and these Graph permissions (turn on `enableIntuneDeployment` for the Intune ones); a Global Administrator still grants admin consent, and it does not get the Privileged Role Administrator role.
+[InfraPulumiDeployer](InfraPulumiDeployer.md) creates an identity with `Owner` on the subscriptions and these Graph permissions (turn on `enableIntuneDeployment` for the Intune ones); a Global Administrator still grants admin consent, and it does not get the Privileged Role Administrator role.
 
 Intune roles are created by the dynamic providers of `@drunk-pulumi/azure-providers`, which run inside your Pulumi program and sign in with `DefaultAzureCredential` (Azure CLI login, environment variables or a managed identity). The `azuread` and `azure-native` providers use their own provider configuration. Both sign-ins need the rights above.
 
@@ -196,7 +196,7 @@ export const sreReaderGroupId = entra.infraRoles?.sre.reader.objectId;
 export const mdmAdminGroupId = entra.infraRoles?.mdm.admin.objectId;
 ```
 
-It creates the same groups and roles as the `InfraRoles` program above. The group names are tenant-wide, so create one set: either the standalone components or one `infraRoles` entry. Component pages: [InfraRoles](../components/InfraRoles.md), [EntraIDResources](../components/EntraIDResources.md).
+It creates the same groups and roles as the `InfraRoles` program above. The group names are tenant-wide, so create one set: either the standalone components or one `infraRoles` entry. Component pages: [InfraRoles](InfraRoles.md), [EntraIDResources](../EntraIDResources.md).
 
 ### Inputs
 

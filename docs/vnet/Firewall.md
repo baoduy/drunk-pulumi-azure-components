@@ -1,39 +1,9 @@
-# Firewall.ts
+# Firewall
 
-**File Path:** `vnet/Firewall.ts`
+Creates an Azure Firewall and its firewall policy with rule collection groups.
 
-## Purpose
+```typescript
+import { Firewall } from '@drunk-pulumi/azure-components/vnet';
+```
 
-Provides firewall functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/network`
-- `@pulumi/azure-native/types/input`
-- `@pulumi/pulumi`
-- `../base`
-- `../types`
-
-## Classes
-
-### Firewall
-
-Firewall class implementation.
-
-## Interfaces
-
-### FirewallArgs
-
-FirewallArgs interface definition.
-
-## Types
-
-### RulePolicyArgs
-
-RulePolicyArgs type definition.
-
-## Exports
-
-- `RulePolicyArgs`
-- `FirewallArgs`
-- `Firewall`
+> Page in progress — tracked in DRK-2876.

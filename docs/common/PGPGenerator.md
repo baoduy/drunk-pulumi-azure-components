@@ -1,36 +1,9 @@
-# PGPGenerator.ts
+# PGPGenerator
 
-**File Path:** `common/PGPGenerator.ts`
+Generates a PGP key pair through the `@drunk-pulumi/azure-providers` PGP provider.
 
-## Purpose
+```typescript
+import { PGPGenerator } from '@drunk-pulumi/azure-components/common';
+```
 
-Provides p g p generator functionality and related utilities.
-
-## Dependencies
-
-- `@drunk-pulumi/azure-providers`
-- `@pulumi/pulumi`
-- `../base/BaseResourceComponent`
-
-## Classes
-
-### PGPGenerator
-
-PGPGenerator class implementation.
-
-## Interfaces
-
-### PGPGeneratorArgs
-
-PGPGeneratorArgs interface definition.
-
-## Types
-
-### UserInfo
-
-UserInfo type definition.
-
-## Exports
-
-- `PGPGeneratorArgs`
-- `PGPGenerator`
+> Page in progress — tracked in DRK-2876.

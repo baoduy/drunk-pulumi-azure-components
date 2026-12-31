@@ -1,31 +1,9 @@
-# LogicApp.ts
+# LogicApp
 
-**File Path:** `app/LogicApp.ts`
+Creates an Azure Logic App workflow and its integration account.
 
-## Purpose
+```typescript
+import { LogicApp } from '@drunk-pulumi/azure-components/app';
+```
 
-Provides logic app functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/logic`
-- `@pulumi/pulumi`
-- `../base`
-- `../types`
-
-## Classes
-
-### LogicApp
-
-LogicApp class implementation.
-
-## Interfaces
-
-### LogicAppArgs
-
-LogicAppArgs interface definition.
-
-## Exports
-
-- `LogicAppArgs`
-- `LogicApp`
+> Page in progress — tracked in DRK-2876.

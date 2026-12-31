@@ -1,32 +1,9 @@
-# Basion.ts
+# Basion
 
-**File Path:** `vnet/Basion.ts`
+Creates an Azure Bastion host.
 
-## Purpose
+```typescript
+import { Basion } from '@drunk-pulumi/azure-components/vnet';
+```
 
-Provides basion functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/network`
-- `@pulumi/pulumi`
-- `../base/BaseComponent`
-- `../base/helpers`
-- `../types`
-
-## Classes
-
-### Basion
-
-Basion class implementation.
-
-## Interfaces
-
-### BasionArgs
-
-BasionArgs interface definition.
-
-## Exports
-
-- `BasionArgs`
-- `Basion`
+> Page in progress — tracked in DRK-2876.

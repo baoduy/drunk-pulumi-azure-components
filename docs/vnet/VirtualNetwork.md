@@ -1,46 +1,9 @@
-# VirtualNetwork.ts
+# Vnet
 
-**File Path:** `vnet/VirtualNetwork.ts`
+Creates a virtual network with its subnets, network security group, and optional NAT gateway and flow logs.
 
-## Purpose
+```typescript
+import { Vnet } from '@drunk-pulumi/azure-components/vnet';
+```
 
-Provides virtual network functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/network`
-- `@pulumi/azure-native/types/input`
-- `@pulumi/pulumi`
-- `../base`
-- `../types`
-- `./Basion`
-- `./Firewall`
-- `./helpers`
-- `./NetworkPeering`
-- `./RouteTable`
-- `./securityRules`
-- `./VpnGateway`
-
-## Classes
-
-### HubVnet
-
-HubVnet class implementation.
-
-## Interfaces
-
-### HubVnetArgs
-
-HubVnetArgs interface definition.
-
-## Types
-
-### SubnetArgs
-
-SubnetArgs type definition.
-
-## Exports
-
-- `SubnetArgs`
-- `HubVnetArgs`
-- `HubVnet`
+> Page in progress — tracked in DRK-2876.

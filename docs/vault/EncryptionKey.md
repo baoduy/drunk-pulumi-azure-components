@@ -1,32 +1,9 @@
-# EncryptionKey.ts
+# EncryptionKey
 
-**File Path:** `vault/EncryptionKey.ts`
+Creates a Key Vault key for customer-managed-key encryption.
 
-## Purpose
+```typescript
+import { EncryptionKey } from '@drunk-pulumi/azure-components/vault';
+```
 
-Provides encryption key functionality and related utilities.
-
-## Dependencies
-
-- `@drunk-pulumi/azure-providers`
-- `@pulumi/pulumi`
-- `../base/BaseComponent`
-- `../base/helpers`
-- `../types`
-
-## Classes
-
-### EncryptionKey
-
-EncryptionKey class implementation.
-
-## Interfaces
-
-### EncryptionKeyArgs
-
-EncryptionKeyArgs interface definition.
-
-## Exports
-
-- `EncryptionKeyArgs`
-- `EncryptionKey`
+> Page in progress — tracked in DRK-2876.

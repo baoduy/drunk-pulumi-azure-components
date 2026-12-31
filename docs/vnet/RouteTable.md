@@ -1,39 +1,9 @@
-# RouteTable.ts
+# RouteTable
 
-**File Path:** `vnet/RouteTable.ts`
+Creates a route table and its routes.
 
-## Purpose
+```typescript
+import { RouteTable } from '@drunk-pulumi/azure-components/vnet';
+```
 
-Provides route table functionality and related utilities.
-
-## Dependencies
-
-- `@pulumi/azure-native/network`
-- `@pulumi/pulumi`
-- `../base/BaseComponent`
-- `../base/helpers`
-- `../types`
-
-## Classes
-
-### RouteTable
-
-RouteTable class implementation.
-
-## Interfaces
-
-### RouteTableArgs
-
-RouteTableArgs interface definition.
-
-## Types
-
-### RouteArgs
-
-RouteArgs type definition.
-
-## Exports
-
-- `RouteArgs`
-- `RouteTableArgs`
-- `RouteTable`
+> Page in progress — tracked in DRK-2876.

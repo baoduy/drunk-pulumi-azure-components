@@ -14,7 +14,7 @@ Hardening is real but **partial** — don't market it as blanket "secure by defa
 | `__tests__/` | Jest unit tests. Mirrors `src/` layout. |
 | `pulumi-test/` | Integration fixture — exercises components against a real Pulumi stack. |
 | `bin/` | Build output (`tsc` target). **Never hand-edit.** Repopulated by `pnpm build`. |
-| `.tasks/` | Build/release scripts (`npm-package.ts`, `update-tsconfig.ts`, `generate-docs.ts`). |
+| `.tasks/` | Build/release scripts (`npm-package.ts`, `update-tsconfig.ts`). |
 
 ## Scripts
 
@@ -23,7 +23,6 @@ Hardening is real but **partial** — don't market it as blanket "secure by defa
 | `pnpm build` | `update-tsconfig` → `tsc` → copy README + `PulumiPlugin.yaml` into `bin/`. |
 | `pnpm fastBuild` | `tsc` only — skip tsconfig regeneration and copy step. |
 | `pnpm test` | Jest — the full suite (~800 tests) is heavy on a dev machine; don't run it, see Tests below. |
-| `pnpm docs` | Regenerate component docs. |
 | `pnpm update` | `npm-check-updates -u` + `pnpm install`. |
 
 Package manager is **pnpm** (`packageManager: pnpm@11.3.0`). Do not run `npm install` or `yarn`.
@@ -42,7 +41,7 @@ Package manager is **pnpm** (`packageManager: pnpm@11.3.0`). Do not run `npm ins
 ## Editing Rules
 
 - **Security-sensitive surface**: `src/vault/`, `src/azAd/`, anything touching `keyvault-*`, RBAC role assignments, network ACLs (`netmask`), or `openpgp`. Treat changes here as security-reviewable — no widening of IAM scope, no public endpoints, no plaintext secret handling without explicit ask.
-- **Env roles vs dedicated roles**: the env `groupRoles` (contributor/readOnly) are the shared roles for components that have **no** access groups of their own. A component that creates its own groups (`GroupRole`/`AzRole`, e.g. KeyVault, Logs, AKS, AzSql/Postgres/MySql admin) must never link them to the env roles in either direction: do not put an env group into its groups' `members`, and do not `addMemberToGroupRole` one of its groups into an env group. Expose a `groupMembers?: types.GroupMembersArgs<...>` prop instead and let the caller name every member, the deployer included. When you add or change a dedicated group, its roles or who joins a vault group, update the tables in `docs/access-and-permissions.md` and the component's page in `docs/components/`.
+- **Env roles vs dedicated roles**: the env `groupRoles` (contributor/readOnly) are the shared roles for components that have **no** access groups of their own. A component that creates its own groups (`GroupRole`/`AzRole`, e.g. KeyVault, Logs, AKS, AzSql/Postgres/MySql admin) must never link them to the env roles in either direction: do not put an env group into its groups' `members`, and do not `addMemberToGroupRole` one of its groups into an env group. Expose a `groupMembers?: types.GroupMembersArgs<...>` prop instead and let the caller name every member, the deployer included. When you add or change a dedicated group, its roles or who joins a vault group, update the tables in `docs/access-and-permissions.md` and the component's page in `docs/<src folder>/<Component>.md`.
 - **Build output**: never edit `bin/`. If `bin/` looks wrong, fix the source and rebuild.
 - **Lockfile**: mutate `pnpm-lock.yaml` only via `pnpm install` / `pnpm update`. Never hand-edit.
 - **Azure SDK shapes shift between minor versions of `@pulumi/azure-native`**. When in doubt about a resource's property names or enum values, consult Microsoft Learn / Pulumi registry rather than guessing.
@@ -52,4 +51,5 @@ Package manager is **pnpm** (`packageManager: pnpm@11.3.0`). Do not run `npm ins
 - `README.md` — public-facing component catalog.
 - `SECURITY.md` — disclosure policy.
 - `.github/copilot-instructions.md`, `.github/COPILOT_GUIDELINES.md` — additional contributor guidance shared with Copilot.
-- `docs/` — generated component documentation.
+- `docs/` — hand-written documentation, published on GitHub Pages: one page per component at `docs/<src folder>/<Component>.md` (the entry points at `docs/` root), listed in `docs/index.md`, plus the guides.
+- Every new component ships a page at `docs/<src folder>/<Component>.md` made from `docs/templates/component.md`, plus its line in `docs/index.md`.

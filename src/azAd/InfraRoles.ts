@@ -2,7 +2,7 @@ import * as pulumi from '@pulumi/pulumi';
 import { BaseComponent } from '../base';
 import { getComponentResourceType } from '../base/helpers';
 import { AzSRERoles, AzSRERolesArgs, resolveSREPim } from './AzSRERoles';
-import { MDMRoles, MDMRolesArgs, resolveMDMPim } from './MDMRoles';
+import { MDMRoles, MDMRolesArgs, resolveMDMPim, validateMDMScopes } from './MDMRoles';
 
 type SharedRoleArgs = 'enablePIM' | 'approvers' | 'owners' | 'pim';
 
@@ -16,7 +16,7 @@ export interface InfraRolesArgs extends Pick<AzSRERolesArgs, SharedRoleArgs> {
 
 /**
  * Splits {@link InfraRolesArgs} into the SRE and MDM components' own arguments, each with the shared options, and
- * throws the error either component would throw for its PIM approvers. Creates nothing.
+ * throws the error either component would throw for its PIM approvers or the MDM scope group lists. Creates nothing.
  */
 export function resolveInfraRolesArgs({ sre, mdm, enablePIM, approvers, owners, pim }: InfraRolesArgs) {
   const shared = { enablePIM, approvers, owners, pim };
@@ -24,6 +24,7 @@ export function resolveInfraRolesArgs({ sre, mdm, enablePIM, approvers, owners, 
   const mdmArgs: MDMRolesArgs = { ...mdm, ...shared };
   resolveSREPim(sreArgs);
   resolveMDMPim(mdmArgs);
+  validateMDMScopes(mdmArgs);
   return { sreArgs, mdmArgs };
 }
 

@@ -21,8 +21,8 @@ importers:
         specifier: ^4.12.0
         version: 4.12.0
       '@drunk-pulumi/azure-providers':
-        specifier: ^1.0.20
-        version: 1.0.20(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.12)(typescript@6.0.3))(@pulumi/pulumi@3.283.0(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))(typescript@6.0.3))
+        specifier: ^1.0.21
+        version: 1.0.21(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.12)(typescript@6.0.3))(@pulumi/pulumi@3.283.0(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))(typescript@6.0.3))
       '@pulumi/azure-native':
         specifier: ^3.32.2
         version: 3.32.2(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))(typescript@6.0.3)
@@ -386,8 +386,8 @@ packages:
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
 
-  '@drunk-pulumi/azure-providers@1.0.20':
-    resolution: {integrity: sha512-6whZty5MtpcFcncbLEYz9ww+oGiEvn488Or8GsxAkVbCHv90dcDlcYZRtb+xHFcNxdFC/Xb7GFPfAjNGgK9wbg==}
+  '@drunk-pulumi/azure-providers@1.0.21':
+    resolution: {integrity: sha512-5fE/jWg7tG2rr+W8NZNQ25BjnANAmXnWsOg49wVPI9ErWA2LGY+LJ6pqTVJ5P9Pzw5Q9kBXiOOc3yYyAXLOOAA==}
     engines: {node: '>=22'}
     peerDependencies:
       '@pulumi/pulumi': ^3.0.0
@@ -2873,7 +2873,7 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.9
     optional: true
 
-  '@drunk-pulumi/azure-providers@1.0.20(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.12)(typescript@6.0.3))(@pulumi/pulumi@3.283.0(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))(typescript@6.0.3))':
+  '@drunk-pulumi/azure-providers@1.0.21(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.12)(typescript@6.0.3))(@pulumi/pulumi@3.283.0(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3))(typescript@6.0.3))':
     dependencies:
       '@azure/arm-apimanagement': 10.0.0
       '@azure/arm-cdn': 10.1.0

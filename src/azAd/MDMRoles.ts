@@ -29,10 +29,16 @@ export interface MDMRolesArgs {
   pim?: PimArgs<InfraPimSettings>;
   /** Owners of every group this component creates. */
   owners?: pulumi.Input<string>[];
-  /** Entra group ids the `custom-mdm-help-desk-operator` Intune assignment covers. */
-  supportScopeGroups: pulumi.Input<string>[];
-  /** Entra group ids the 3 built-in Intune role assignments cover. */
-  managedScopeGroups: pulumi.Input<string>[];
+  /**
+   * Entra group ids the `custom-mdm-help-desk-operator` Intune assignment covers. Left out, it covers all devices and
+   * all licensed users; an empty list is refused.
+   */
+  supportScopeGroups?: pulumi.Input<string>[];
+  /**
+   * Entra group ids the 3 built-in Intune role assignments cover. Left out, they cover all devices and all licensed
+   * users; an empty list is refused.
+   */
+  managedScopeGroups?: pulumi.Input<string>[];
   /** `ROL INFRA MDM-HELPDESK`: its standing members. */
   helpdesk?: { members?: pulumi.Input<string>[] };
   /**
@@ -59,6 +65,20 @@ export function resolveMDMPim(args: MDMRolesArgs): { engineer?: PimArgs; admin?:
   };
 }
 
+/**
+ * Throws, naming the field, when `supportScopeGroups` or `managedScopeGroups` is given but is not a non-empty list, so
+ * an empty or `null` list is never taken as tenant-wide. Creates nothing.
+ */
+export function validateMDMScopes(args: Pick<MDMRolesArgs, 'supportScopeGroups' | 'managedScopeGroups'>): void {
+  (['supportScopeGroups', 'managedScopeGroups'] as const).forEach((field) => {
+    const groups: unknown = args[field];
+    if (groups !== undefined && !(Array.isArray(groups) && groups.length > 0))
+      throw new Error(
+        `MDMRoles: ${field} must list at least 1 Entra group id; leave it out for all devices and all licensed users.`,
+      );
+  });
+}
+
 /** The MDM groups 5, 6 and 7 with their Entra roles, Intune roles and optional PIM. */
 export class MDMRoles extends BaseComponent<MDMRolesArgs> {
   /** `ROL INFRA MDM-HELPDESK`. */
@@ -74,6 +94,7 @@ export class MDMRoles extends BaseComponent<MDMRolesArgs> {
     const { owners, engineer, admin } = args;
     // refuse before any child registers
     const pim = resolveMDMPim(args);
+    validateMDMScopes(args);
 
     this.helpdesk = this.createGroup('helpdesk', {
       displayName: 'ROL INFRA MDM-HELPDESK',
@@ -136,11 +157,17 @@ export class MDMRoles extends BaseComponent<MDMRolesArgs> {
       displayName: string,
       roleDefinitionId: pulumi.Input<string>,
       members: pulumi.Input<string>[],
-      resourceScopes: pulumi.Input<string>[],
+      resourceScopes: pulumi.Input<string>[] | undefined,
     ) =>
       new IntuneRoleAssignmentResource(
         `${this.name}-${displayName}`,
-        { displayName, roleDefinitionId, members, resourceScopes },
+        {
+          displayName,
+          roleDefinitionId,
+          members,
+          // a list left out covers all devices and all licensed users; a given list keeps today's inputs
+          ...(resourceScopes ? { resourceScopes } : { scopeType: 'allDevicesAndLicensedUsers' as const }),
+        },
         { parent: this },
       );
 

@@ -465,4 +465,32 @@ describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () 
       [helpdesk, ...builtIn].forEach(expectTenantWide);
     });
   });
+
+  // DRK-2978 §5 — the Entra ID resources row of the extra role assignments scenarios; the deployer's own rows are in
+  // __tests__/azAd/InfraPulumiDeployer.test.ts.
+  describe('Extra role assignments on the deployers (DRK-2978)', () => {
+    const OWNER = '8e3af657-a8ff-443c-a75c-2fe8c4bcb635';
+    const READER = 'acdd72a7-3385-48ef-bd42-f606fba81ae7';
+    const RG_SHARED = '/subscriptions/sub-a/resourceGroups/rg-shared';
+    const DEPLOYER = { roleAssignments: [{ roleName: 'Reader', scope: RG_SHARED }] };
+
+    // @new
+    test('Scenario: The list reaches each deployer of the Entra ID resources component', async () => {
+      const { captured } = await deployed('my-stack', { pulumiDeployers: { deployer: DEPLOYER } });
+
+      // The Azure role assignments of the service principal of "deployer", as `[name, role definition id, scope]`.
+      const rolesOfDeployer = ofType(captured, AZ_ROLE_ASSIGNMENT)
+        .filter((a) => a.inputs.principalId === 'deployer-sp_oid')
+        .map((a) => [a.name, a.inputs.roleDefinitionId.split('/').pop(), a.inputs.scope])
+        .sort(([a], [b]) => a.localeCompare(b));
+      expect(rolesOfDeployer).toEqual([
+        ['deployer-Owner', OWNER, '/subscriptions/sub-a'],
+        ['deployer-Reader', READER, RG_SHARED],
+      ]);
+
+      // It matches a standalone deployer with the same list.
+      const alone = await deployAlone((azAd) => new azAd.InfraPulumiDeployer('deployer', DEPLOYER));
+      expect(childrenOf(captured)).toEqual(childrenOf(alone.captured));
+    });
+  });
 });

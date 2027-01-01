@@ -1,6 +1,7 @@
 import * as pulumi from '@pulumi/pulumi';
 
 import { AppRegistration, AppRegistrationArgs } from './AppRegistration';
+import { RoleAssignmentArgs } from './RoleAssignment';
 import { BaseComponent } from '../base';
 import { azureEnv } from '../helpers';
 
@@ -56,6 +57,8 @@ export interface InfraPulumiDeployerArgs extends Pick<
   enableIntuneDeployment?: boolean;
   /** Extra subscriptions granted `Owner`, after the stack's own. Ignored when the Azure option is off. */
   subscriptionIds?: pulumi.Input<string>[];
+  /** Extra Azure role assignments on the service principal. Signature only until the Build stage (DRK-2978). */
+  roleAssignments?: Array<Pick<RoleAssignmentArgs, 'roleName' | 'scope'>>;
 }
 
 /** The one place the deployment options get their defaults: Entra follows Azure, Intune is off. */

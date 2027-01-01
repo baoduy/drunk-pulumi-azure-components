@@ -114,7 +114,7 @@ The identity that runs `pulumi up` needs:
 - **Microsoft Graph permissions** to manage groups, directory roles, PIM for Groups and Intune roles.
 - **`Directory.Read.All`**: with PIM on, the component looks up each approver to tell a user from a group.
 
-[InfraPulumiDeployer](InfraPulumiDeployer.md) creates an identity with `Owner` on the subscriptions and these Graph permissions (turn on `enableIntuneDeployment` for the Intune ones); a Global Administrator still grants admin consent, and it does not get the Privileged Role Administrator role.
+[InfraPulumiDeployer](InfraPulumiDeployer.md) creates such an identity from three separate options: `enableAzureDeployment` gives `Owner` on the subscriptions, `enableEntraDeployment` declares the Graph permissions for groups, directory roles and PIM for Groups (including `Directory.Read.All`), and `enableIntuneDeployment` declares the Intune ones. The Graph permissions are no longer tied to the `Owner` identity: one deployer can hold all three options, or each can be its own deployer. A Global Administrator still grants admin consent, and the deployer does not get the Privileged Role Administrator role. Which options each component needs is in [Access and permissions](../access-and-permissions.md#which-options-a-stack-needs).
 
 Intune roles are created by the dynamic providers of `@drunk-pulumi/azure-providers`, which run inside your Pulumi program and sign in with `DefaultAzureCredential` (Azure CLI login, environment variables or a managed identity). The `azuread` and `azure-native` providers use their own provider configuration. Both sign-ins need the rights above.
 

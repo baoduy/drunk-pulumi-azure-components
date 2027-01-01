@@ -500,6 +500,10 @@ export function allowsAksPolicies({
   subnetAddressSpaces: Array<pulumi.Input<string>>;
   /** the name of Azure Container registry allows access from Azure AKS */
   allowsAcrs?: pulumi.Input<string>[];
+  /** the DNS server IP addresses the nodes may reach on TCP and UDP 53 */
+  dnsServers?: pulumi.Input<string>[];
+  /** the name of Azure Storage accounts allows access from Azure AKS */
+  allowsStorageAccounts?: pulumi.Input<string>[];
 }) {
   const builder = new FirewallPolicyBuilder(name, { priority, action: 'Allow' });
   if (!privateCluster) {

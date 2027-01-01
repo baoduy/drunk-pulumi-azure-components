@@ -61,9 +61,12 @@ function load() {
   );
 }
 
-async function deploy(name: string, args: import('../../src/azAd').InfraPulumiDeployerArgs = {}) {
+type DeployerArgs = import('../../src/azAd').InfraPulumiDeployerArgs;
+
+/** `args` may be built from the test's own `@pulumi/pulumi` copy, for a deploy-time `Output` input. */
+async function deploy(name: string, args: DeployerArgs | ((p: typeof import('@pulumi/pulumi')) => DeployerArgs) = {}) {
   const { pulumi, azAd, captured } = load();
-  const deployer = new azAd.InfraPulumiDeployer(name, args);
+  const deployer = new azAd.InfraPulumiDeployer(name, typeof args === 'function' ? args(pulumi) : args);
   await settle(pulumi, deployer.clientId);
   await new Promise((resolve) => setTimeout(resolve, 50));
   return { pulumi, azAd, deployer, captured };
@@ -448,6 +451,179 @@ describe('InfraPulumiDeployer — Pulumi deployer identity (DRK-2854)', () => {
 
       expect(azAd.ENTRA_DEPLOYER_GRAPH_PERMISSIONS).toEqual(ENTRA_PERMISSIONS);
       expect(azAd.AZURE_DEPLOYER_GRAPH_PERMISSIONS).toEqual(ENTRA_PERMISSIONS);
+    });
+  });
+
+  /**
+   * DRK-2978 §5 — extra role assignments on the Pulumi deployer. One test per scenario, named after it. The stack's
+   * subscription is "sub-a"; a resource group "rg-x" is `/subscriptions/sub-a/resourceGroups/rg-x`. Role definitions
+   * are the built-in ids, as literals.
+   */
+  describe('Extra role assignments (DRK-2978)', () => {
+    const OWNER = '8e3af657-a8ff-443c-a75c-2fe8c4bcb635';
+    const READER = 'acdd72a7-3385-48ef-bd42-f606fba81ae7';
+    const CONTRIBUTOR = 'b24988ac-6180-42a0-ab88-20f7382dd24c';
+    const SUB_A = '/subscriptions/sub-a';
+    const SUB_B = '/subscriptions/sub-b';
+    const RG_SHARED = '/subscriptions/sub-a/resourceGroups/rg-shared';
+    const RG_APPS = '/subscriptions/sub-a/resourceGroups/rg-apps';
+    const SP = 'pulumi-deployer-sp_oid';
+    const readerOnShared = [{ roleName: 'Reader', scope: RG_SHARED }];
+
+    /** Each Azure role assignment as `[name, role definition id, scope, principal id]`, sorted by name, ordinally. */
+    const assignments = (captured: Captured[]) =>
+      ofType(captured, AZ_ROLE_ASSIGNMENT)
+        .map((a) => [a.name, a.inputs.roleDefinitionId.split('/').pop(), a.inputs.scope, a.inputs.principalId])
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+
+    // @new
+    test('Scenario: A listed role is assigned on its scope next to the default Owner', async () => {
+      const { captured } = await deploy('pulumi-deployer', {
+        enableAzureDeployment: true,
+        roleAssignments: readerOnShared,
+      });
+
+      expect(assignments(captured)).toEqual([
+        ['pulumi-deployer-Owner', OWNER, SUB_A, SP],
+        ['pulumi-deployer-Reader', READER, RG_SHARED, SP],
+      ]);
+    });
+
+    // @new — brief §6a D9: a deploy-time scope reaches the assignment as its value
+    test('Scenario: A listed role is assigned on its scope next to the default Owner — a deploy-time scope', async () => {
+      const { captured } = await deploy('pulumi-deployer', (pulumi) => ({
+        enableAzureDeployment: true,
+        roleAssignments: [{ roleName: 'Reader', scope: pulumi.output(Promise.resolve(RG_SHARED)) }],
+      }));
+
+      expect(assignments(captured)).toEqual([
+        ['pulumi-deployer-Owner', OWNER, SUB_A, SP],
+        ['pulumi-deployer-Reader', READER, RG_SHARED, SP],
+      ]);
+    });
+
+    // @new — brief R2: the extra subscriptions stay ignored while the Azure option is off
+    test.each([
+      ['no extra subscription', undefined],
+      ['extra subscription "sub-b", which the Azure option off ignores', ['sub-b']],
+    ])('Scenario: Listed roles are assigned when the Azure option is off — %s', async (_label, subscriptionIds) => {
+      const { captured } = await deploy('pulumi-deployer', {
+        enableAzureDeployment: false,
+        enableEntraDeployment: true,
+        subscriptionIds,
+        roleAssignments: [{ roleName: 'Contributor', scope: RG_APPS }],
+      });
+
+      // Exactly one assignment: the listed Contributor, and no Owner.
+      expect(assignments(captured)).toEqual([['pulumi-deployer-Contributor', CONTRIBUTOR, RG_APPS, SP]]);
+    });
+
+    // @new
+    test('Scenario: A role name matches without regard to letter case', async () => {
+      const { captured } = await deploy('pulumi-deployer', {
+        roleAssignments: [{ roleName: 'reader', scope: RG_SHARED }],
+      });
+
+      // The built-in Reader role; the assignment name keeps the role name as written (brief §6a D4).
+      expect(assignments(captured)).toEqual([
+        ['pulumi-deployer-Owner', OWNER, SUB_A, SP],
+        ['pulumi-deployer-reader', READER, RG_SHARED, SP],
+      ]);
+    });
+
+    // @new
+    test('Scenario: An unknown role name stops the run', async () => {
+      const { error } = await build('pulumi-deployer', {
+        roleAssignments: [{ roleName: 'Super Admin', scope: RG_SHARED }],
+      });
+
+      expect(error).toBeInstanceOf(Error);
+      // The spec fixes no wording, only that the error names the role.
+      expect(error!.message).toContain('Super Admin');
+    });
+
+    // @new
+    test('Scenario: A second assignment of one role gets a numbered name', async () => {
+      const { captured } = await deploy('pulumi-deployer', {
+        enableAzureDeployment: true,
+        roleAssignments: [{ roleName: 'Owner', scope: SUB_B }],
+      });
+
+      expect(assignments(captured)).toEqual([
+        ['pulumi-deployer-Owner', OWNER, SUB_A, SP],
+        ['pulumi-deployer-Owner-2', OWNER, SUB_B, SP],
+      ]);
+    });
+
+    // @new — brief R3 / §9 Q1: numbering goes by the role name as written, so "owner" is not the default's second
+    test('Scenario: A second assignment of one role gets a numbered name — a name differing only in case', async () => {
+      const { captured } = await deploy('pulumi-deployer', {
+        enableAzureDeployment: true,
+        roleAssignments: [{ roleName: 'owner', scope: SUB_B }],
+      });
+
+      expect(assignments(captured)).toEqual([
+        ['pulumi-deployer-Owner', OWNER, SUB_A, SP],
+        ['pulumi-deployer-owner', OWNER, SUB_B, SP],
+      ]);
+    });
+
+    // @existing — brief §6a D1 (no list) and D2 (an empty list)
+    test.each([
+      ['no list', undefined],
+      ['an empty list', []],
+    ])('Scenario: A deployer with no list is unchanged — %s', async (_label, roleAssignments) => {
+      const { captured } = await deploy('pulumi-deployer', { enableAzureDeployment: true, roleAssignments });
+
+      expect(assignments(captured)).toEqual([['pulumi-deployer-Owner', OWNER, SUB_A, SP]]);
+      // The resources this deployer creates at cdf042d, before this change.
+      expect(captured.map((c) => `${c.type} ${c.name}`).sort()).toEqual([
+        'azure-native:authorization:RoleAssignment pulumi-deployer-Owner',
+        'azuread:index/application:Application dev-pulumi-deployer',
+        'azuread:index/servicePrincipal:ServicePrincipal pulumi-deployer-sp',
+        'drunk:azure:AppRegistration pulumi-deployer',
+        'drunk:azure:InfraPulumiDeployer pulumi-deployer',
+        'drunk:azure:RoleAssignment pulumi-deployer-Owner',
+      ]);
+    });
+
+    // @existing
+    test('Scenario: All options off is still refused even with a list', async () => {
+      const { error, captured } = await build('pulumi-deployer', {
+        enableAzureDeployment: false,
+        enableEntraDeployment: false,
+        enableIntuneDeployment: false,
+        roleAssignments: readerOnShared,
+      });
+
+      // DRK-2905 spec §3 refusal, unchanged.
+      expect(error?.message).toBe(
+        "InfraPulumiDeployer 'pulumi-deployer': enableAzureDeployment, enableEntraDeployment and enableIntuneDeployment are all off; turn on at least one.",
+      );
+      // Nothing but the component itself reached the engine.
+      expect(captured.map((c) => c.type)).toEqual([DEPLOYER]);
+    });
+
+    // @existing
+    test('Scenario: The list adds no Graph permission', async () => {
+      const { captured } = await deploy('pulumi-deployer', {
+        enableAzureDeployment: true,
+        enableEntraDeployment: false,
+        roleAssignments: readerOnShared,
+      });
+
+      expectNoApiPermission(captured);
+    });
+
+    // @existing — presence sibling: with the Entra option on, the same list leaves exactly the 8 Entra permissions
+    test('Scenario: The list adds no Graph permission — the Entra option on', async () => {
+      const { captured } = await deploy('pulumi-deployer', {
+        enableAzureDeployment: true,
+        enableEntraDeployment: true,
+        roleAssignments: readerOnShared,
+      });
+
+      expect(declaredGraphPermissions(captured)).toEqual({ resourceAppId: GRAPH, ids: [...ENTRA_IDS].sort() });
     });
   });
 });

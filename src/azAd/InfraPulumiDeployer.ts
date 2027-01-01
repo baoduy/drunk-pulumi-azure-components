@@ -1,6 +1,7 @@
 import * as pulumi from '@pulumi/pulumi';
 
 import { AppRegistration, AppRegistrationArgs } from './AppRegistration';
+import { RoleAssignmentArgs } from './RoleAssignment';
 import { BaseComponent } from '../base';
 import { azureEnv } from '../helpers';
 
@@ -56,6 +57,12 @@ export interface InfraPulumiDeployerArgs extends Pick<
   enableIntuneDeployment?: boolean;
   /** Extra subscriptions granted `Owner`, after the stack's own. Ignored when the Azure option is off. */
   subscriptionIds?: pulumi.Input<string>[];
+  /**
+   * Extra Azure role assignments on the service principal, created after the default `Owner` ones whatever the
+   * deployment options. `roleName` is a built-in Azure role name, letter case ignored; an unknown name throws.
+   * A second entry with the same `roleName` (exact string) gets a numbered name. Duplicates are not checked.
+   */
+  roleAssignments?: Array<Pick<RoleAssignmentArgs, 'roleName' | 'scope'>>;
 }
 
 /** The one place the deployment options get their defaults: Entra follows Azure, Intune is off. */
@@ -88,6 +95,7 @@ export function assertInfraPulumiDeployerArgs(name: string, args: InfraPulumiDep
  * The Graph permissions are only declared: a Global Administrator must grant admin consent after the first deploy
  * and again whenever the permissions change. The deployer never grants consent itself.
  * The MDM roles and Infra roles components need `enableIntuneDeployment` as well as `enableEntraDeployment`.
+ * Extra `roleAssignments` are created whatever the options.
  */
 export class InfraPulumiDeployer extends BaseComponent<InfraPulumiDeployerArgs> {
   public readonly tenantId: pulumi.Output<string>;
@@ -104,6 +112,7 @@ export class InfraPulumiDeployer extends BaseComponent<InfraPulumiDeployerArgs> 
       enableEntraDeployment: _entra,
       enableIntuneDeployment: _intune,
       subscriptionIds = [],
+      roleAssignments = [],
       ...appArgs
     } = args;
     // refused before the first child resource registers
@@ -115,6 +124,16 @@ export class InfraPulumiDeployer extends BaseComponent<InfraPulumiDeployerArgs> 
       ...(intune ? INTUNE_DEPLOYER_GRAPH_PERMISSIONS : {}),
     });
 
+    // The stack's subscription comes first so it keeps the unsuffixed assignment name; listed roles follow the defaults.
+    const assignments = [
+      ...(azure
+        ? [azureEnv.defaultSubScope, ...subscriptionIds.map((id) => pulumi.interpolate`/subscriptions/${id}`)].map(
+            (scope) => ({ roleName: 'Owner', scope }),
+          )
+        : []),
+      ...roleAssignments,
+    ];
+
     const app = new AppRegistration(
       name,
       {
@@ -123,12 +142,7 @@ export class InfraPulumiDeployer extends BaseComponent<InfraPulumiDeployerArgs> 
         requiredResourceAccesses: permissionIds.length
           ? [{ resourceAppId: GRAPH_APP_ID, resourceAccesses: permissionIds.map((id) => ({ id, type: 'Role' })) }]
           : undefined,
-        // The stack's subscription comes first so it keeps the unsuffixed assignment name.
-        roleAssignments: azure
-          ? [azureEnv.defaultSubScope, ...subscriptionIds.map((id) => pulumi.interpolate`/subscriptions/${id}`)].map(
-              (scope) => ({ roleName: 'Owner', scope }),
-            )
-          : undefined,
+        roleAssignments: assignments.length ? assignments : undefined,
       },
       { parent: this },
     );

@@ -220,7 +220,9 @@ Many Azure components create Entra groups, so a deployer with only the Azure opt
 | EntraIDResources with only groups and app registrations | No | Yes | No |
 | AzSRERoles | Yes | Yes | No |
 | MDMRoles | No | Yes | Yes |
-| InfraRoles | Yes | Yes | Yes |
+| InfraRoles with `sre` and `mdm` | Yes | Yes | Yes |
+| InfraRoles with only `sre` | Yes | Yes | No |
+| InfraRoles with only `mdm` | No | Yes | Yes |
 
 An `EntraIDResources` stack that also creates a deployer with `Owner`, or sets `roleAssignments` on an app, needs the Azure option too.
 

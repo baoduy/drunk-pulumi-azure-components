@@ -205,10 +205,10 @@ const entra = new EntraIDResources('my-stack', {
   },
 });
 
-export const sreReaderGroupId = entra.infraRoles?.sre.reader.objectId;
+export const sreReaderGroupId = entra.infraRoles?.sre?.reader.objectId;
 ```
 
-`infraRoles` takes the same inputs as [`InfraRoles`](docs/azAd/InfraRoles.md). The `ROL INFRA` names are tenant-wide: create one set, either here or with the standalone components.
+`infraRoles` takes the same inputs as [`InfraRoles`](docs/azAd/InfraRoles.md): `sre` and `mdm` are each optional, so one team's groups can be created alone. The `ROL INFRA` names are tenant-wide: create one set, either here or with the standalone components.
 
 ## GitHub Copilot Skills
 

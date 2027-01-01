@@ -158,7 +158,7 @@ export const mdmAdminGroupId = roles.mdm.admin.objectId;
 
 This one program creates the 8 groups, 14 Entra role assignments, 16 Azure role assignments (2 subscriptions), 4 PIM policies, 1 eligible member, 1 standing member, the `custom-mdm-help-desk-operator` Intune role and 4 Intune role assignments.
 
-Use `AzSRERoles` or `MDMRoles` alone when you need only one team's groups. `InfraRoles` passes `enablePIM`, `approvers`, `owners` and `pim` to both.
+When you need only one team's groups, use `AzSRERoles` or `MDMRoles` alone, or give `InfraRoles` only `sre` or only `mdm`. `InfraRoles` passes `enablePIM`, `approvers`, `owners` and `pim` to each component it creates.
 
 #### Or as part of `EntraIDResources`
 
@@ -192,8 +192,8 @@ const entra = new EntraIDResources('my-stack', {
   },
 });
 
-export const sreReaderGroupId = entra.infraRoles?.sre.reader.objectId;
-export const mdmAdminGroupId = entra.infraRoles?.mdm.admin.objectId;
+export const sreReaderGroupId = entra.infraRoles?.sre?.reader.objectId;
+export const mdmAdminGroupId = entra.infraRoles?.mdm?.admin.objectId;
 ```
 
 It creates the same groups and roles as the `InfraRoles` program above. The group names are tenant-wide, so create one set: either the standalone components or one `infraRoles` entry. Component pages: [InfraRoles](InfraRoles.md), [EntraIDResources](../EntraIDResources.md).

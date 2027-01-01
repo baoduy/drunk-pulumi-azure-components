@@ -34,7 +34,10 @@ export interface EntraIDResourcesArgs extends types.WithVaultInfo {
       memberOfGroups?: string[];
     }
   >;
-  /** One set of infra roles (`InfraRoles`): the SRE and MDM groups under their fixed, tenant-wide names. */
+  /**
+   * One set of infra roles (`InfraRoles`): the SRE and/or MDM groups under their fixed, tenant-wide names.
+   * Give `sre`, `mdm` or both; the one left out is not created.
+   */
   infraRoles?: InfraRolesArgs;
   /**
    * Pulumi deployer identities (`InfraPulumiDeployer`), keyed by name. `vaultInfo` defaults to the component's.

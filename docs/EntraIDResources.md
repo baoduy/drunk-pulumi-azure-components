@@ -97,7 +97,7 @@ const infra = new EntraIDResources('infra', {
 | `groupRoles` | `Record<string, GroupRoleArgs>` | `{}` | One [GroupRole](azAd/GroupRole.md) pair per key. |
 | `appRegistrations` | `Record<string, AppRegistrationArgs & { memberOfGroups? }>` | `{}` | One [AppRegistration](azAd/AppRegistration.md) per key. `vaultInfo` defaults to the component's. |
 | `appRegistrations.<key>.memberOfGroups` | `string[]` | — | Groups of this component the app's service principal joins: a `groups` key (`'ops'`) or `<groupRoles key>.contributor` / `.readOnly` (`'env.readOnly'`). Added to the app's `memberof`. |
-| `infraRoles` | `InfraRolesArgs` | — | One [InfraRoles](azAd/InfraRoles.md): the SRE and MDM groups under their fixed, tenant-wide names. |
+| `infraRoles` | `InfraRolesArgs` | — | One [InfraRoles](azAd/InfraRoles.md): the SRE and/or MDM groups under their fixed, tenant-wide names. `sre` and `mdm` are each optional; give at least one. |
 | `pulumiDeployers` | `Record<string, InfraPulumiDeployerArgs>` | `{}` | One [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) per key. `vaultInfo` defaults to the component's. |
 | `vaultInfo` | `VaultInfoInputs` | — | The vault given to every app registration and deployer that does not name its own. See [Common inputs](types.md). |
 
@@ -110,7 +110,7 @@ const infra = new EntraIDResources('infra', {
 | `groups` | `Record<string, { objectId, displayName }>` | one per `groups` key |
 | `groupRoles` | `Record<string, GroupRoleOutputTypes>` | `groupRoles.<key>.contributor` / `.readOnly` |
 | `appRegistrations` | `Record<string, AppRegistration outputs>` | one per `appRegistrations` key |
-| `infraRoles` | `InfraRoles` outputs \| `undefined` | `sre` / `mdm`; `undefined` when `infraRoles` is not given |
+| `infraRoles` | `InfraRoles` outputs \| `undefined` | `sre` / `mdm`, each `undefined` when not given; `undefined` when `infraRoles` is not given |
 | `pulumiDeployers` | `Record<string, InfraPulumiDeployer outputs>` | one per `pulumiDeployers` key |
 
 ## 🧱 What it creates

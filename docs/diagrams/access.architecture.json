@@ -9,7 +9,7 @@
     "repository": {
       "url": "https://github.com/baoduy/drunk-pulumi-azure-components",
       "provider": "github",
-      "revision": "9924898558b6d3d0928832ad1407340fd72b79fb"
+      "revision": "b4410991c5e7651600bb1151ce6d1a2552d02713"
     }
   },
   "layout": {
@@ -178,12 +178,12 @@
       "id": "deployer",
       "type": "security",
       "label": "InfraPulumiDeployer",
-      "sublabel": "service principal Pulumi runs as",
-      "detail": "Owner on the stack's subscription and subscriptionIds; Graph permissions declared, consented by hand.",
+      "sublabel": "Azure, Entra, Intune options",
+      "detail": "Azure option: Owner on the stack's subscription and subscriptionIds. Entra option: the 8 Entra Graph permissions. Intune option: the 4 Intune ones. Graph permissions are declared only.",
       "sources": [
         {
           "path": "src/azAd/InfraPulumiDeployer.ts",
-          "line": 88
+          "line": 62
         }
       ],
       "row": 4,
@@ -259,7 +259,7 @@
       "sources": [
         {
           "path": "src/azAd/InfraPulumiDeployer.ts",
-          "line": 92
+          "line": 113
         }
       ],
       "row": 5,
@@ -454,12 +454,12 @@
       "id": "c14",
       "from": "deployer",
       "to": "arm",
-      "label": "Owner",
+      "label": "Owner (Azure option)",
       "variant": "security",
       "citations": [
         {
           "path": "src/azAd/InfraPulumiDeployer.ts",
-          "line": 99
+          "line": 127
         }
       ]
     },
@@ -467,12 +467,12 @@
       "id": "c15",
       "from": "deployer",
       "to": "graph",
-      "label": "declares permissions",
+      "label": "Entra / Intune options",
       "variant": "security",
       "citations": [
         {
           "path": "src/azAd/InfraPulumiDeployer.ts",
-          "line": 92
+          "line": 113
         }
       ]
     }
@@ -491,7 +491,7 @@
       "title": "Refused before deploy",
       "items": [
         "A PIM group that needs approval with no approver stops the deploy before any resource registers.",
-        "A deployer with both options off is refused the same way."
+        "A deployer with all three options off is refused the same way."
       ]
     }
   ]

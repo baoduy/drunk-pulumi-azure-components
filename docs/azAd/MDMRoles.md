@@ -112,7 +112,7 @@ A group that requires approval (on either role) takes its own `approvers`, else 
 
 - With PIM on, group 7 requires approval by default. With no approver given, the deploy stops before any resource is created: `ROL INFRA MDM-ADMIN: PIM is on but no approver is given. Set its own approvers or the global approvers.`
 - A PIM setting outside its limits fails the deploy the same way, naming the group and the role. An approver must be a user or a group.
-- The identity that deploys this component needs the Intune Graph permissions as well as the Azure ones: on [InfraPulumiDeployer](InfraPulumiDeployer.md), turn on `enableIntuneDeployment` too.
+- The identity that deploys this component needs the Entra and the Intune Graph permissions, and no Azure role: on [InfraPulumiDeployer](InfraPulumiDeployer.md), turn on `enableEntraDeployment` and `enableIntuneDeployment`. `enableAzureDeployment` can be off.
 - The group names are tenant-wide: create one set per tenant.
 
 ## 🔗 Reference

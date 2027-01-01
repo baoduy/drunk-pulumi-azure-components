@@ -1,6 +1,18 @@
 import { asSecret, Captured, dropExitListenerHooks, quietStackHooks } from './testUtils/pulumiMocks';
 import { ofType } from './testUtils/roleHarness';
-import { deployWith, entraIds, entraRolesOf, G, groupOf, infraArgs, pimPolicyOf } from './azAd/infraRolesHarness';
+import {
+  deployWith,
+  entraIds,
+  entraRolesOf,
+  expectScopeRefusal,
+  expectTenantWide,
+  G,
+  groupOf,
+  infraArgs,
+  mdmArgs,
+  mdmAssignmentsOf,
+  pimPolicyOf,
+} from './azAd/infraRolesHarness';
 
 /**
  * DRK-2863 §5 — infra roles and Pulumi deployers on the Entra ID resources component. One test per scenario,
@@ -421,6 +433,36 @@ describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () 
       // It matches a standalone deployer with the same options.
       const alone = await deployAlone((azAd) => new azAd.InfraPulumiDeployer('azure-deployer', AZURE_ONLY_DEPLOYER));
       expect(childrenOf(captured)).toEqual(childrenOf(alone.captured));
+    });
+  });
+
+  // DRK-2967 §5 — the Entra ID resources rows of the MDM roles scope group scenarios; the MDM roles and infra roles
+  // rows are in __tests__/azAd/MDMRoles.scopes.test.ts.
+  describe('MDM roles without scope groups (DRK-2967)', () => {
+    // @new
+    test.each([
+      { list: 'support', field: 'supportScopeGroups' },
+      { list: 'managed', field: 'managedScopeGroups' },
+    ] as const)(
+      'Scenario Outline: An empty scope group list is refused and names its field — the Entra ID resources, $list',
+      async ({ field }) => {
+        const { error, captured } = await deployEntra('infra-entra', {
+          groups: { ops: {} },
+          infraRoles: infraArgs({ mdm: mdmArgs({ [field]: [] }) }),
+        });
+
+        expectScopeRefusal(error, field);
+        // group "ops" is not created either: nothing but the component itself reached the engine
+        expectNothingCreated(captured);
+      },
+    );
+
+    // @new
+    test('Scenario Outline: Lists left out work through every entry point — the Entra ID resources', async () => {
+      const { captured } = await deployed('infra-entra', { infraRoles: infraArgs({ mdm: {} }) });
+
+      const { helpdesk, builtIn } = mdmAssignmentsOf(captured);
+      [helpdesk, ...builtIn].forEach(expectTenantWide);
     });
   });
 });

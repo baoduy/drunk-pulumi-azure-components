@@ -444,3 +444,46 @@ export async function approverTypeOf(displayName: string, objectId: string, kind
   [type.isKnown, type.isSecret, type.allResources()].forEach((p: Promise<unknown>) => p.catch(() => undefined));
   return type.promise();
 }
+
+/* ---- DRK-2967: MDM roles without scope groups ---- */
+
+/** The custom Intune role of the helpdesk assignment. */
+export const HELP_DESK_ROLE = 'custom-mdm-help-desk-operator';
+/** The scope groups the DRK-2967 scenarios name: "SG All Staff" and "SG Intune Devices". */
+export const SG_ALL_STAFF = 'sg-all-staff-oid';
+export const SG_INTUNE_DEVICES = 'sg-intune-devices-oid';
+export type ScopeField = 'supportScopeGroups' | 'managedScopeGroups';
+
+/** The helpdesk assignment and the 3 built-in role assignments of `ROL INFRA MDM-ENGINEER`; fails on any other count. */
+export function mdmAssignmentsOf(captured: Captured[]) {
+  expect(intuneAssignmentsOf(captured)).toHaveLength(4);
+  return {
+    helpdesk: intuneAssignmentOf(captured, intuneDefinitionOf(captured, HELP_DESK_ROLE).id),
+    builtIn: Object.values(INTUNE_BUILT_IN).map((id) => intuneAssignmentOf(captured, id)),
+  };
+}
+
+/** The assignment covers all devices and all licensed users: the tenant-wide scope type and no scope group list. */
+export function expectTenantWide(assignment: any) {
+  expect(assignment.scopeType).toBe('allDevicesAndLicensedUsers');
+  expect(assignment).not.toHaveProperty('resourceScopes');
+}
+
+/** The assignment covers exactly `groups`, with today's inputs: the scope group list and no scope type. */
+export function expectScopedTo(assignment: any, groups: string[]) {
+  expect(assignment.resourceScopes).toEqual(groups);
+  expect(assignment).not.toHaveProperty('scopeType');
+}
+
+/** The refusal names the scope group field `field` and not the other one, and says how to go tenant-wide. */
+export function expectScopeRefusal(error: Error | undefined, field: ScopeField) {
+  expect(error).toBeInstanceOf(Error);
+  const other: ScopeField = field === 'supportScopeGroups' ? 'managedScopeGroups' : 'supportScopeGroups';
+  expect(error!.message).toMatch(new RegExp(`\\b${field}\\b`));
+  expect(error!.message).not.toContain(other);
+  expect(error!.message).toContain('leave it out for all devices and all licensed users');
+}
+
+/** No Entra group, member, role assignment, PIM setting or Intune resource reached the engine. */
+export const expectNoChildResource = (captured: Captured[]) =>
+  expect(captured.filter((c) => c.type.startsWith('azuread:') || c.type.startsWith('pulumi-nodejs:'))).toEqual([]);

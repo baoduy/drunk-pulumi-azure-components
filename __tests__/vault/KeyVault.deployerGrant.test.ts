@@ -20,6 +20,12 @@ const grantsTo = (captured: { type: string; inputs: any }[], principalId: string
     .filter((a) => a.inputs.principalId === principalId)
     .map((a) => ({ roleDefinitionId: String(a.inputs.roleDefinitionId).split('/').pop(), scope: a.inputs.scope }));
 
+/** `principalType` of every role assignment given to the identity running `pulumi up`. */
+const deployerGrantTypes = (captured: { type: string; inputs: any }[]) =>
+  ofType(captured as any, ASSIGNMENT)
+    .filter((a) => a.inputs.principalId === DEPLOYER)
+    .map((a) => a.inputs.principalType);
+
 const assignmentsOn = (captured: { type: string; inputs: any }[], scope: string) =>
   ofType(captured as any, ASSIGNMENT).filter((a) => a.inputs.scope === scope);
 
@@ -34,6 +40,45 @@ describe('The identity running pulumi up and the vaults of its stack', () => {
     expect(grantsTo(captured, DEPLOYER)).toEqual([
       { roleDefinitionId: KEY_VAULT_CRYPTO_OFFICER, scope: 'kv-sandbox_id' },
     ]);
+  });
+
+  // @new — DRK-3159 S1, input domain D4: Entra ID finds the deployer as a service principal.
+  test('Deploying a KeyVault as a service principal grants the deployer Key Vault Crypto Officer as a ServicePrincipal', async () => {
+    const { captured } = await deploySandbox(
+      'vault/KeyVault',
+      'KeyVault',
+      'kv-sandbox',
+      { rsGroup },
+      {
+        servicePrincipal: true,
+      },
+    );
+
+    expect(grantsTo(captured, DEPLOYER)).toEqual([
+      { roleDefinitionId: KEY_VAULT_CRYPTO_OFFICER, scope: 'kv-sandbox_id' },
+    ]);
+    expect(deployerGrantTypes(captured)).toEqual(['ServicePrincipal']);
+  });
+
+  // @new — DRK-3159 S2, input domain D5: Entra ID does not find the deployer as a service principal (a person).
+  // The provider itself fills a missing principalType with 'User', so the grant alone cannot tell; the resolved
+  // deployer type is what proves the user was detected.
+  test('Deploying a KeyVault as a user grants the deployer Key Vault Crypto Officer as a User', async () => {
+    const { captured, pulumi, azureEnv } = await deploySandbox(
+      'vault/KeyVault',
+      'KeyVault',
+      'kv-sandbox',
+      { rsGroup },
+      {
+        servicePrincipal: false,
+      },
+    );
+
+    expect(await pulumi.output(azureEnv.currentPrincipalType).promise()).toBe('User');
+    expect(grantsTo(captured, DEPLOYER)).toEqual([
+      { roleDefinitionId: KEY_VAULT_CRYPTO_OFFICER, scope: 'kv-sandbox_id' },
+    ]);
+    expect(deployerGrantTypes(captured)).toEqual(['User']);
   });
 
   // @new — D5 row `vaultCreate`: the vault a ResourceBuilder creates is the stack's own.

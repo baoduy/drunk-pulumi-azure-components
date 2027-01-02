@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { entraIdCalls, setIsTesting } from './entraIdMocks';
 import { aksState, Captured, mockAksFetch, settle, withStack } from './pulumiMocks';
 
 /**
@@ -49,7 +50,13 @@ const sandboxState = (args: { type: string; name: string; inputs: any }) => ({
 
 const AZURE_ENV = path.resolve(__dirname, '../../src/helpers/azureEnv');
 
-export type SandboxDeploy = { component: any; captured: Captured[] };
+export type SandboxDeploy = { component: any; captured: Captured[]; pulumi: any; azureEnv: any };
+
+/**
+ * DRK-3159: deploy as a real `pulumi up` run by "deploy-sandbox" instead of in unit-test mode. `servicePrincipal`
+ * says whether Entra ID finds that identity as a service principal (a CI pipeline) or not (a person).
+ */
+export type DeployAs = { servicePrincipal: boolean };
 
 /**
  * Loads `modulePath` (relative to `src/`) fresh under stack "sandbox", constructs its `exportName` export as
@@ -60,16 +67,23 @@ export async function deploySandbox(
   exportName: string,
   name: string,
   args: object,
+  as?: DeployAs,
 ): Promise<SandboxDeploy> {
   const restoreFetch = mockAksFetch();
   try {
-    const { pulumi, Component, captured } = withStack(
+    const { pulumi, Component, azureEnv, captured } = withStack(
       STACK,
       (p) => {
+        setIsTesting(!as);
         jest.doMock(AZURE_ENV, () => ({ ...jest.requireActual(AZURE_ENV), currentPrincipal: p.output(DEPLOYER) }));
-        return { pulumi: p, Component: require(path.resolve(__dirname, '../../src', modulePath))[exportName] };
+        return {
+          pulumi: p,
+          azureEnv: require(AZURE_ENV),
+          Component: require(path.resolve(__dirname, '../../src', modulePath))[exportName],
+        };
       },
       sandboxState,
+      as && entraIdCalls(DEPLOYER, as.servicePrincipal ? [DEPLOYER] : [], []),
     );
     const component = new Component(name, args);
     await settle(pulumi, component.id ?? component.readOnly?.objectId ?? pulumi.output(''));
@@ -77,7 +91,7 @@ export async function deploySandbox(
       if (out) await pulumi.output(out).promise();
     // Fire-and-forget children (group members, grants) resolve after the outputs above.
     await new Promise((resolve) => setTimeout(resolve, 100));
-    return { component, captured };
+    return { component, captured, pulumi, azureEnv };
   } finally {
     restoreFetch();
   }

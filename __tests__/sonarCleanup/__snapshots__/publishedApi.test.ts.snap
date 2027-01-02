@@ -654,7 +654,7 @@ negotiateClientCertificate?: boolean;
 defaultSslBinding?: boolean;
 cert: ApimCertType;
 }>;
-additionalLocations?: inputs.apimanagement.AdditionalLocationArgs[] | undefined;
+additionalLocations?: inputs.apimanagement.AdditionalLocationArgs[];
 certificates?: {
 caCerts?: Array<ApimCertType>;
 rootCerts?: Array<ApimCertType>;
@@ -1296,7 +1296,7 @@ displayName: pulumi.Input<string>;
 enabled?: pulumi.Input<boolean>;
 id: pulumi.Input<string>;
 value: string;
-members?: AzRoleArgs['members'];
+members?: NonNullable<AzRoleArgs['members']>;
 }
 export type OptionalClaim = pulumi.Input<string> | azAd.types.input.ApplicationOptionalClaimsAccessToken;
 export type FederatedCredential = {
@@ -1471,7 +1471,7 @@ principalId: pulumi.Input<string>;
 }
 export declare class GroupRoleMember extends BaseComponent<GroupRoleMemberArgs> {
 readonly groupMember: pulumi.Output<azAd.GroupMember | undefined>;
-constructor(name: string | undefined, args: GroupRoleMemberArgs, opts?: pulumi.ComponentResourceOptions);
+constructor(name: string, args: GroupRoleMemberArgs, opts?: pulumi.ComponentResourceOptions);
 getOutputs(): {
 groupMember: pulumi.Output<import("@pulumi/azuread/groupMember").GroupMember | undefined>;
 };
@@ -2405,8 +2405,8 @@ immediatePurgeDataOn30Days?: pulumi.Input<boolean>;
 storage?: {
 enabled: boolean;
 allowSharedKeyAccess?: pulumi.Input<boolean>;
-defender?: StorageAccountArgs['defender'];
-network?: StorageAccountArgs['network'];
+defender?: NonNullable<StorageAccountArgs['defender']>;
+network?: NonNullable<StorageAccountArgs['network']>;
 retentionInDays?: pulumi.Input<number>;
 };
 }

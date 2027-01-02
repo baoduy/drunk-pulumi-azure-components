@@ -1,8 +1,11 @@
 /**
  * Shared arrange for the DRK-3111 characterization tests (test infrastructure only — no production code lives here).
  * `deploy` loads one component fresh under stack "dev", creates it and lets its children settle; `resourceBaseline`
- * turns what was registered into a stable, comparable list.
+ * turns what was registered into a stable, comparable list; `compileCallers` type-checks caller code against `src/`
+ * in memory (DRK-3162).
  */
+import * as path from 'node:path';
+import * as ts from 'typescript';
 import { Captured, settle, withStack } from '../testUtils/pulumiMocks';
 import { captureResourceParents, RegisteredResource } from '../testUtils/pulumiParentSpy';
 
@@ -54,4 +57,50 @@ export function resourceBaseline(captured: Captured[], registered: RegisteredRes
       inputs: captured.find((c) => c.type === r.type && c.name === r.name)?.inputs,
     }))
     .sort((a, b) => `${a.type}::${a.name}`.localeCompare(`${b.type}::${b.name}`));
+}
+
+/** A compiler error in a caller file: the source text it points at, its code and its message. */
+export type CallerError = { at: string; code: number; message: string };
+
+/**
+ * Type-checks each caller (`id` → TypeScript source that imports from `../src/...`) in ONE in-memory program built
+ * from the repo's `tsconfig.json`, with `strict` on and `exactOptionalPropertyTypes` as given; nothing is written
+ * to disk and the repo's own compiler settings are not changed. Returns, per caller, only the errors reported in that
+ * caller's own file: what `src/` itself would report under the setting is not the caller's concern.
+ */
+export function compileCallers(
+  exactOptionalPropertyTypes: boolean,
+  callers: Record<string, string>,
+): Record<string, CallerError[]> {
+  const root = path.resolve(__dirname, '../..');
+  const { config } = ts.readConfigFile(path.join(root, 'tsconfig.json'), ts.sys.readFile);
+  const { options: repo } = ts.parseJsonConfigFileContent(config, ts.sys, root);
+  const options: ts.CompilerOptions = { ...repo, strict: true, exactOptionalPropertyTypes, noEmit: true };
+  const files = new Map(
+    Object.entries(callers).map(([id, text]) => [path.join(root, '__callers__', `${id}.ts`), text]),
+  );
+
+  const host = ts.createCompilerHost(options);
+  const { getSourceFile, fileExists, readFile } = host;
+  host.getSourceFile = (name, version, ...rest) =>
+    files.has(name)
+      ? ts.createSourceFile(name, files.get(name)!, version)
+      : getSourceFile.call(host, name, version, ...rest);
+  host.fileExists = (name) => files.has(name) || fileExists.call(host, name);
+  host.readFile = (name) => files.get(name) ?? readFile.call(host, name);
+
+  const program = ts.createProgram([...files.keys()], options, host);
+  return Object.fromEntries(
+    Object.keys(callers).map((id) => {
+      const file = program.getSourceFile(path.join(root, '__callers__', `${id}.ts`))!;
+      const errors = [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)]
+        .filter((d) => d.category === ts.DiagnosticCategory.Error)
+        .map((d) => ({
+          at: file.text.slice(d.start, d.start! + d.length!),
+          code: d.code,
+          message: ts.flattenDiagnosticMessageText(d.messageText, '\n'),
+        }));
+      return [id, errors];
+    }),
+  );
 }

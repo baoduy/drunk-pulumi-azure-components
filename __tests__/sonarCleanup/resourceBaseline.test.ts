@@ -65,6 +65,57 @@ describe('Scenario Outline: Each component creates the same resources as today',
       { rsGroup: RS_GROUP, sku: { name: 'Developer', capacity: 1 }, disableSignIn: true, publisherName: 'drunkcoding' },
     ],
     ['storage account', '../../src/storage/StorageAccount', 'StorageAccount', 'stghub', { rsGroup: RS_GROUP }],
+    // DRK-3162: the components whose published types or encryption-key default change.
+    [
+      'group role member',
+      '../../src/azAd/GroupRoleMember',
+      'GroupRoleMember',
+      'grm-payments',
+      {
+        role: { objectId: 'group_oid', displayName: 'ROL DEV PAYMENTS' },
+        identity: { principalId: 'member_oid' },
+      },
+    ],
+    [
+      'app registration',
+      '../../src/azAd/AppRegistration',
+      'AppRegistration',
+      'app-payments',
+      {
+        appRoles: [
+          {
+            allowedMemberTypes: ['User'],
+            description: 'Payments reader',
+            displayName: 'Payments reader',
+            id: '00000000-0000-0000-0000-000000000001',
+            value: 'payments.read',
+            members: ['member_oid'],
+          },
+        ],
+      },
+    ],
+    [
+      'logs',
+      '../../src/logs/Logs',
+      'Logs',
+      'logs-hub',
+      {
+        rsGroup: RS_GROUP,
+        storage: { enabled: true, defender: { enabled: true }, network: { bypass: 'AzureServices' } },
+      },
+    ],
+    [
+      'virtual machine',
+      '../../src/vm/VirtualMachine',
+      'VirtualMachine',
+      'vm-hub',
+      {
+        rsGroup: RS_GROUP,
+        network: { subnetId: 'subnet_id' },
+        enableEncryption: true,
+        vaultInfo: { id: 'vault_id', resourceName: 'vault', resourceGroupName: 'rg' },
+      },
+    ],
   ])('the "%s" registers the same resources as today', async (_component, modulePath, exportName, name, args) => {
     const { captured, registered } = await deploy(modulePath, exportName, name, args, firewallState);
     expect(resourceBaseline(captured, registered)).toMatchSnapshot();

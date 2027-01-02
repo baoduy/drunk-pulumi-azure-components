@@ -1,0 +1,3445 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Scenario: The published API stays the same the type declarations export the same names with the same parameters and types 1`] = `
+{
+  "AppResources.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as types from './types';
+import { BaseComponent, CommonBaseArgs } from './base';
+import { StorageAccount, StorageAccountArgs } from './storage';
+import { Automation, AutomationArgs, AzSearch, AzSearchArgs, ServiceBus, ServiceBusArgs } from './services';
+import { Apim, ApimArgs } from './apim';
+import { AzKubernetes, AzKubernetesArgs, ContainerRegistry, ContainerRegistryArgs } from './aks';
+import { VirtualMachine, VirtualMachineArgs } from './vm';
+import { AppCert, AppCertArgs, AppConfig, AppConfigArgs, AppContainerEnv, AppContainerEnvArgs, AppService, AppServiceArgs, IoTHub, IoTHubArgs, LogicApp, LogicAppArgs, SignalR, SignalRArgs } from './app';
+import { AzSql, AzSqlArgs, ManagedRedis, ManagedRedisArgs, MySql, MySqlArgs, Postgres, PostgresArgs, Redis, RedisArgs } from './database';
+import { KeyVaultArgs } from './vault';
+export interface AppResourcesArgs extends CommonBaseArgs, types.WithNetworkArgs, types.WithEncryptionEnabler, types.WithDiskEncryptSet {
+vaultCreate?: types.WithName & Partial<KeyVaultArgs>;
+storageAccount?: types.WithName & Partial<StorageAccountArgs>;
+serviceBus?: types.WithName & Partial<ServiceBusArgs> & Pick<ServiceBusArgs, 'sku' | 'disableLocalAuth'>;
+automation?: types.WithName & Partial<AutomationArgs>;
+azSearch?: types.WithName & Partial<AzSearchArgs> & Pick<AzSearchArgs, 'sku'>;
+apim?: types.WithName & Partial<ApimArgs> & Pick<ApimArgs, 'sku' | 'disableSignIn'>;
+appCert?: types.WithName & Partial<AppCertArgs> & Pick<AppCertArgs, 'domain' | 'productType'>;
+appConfig?: types.WithName & Partial<AppConfigArgs>;
+appContainerEnv?: types.WithName & Partial<AppContainerEnvArgs>;
+appService?: types.WithName & Partial<AppServiceArgs> & Pick<AppServiceArgs, 'webApps'>;
+containerRegistry?: types.WithName & Partial<ContainerRegistryArgs> & Pick<ContainerRegistryArgs, 'sku'>;
+aks?: types.WithName & Partial<AzKubernetesArgs> & Pick<AzKubernetesArgs, 'features'>;
+virtualMachine?: types.WithName & Partial<VirtualMachineArgs> & Pick<VirtualMachineArgs, 'network'>;
+iotHub?: types.WithName & Partial<IoTHubArgs> & Pick<IoTHubArgs, 'sku'>;
+logicApp?: types.WithName & Partial<LogicAppArgs> & Pick<LogicAppArgs, 'integrationAccount' | 'workflow'>;
+signalR?: types.WithName & Partial<SignalRArgs> & Pick<SignalRArgs, 'sku'>;
+azSql?: types.WithName & Partial<AzSqlArgs> & Pick<AzSqlArgs, 'administrators'>;
+mySql?: types.WithName & Partial<MySqlArgs> & Pick<MySqlArgs, 'sku' | 'administratorLogin' | 'enableAzureADAdmin' | 'version'>;
+postgres?: types.WithName & Partial<PostgresArgs> & Pick<PostgresArgs, 'sku' | 'administratorLogin' | 'enableAzureADAdmin' | 'version'>;
+redis?: types.WithName & Partial<RedisArgs> & Pick<RedisArgs, 'sku' | 'disableAccessKeyAuthentication'>;
+managedRedis?: types.WithName & Partial<ManagedRedisArgs>;
+}
+export declare class AppResources extends BaseComponent<AppResourcesArgs> {
+readonly storage?: StorageAccount;
+readonly automation?: Automation;
+readonly azSearch?: AzSearch;
+readonly appCert?: AppCert;
+readonly appConfig?: AppConfig;
+readonly appContainerEnv?: AppContainerEnv;
+readonly appService?: AppService;
+readonly containerRegistry?: ContainerRegistry;
+readonly aks?: AzKubernetes;
+readonly virtualMachine?: VirtualMachine;
+readonly iotHub?: IoTHub;
+readonly logicApp?: LogicApp;
+readonly signalR?: SignalR;
+readonly azSql?: AzSql;
+readonly mySql?: MySql;
+readonly postgres?: Postgres;
+readonly redis?: Redis;
+readonly managedRedis?: ManagedRedis;
+serviceBus?: ServiceBus;
+apim?: Apim;
+vaultInfo?: types.VaultInfoOutputs;
+constructor(name: string, args: AppResourcesArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+vaultInfo: types.VaultInfoOutputs | undefined;
+apim: (types.AsOutput<types.ResourceType> & {
+outboundPublicIPAddresses?: pulumi.Output<string[]>;
+}) | undefined;
+storage: types.AsOutput<types.ResourceType> | undefined;
+serviceBus: (types.AsOutput<types.ResourceType> & {
+groupRoles: types.GroupRoleOutputTypes;
+}) | undefined;
+automation: types.AsOutput<types.ResourceType> | undefined;
+azSearch: types.AsOutput<types.ResourceType> | undefined;
+appCert: (types.AsOutput<types.ResourceType> & {
+domainVerificationToken?: pulumi.Output<string>;
+}) | undefined;
+appConfig: types.AsOutput<types.ResourceType> | undefined;
+appContainerEnv: (types.AsOutput<types.ResourceType> & {
+defaultDomain: pulumi.Output<string>;
+staticIp: pulumi.Output<string>;
+}) | undefined;
+appService: types.AsOutput<types.ResourceType> | undefined;
+containerRegistry: types.AsOutput<types.ResourceType> | undefined;
+aks: (types.AsOutput<types.ResourceType> & {
+namespaces: Record<string, types.ResourceOutputs>;
+privateDnsZone?: types.ResourceOutputs;
+privateIpAddress?: pulumi.Output<string | undefined>;
+azAppIdentity: ReturnType<import("./azAd").AppRegistration["getOutputs"]>;
+keyVaultSecretProviderIdentity?: types.IdentityOutputs;
+kubeletIdentity?: types.IdentityOutputs;
+systemIdentityId?: pulumi.Output<string>;
+oidcIssuerUrl?: pulumi.Output<string>;
+groups: types.GroupRoleOutputTypes;
+adminGroup: types.AsOutput<types.GroupRoleOutput>;
+}) | undefined;
+virtualMachine: types.AsOutput<types.ResourceType> | undefined;
+iotHub: types.AsOutput<types.ResourceType> | undefined;
+logicApp: types.AsOutput<types.ResourceType> | undefined;
+signalR: types.AsOutput<types.ResourceType> | undefined;
+azSql: (types.AsOutput<types.ResourceType> & {
+credentials: types.DbCredentialsType;
+}) | undefined;
+mySql: (types.AsOutput<types.ResourceType> & {
+credentials: types.DbCredentialsType;
+}) | undefined;
+postgres: (types.AsOutput<types.ResourceType> & {
+credentials: types.DbCredentialsType;
+}) | undefined;
+redis: (types.AsOutput<types.ResourceType> & {
+privateLink?: ReturnType<import("./vnet").PrivateEndpoint["getOutputs"]>;
+credentials: Redis["credentials"];
+}) | undefined;
+managedRedis: (types.AsOutput<types.ResourceType> & Pick<ManagedRedis, "credentials" | "privateLink">) | undefined;
+};
+}",
+  "EntraIDResources.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as types from './types';
+import { BaseComponent } from './base';
+import { AppRegistration, AppRegistrationArgs, AzRoleArgs, GroupRoleArgs, InfraPulumiDeployer, InfraPulumiDeployerArgs, InfraRoles, InfraRolesArgs, ReadOnlyAgentApp, ReadOnlyAgentAppArgs } from './azAd';
+export interface EntraIDResourcesArgs extends types.WithVaultInfo {
+groups?: Record<string, AzRoleArgs>;
+groupRoles?: Record<string, GroupRoleArgs>;
+appRegistrations?: Record<string, AppRegistrationArgs & {
+memberOfGroups?: string[];
+}>;
+infraRoles?: InfraRolesArgs;
+pulumiDeployers?: Record<string, InfraPulumiDeployerArgs>;
+readOnlyAgents?: Record<string, ReadOnlyAgentAppArgs>;
+}
+export declare class EntraIDResources extends BaseComponent<EntraIDResourcesArgs> {
+readonly groups: Record<string, types.AsOutput<types.GroupRoleOutput>>;
+readonly groupRoles: Record<string, types.GroupRoleOutputTypes>;
+readonly appRegistrations: Record<string, ReturnType<AppRegistration['getOutputs']>>;
+readonly infraRoles?: ReturnType<InfraRoles['getOutputs']>;
+readonly pulumiDeployers: Record<string, ReturnType<InfraPulumiDeployer['getOutputs']>>;
+readonly readOnlyAgents: Record<string, ReturnType<ReadOnlyAgentApp['getOutputs']>>;
+constructor(name: string, args: EntraIDResourcesArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+groups: Record<string, types.AsOutput<types.GroupRoleOutput>>;
+groupRoles: Record<string, types.GroupRoleOutputTypes>;
+appRegistrations: Record<string, {
+tenantId: pulumi.Output<string>;
+clientId: pulumi.Output<string>;
+servicePrincipalId: pulumi.Output<string> | undefined;
+vaultSecrets: {
+[key: string]: import("./vault").VaultSecretResult;
+};
+applicationId: pulumi.Output<string>;
+roleGroups: Record<string, types.AsOutput<types.GroupRoleOutput>>;
+}>;
+infraRoles: {
+sre: {
+infraAsCodeDeveloper?: types.AsOutput<types.GroupRoleOutput> | undefined;
+reader: types.AsOutput<types.GroupRoleOutput>;
+nonProdOperator: types.AsOutput<types.GroupRoleOutput>;
+prodOperator: types.AsOutput<types.GroupRoleOutput>;
+platformAdmin: types.AsOutput<types.GroupRoleOutput>;
+auditReader: types.AsOutput<types.GroupRoleOutput>;
+} | undefined;
+mdm: {
+helpdesk: types.AsOutput<types.GroupRoleOutput>;
+engineer: types.AsOutput<types.GroupRoleOutput>;
+admin: types.AsOutput<types.GroupRoleOutput>;
+} | undefined;
+} | undefined;
+pulumiDeployers: Record<string, {
+tenantId: pulumi.Output<string>;
+clientId: pulumi.Output<string>;
+applicationId: pulumi.Output<string>;
+servicePrincipalId: pulumi.Output<string>;
+vaultSecrets: {
+[key: string]: import("./vault").VaultSecretResult;
+};
+}>;
+readOnlyAgents: Record<string, {
+tenantId: pulumi.Output<string>;
+clientId: pulumi.Output<string>;
+applicationId: pulumi.Output<string>;
+servicePrincipalId: pulumi.Output<string>;
+}>;
+};
+}",
+  "ResourceBuilder.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as types from './types';
+import { AppRegistration, AppRegistrationArgs, GroupRole, GroupRoleArgs, RoleAssignment, UserAssignedIdentity, UserAssignedIdentityArgs } from './azAd';
+import { DiskEncryptionSet, DiskEncryptionSetArgs } from './vm';
+import { KeyVault, KeyVaultArgs } from './vault';
+import { Logs, LogsArgs } from './logs';
+import { RsGroup, RsGroupArgs } from './common';
+import { Vnet, VnetArgs } from './vnet';
+import { BaseComponent } from './base';
+export type ResourceBuilderOutputs = {
+groupRoles?: types.GroupRoleOutputTypes;
+rsGroup: ReturnType<RsGroup['getOutputs']>;
+vaultInfo?: ReturnType<KeyVault['getOutputs']>;
+defaultUAssignedId?: ReturnType<UserAssignedIdentity['getOutputs']>;
+defaultAppIdentity?: ReturnType<AppRegistration['getOutputs']>;
+logs?: ReturnType<Logs['getOutputs']>;
+diskEncryptionSet?: ReturnType<DiskEncryptionSet['getOutputs']>;
+vnet?: ReturnType<Vnet['getOutputs']>;
+};
+export interface ResourceBuilderArgs extends Omit<RsGroupArgs, types.CommonProps> {
+groupRoles?: types.GroupRoleInputTypes | GroupRole;
+groupRolesCreate?: types.WithName & GroupRoleArgs;
+vaultInfo?: types.VaultInfoInputs;
+vaultCreate?: types.WithName & Omit<KeyVaultArgs, types.CommonProps>;
+logsCreate?: types.WithName & Omit<LogsArgs, types.CommonProps>;
+diskEncryptionCreate?: types.WithName & Omit<DiskEncryptionSetArgs, types.CommonProps>;
+defaultUAssignedIdCreate?: types.WithName & Omit<UserAssignedIdentityArgs, types.CommonProps | 'memberof'> & {
+memberof?: types.GroupRoleTypes;
+joinVaultReadOnly?: boolean;
+};
+defaultAppIdentityCreate?: types.WithName & Omit<AppRegistrationArgs, types.CommonProps | 'memberof'> & {
+memberof?: types.GroupRoleTypes;
+};
+vnetCreate?: types.WithName & Omit<VnetArgs, types.CommonProps>;
+}
+export declare class ResourceBuilder extends BaseComponent<ResourceBuilderArgs> {
+readonly rsGroup: RsGroup;
+readonly vaultInfo?: types.VaultInfoOutputs;
+readonly groupRoles?: types.GroupRoleOutputTypes;
+readonly defaultUAssignedId?: UserAssignedIdentity;
+readonly defaultAppIdentity?: AppRegistration;
+readonly logs?: Logs;
+readonly diskEncryptionSet?: DiskEncryptionSet;
+readonly vnet: Vnet | undefined;
+constructor(name: string, args: ResourceBuilderArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): ResourceBuilderOutputs;
+addIdentityToRole(type: types.GroupRoleTypes, identity: pulumi.Input<{
+principalId: pulumi.Input<string>;
+} | undefined>): pulumi.OutputInstance<import("@pulumi/azuread/groupMember").GroupMember | undefined> | undefined;
+roleAssignment({ roleName, principalType, principalId, }: {
+roleName: pulumi.Input<string>;
+principalId: pulumi.Input<string>;
+principalType: types.PrincipalTypes;
+}): pulumi.Output<RoleAssignment>;
+}",
+  "aks/AzKubernetes.d.ts": "import * as ccs from '@pulumi/azure-native/containerservice';
+import * as inputs from '@pulumi/azure-native/types/input';
+import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+import { AppRegistration } from '../azAd';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import { ArgoCDExtensionArgs } from './helpers';
+type AgentPoolProfile = inputs.containerservice.ManagedClusterAgentPoolProfileArgs & {
+vmSize?: pulumi.Input<string>;
+vnetSubnetID: pulumi.Input<string>;
+enableEncryptionAtHost: pulumi.Input<boolean>;
+osDiskSizeGB: pulumi.Input<number>;
+retainOnDelete?: boolean;
+} & {
+name: string;
+};
+type LegacyMaintenanceArgs = Pick<ccs.MaintenanceConfigurationArgs, 'timeInWeek' | 'notAllowedTime'>;
+type AutoUpgradeScheduleArgs = inputs.containerservice.MaintenanceWindowArgs & {
+configName?: pulumi.Input<string>;
+};
+type MaintenanceArgs = LegacyMaintenanceArgs | {
+default?: LegacyMaintenanceArgs;
+autoUpgrade?: AutoUpgradeScheduleArgs;
+nodeOS?: AutoUpgradeScheduleArgs;
+};
+export interface AzKubernetesArgs extends CommonBaseArgs, types.WithDiagnosticLogs, types.WithEncryptionEnabler, types.WithGroupRolesArgs, types.WithUserAssignedIdentity, types.WithDiskEncryptSet, Partial<Pick<ccs.ManagedClusterArgs, 'dnsPrefix' | 'supportPlan' | 'autoScalerProfile' | 'autoUpgradeProfile' | 'storageProfile'>> {
+sku?: {
+name?: ccs.ManagedClusterSKUName;
+tier?: ccs.ManagedClusterSKUTier;
+};
+nodeResourceGroup?: pulumi.Input<string>;
+namespaces?: Record<string, ccs.NamespaceArgs['properties']>;
+agentPoolProfiles?: AgentPoolProfile[];
+extraAgentPoolProfiles?: AgentPoolProfile[];
+attachToAcr?: types.ResourceInputs;
+extensions?: {
+argoCd?: Omit<ArgoCDExtensionArgs, 'aks' | 'identity' | 'rsGroup'>;
+};
+features: {
+enablePrivateCluster: boolean;
+enablePrivateClusterPublicFQDN?: boolean;
+enableVerticalPodAutoscaler?: boolean;
+enableKeda?: boolean;
+enableWorkloadIdentity?: boolean;
+enableAzurePolicy?: boolean;
+enableAzureKeyVault?: boolean;
+enableNodeAutoProvisioning?: boolean;
+enableCostAnalysis?: boolean;
+};
+network?: Omit<inputs.containerservice.ContainerServiceNetworkProfileArgs, 'networkMode' | 'networkPolicy' | 'networkPlugin' | 'loadBalancerSku' | 'loadBalancerProfile'> & {
+networkPolicy?: ccs.NetworkPolicy;
+networkDataplane?: ccs.NetworkDataplane;
+outboundType?: ccs.OutboundType;
+loadBalancerProfile?: inputs.containerservice.ManagedClusterLoadBalancerProfileArgs & {
+backendPoolType?: ccs.BackendPoolType;
+};
+extraPrivateDnsVnets?: types.ResourceInputs[];
+authorizedIPRanges?: pulumi.Input<string>[];
+virtualHostSubnetName?: pulumi.Input<string>;
+apiServerSubnetId?: pulumi.Input<string>;
+systemNodeSubnetId?: pulumi.Input<string>;
+workloadNodeSubnetId?: pulumi.Input<string>;
+};
+maintenance?: MaintenanceArgs;
+logWorkspace?: types.ResourceInputs & {
+defenderEnabled?: boolean;
+};
+logStorage?: types.ResourceInputs;
+groupMembers?: types.GroupMembersArgs<types.GroupRoleTypes | 'admin'>;
+}
+export declare class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+readonly namespaces: Record<string, types.ResourceOutputs>;
+readonly privateDnsZone?: types.ResourceOutputs;
+readonly privateIpAddress?: pulumi.Output<string | undefined>;
+readonly azAppIdentity: ReturnType<AppRegistration['getOutputs']>;
+readonly keyVaultSecretProviderIdentity?: types.IdentityOutputs;
+readonly kubeletIdentity?: types.IdentityOutputs;
+readonly systemIdentityId?: pulumi.Output<string>;
+readonly oidcIssuerUrl?: pulumi.Output<string>;
+readonly groups: types.GroupRoleOutputTypes;
+readonly adminGroup: types.AsOutput<types.GroupRoleOutput>;
+constructor(name: string, args: AzKubernetesArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & {
+namespaces: Record<string, types.ResourceOutputs>;
+privateDnsZone?: types.ResourceOutputs;
+privateIpAddress?: pulumi.Output<string | undefined>;
+azAppIdentity: ReturnType<AppRegistration['getOutputs']>;
+keyVaultSecretProviderIdentity?: types.IdentityOutputs;
+kubeletIdentity?: types.IdentityOutputs;
+systemIdentityId?: pulumi.Output<string>;
+oidcIssuerUrl?: pulumi.Output<string>;
+groups: types.GroupRoleOutputTypes;
+adminGroup: types.AsOutput<types.GroupRoleOutput>;
+};
+}
+export {};",
+  "aks/ContainerRegistry.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as registry from '@pulumi/azure-native/containerregistry';
+import * as types from '../types';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+export interface ContainerRegistryArgs extends CommonBaseArgs, types.WithEncryptionEnabler, types.WithUserAssignedIdentity, Partial<Pick<registry.RegistryArgs, 'dataEndpointEnabled' | 'zoneRedundancy'>> {
+sku: registry.SkuName;
+retentionDaysPolicy?: number;
+enableContentTrust?: boolean;
+network?: Omit<types.NetworkArgs, 'vnetRules'>;
+}
+export declare class ContainerRegistry extends BaseResourceComponent<ContainerRegistryArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: ContainerRegistryArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "aks/automatic.d.ts": "export {};",
+  "aks/helpers.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { AksOutputType } from './types';
+import { AppRegistration } from '../azAd';
+import * as types from '../types';
+export declare const aksRequiredOutboundPorts: string[];
+export declare const getAksConfig: ({ resourceName, resourceGroupName, disableLocalAccounts, }: {
+resourceName: string;
+resourceGroupName: string;
+disableLocalAccounts?: boolean;
+}) => Promise<string>;
+export declare const getAksClusterOutput: ({ resourceName, resourceGroupName, }: {
+resourceName: pulumi.Input<string>;
+resourceGroupName: pulumi.Input<string>;
+}) => pulumi.Output<AksOutputType>;
+export type ArgoCDExtensionArgs = types.WithResourceGroupInputs & Required<types.WithUserAssignedIdentity> & {
+allowInsecureAccess?: boolean;
+argoCdDomain: pulumi.Input<string>;
+aks: pulumi.CustomResource & {
+name: pulumi.Output<string>;
+};
+identity: AppRegistration;
+releaseTrain?: 'preview' | pulumi.Input<string>;
+allowedNameSpaces?: pulumi.Input<string>[];
+configs?: {
+[key: string]: pulumi.Input<string>;
+};
+permission: {
+defaultRole?: 'readonly' | 'app-sync' | 'org-admin';
+groupEssential?: 'SecurityGroup' | 'ApplicationGroup';
+syncGroupObjectId?: pulumi.Input<string>;
+readonlyGroupObjectId?: pulumi.Input<string>;
+adminGroupObjectId?: pulumi.Input<string>;
+};
+};
+export declare const createArgoCDExtension: (name: string, { allowInsecureAccess, argoCdDomain, defaultUAssignedId, aks, identity, permission, rsGroup, releaseTrain, allowedNameSpaces, configs, }: ArgoCDExtensionArgs, opts?: pulumi.ComponentResourceOptions) => import("@pulumi/azure-native/kubernetesconfiguration/extension").Extension;",
+  "aks/index.d.ts": "export * from './AzKubernetes';
+export * from './ContainerRegistry';
+export * as aksHelpers from './helpers';",
+  "aks/types.d.ts": "export type AksOutputType = {
+readonly id: string;
+readonly location: string;
+readonly name: string;
+readonly tags: Tags;
+readonly type: string;
+readonly kind: string;
+readonly properties: AksProperties;
+readonly identity: AksTypeIdentity;
+readonly sku: Sku;
+readonly eTag: string;
+};
+export type AksTypeIdentity = {
+readonly type: string;
+readonly principalId: string;
+readonly tenantId: string;
+};
+export type AksProperties = {
+readonly provisioningState: string;
+readonly powerState: PowerState;
+readonly kubernetesVersion: string;
+readonly currentKubernetesVersion: string;
+readonly dnsPrefix: string;
+readonly fqdn: string;
+readonly azurePortalFQDN: string;
+readonly privateFQDN: string;
+readonly agentPoolProfiles: AgentPoolProfile[];
+readonly linuxProfile: LinuxProfile;
+readonly windowsProfile: WindowsProfile;
+readonly servicePrincipalProfile: ServicePrincipalProfile;
+readonly addonProfiles: AddonProfiles;
+readonly nodeResourceGroup: string;
+readonly enableRBAC: boolean;
+readonly supportPlan: string;
+readonly networkProfile: NetworkProfile;
+readonly aadProfile: AadProfile;
+readonly maxAgentPools: number;
+readonly privateLinkResources: PrivateLinkResource[];
+readonly apiServerAccessProfile: APIServerAccessProfile;
+readonly diskEncryptionSetID: string;
+readonly identityProfile: IdentityProfile;
+readonly autoScalerProfile: AutoScalerProfile;
+readonly autoUpgradeProfile: AutoUpgradeProfile;
+readonly disableLocalAccounts: boolean;
+readonly securityProfile: PropertiesSecurityProfile;
+readonly storageProfile: StorageProfile;
+readonly oidcIssuerProfile: OidcIssuerProfile;
+readonly workloadAutoScalerProfile: WorkloadAutoScalerProfile;
+readonly azureMonitorProfile: AzureMonitorProfile;
+readonly resourceUID: string;
+readonly metricsProfile: MetricsProfile;
+readonly nodeProvisioningProfile: NodeProvisioningProfile;
+readonly bootstrapProfile: BootstrapProfile;
+};
+export type AadProfile = {
+readonly managed: boolean;
+readonly adminGroupObjectIDs: string[];
+readonly adminUsers: null;
+readonly enableAzureRBAC: boolean;
+readonly tenantID: string;
+};
+export type AddonProfiles = {
+readonly aciConnectorLinux: AciConnectorLinux;
+readonly azureKeyvaultSecretsProvider: AzureKeyvaultSecretsProvider;
+readonly azurePolicy: AciConnectorLinux;
+readonly httpApplicationRouting: AciConnectorLinux;
+readonly kubeDashboard: AciConnectorLinux;
+readonly omsAgent: AciConnectorLinux;
+};
+export type AciConnectorLinux = {
+readonly enabled: boolean;
+readonly config: AzureMonitorProfile | null;
+};
+export type AzureMonitorProfile = {};
+export type AzureKeyvaultSecretsProvider = {
+readonly enabled: boolean;
+readonly config: Config;
+readonly identity: KubeletidentityClass;
+};
+export type Config = {
+readonly enableSecretRotation: string;
+};
+export type KubeletidentityClass = {
+readonly resourceId: string;
+readonly clientId: string;
+readonly objectId: string;
+};
+export type AgentPoolProfile = {
+readonly name: string;
+readonly count: number;
+readonly vmSize: string;
+readonly osDiskSizeGB: number;
+readonly osDiskType: string;
+readonly kubeletDiskType: string;
+readonly vnetSubnetID: string;
+readonly maxPods: number;
+readonly type: string;
+readonly availabilityZones: string[];
+readonly maxCount: number;
+readonly minCount: number;
+readonly enableAutoScaling: boolean;
+readonly scaleDownMode: string;
+readonly provisioningState: string;
+readonly powerState: PowerState;
+readonly orchestratorVersion: string;
+readonly currentOrchestratorVersion: string;
+readonly enableNodePublicIP: boolean;
+readonly mode: string;
+readonly enableEncryptionAtHost: boolean;
+readonly enableUltraSSD: boolean;
+readonly osType: string;
+readonly osSKU: string;
+readonly nodeImageVersion: string;
+readonly upgradeSettings: UpgradeSettings;
+readonly enableFIPS: boolean;
+readonly securityProfile: AgentPoolProfileSecurityProfile;
+readonly eTag: string;
+};
+export type PowerState = {
+readonly code: string;
+};
+export type AgentPoolProfileSecurityProfile = {
+readonly enableVTPM: boolean;
+readonly enableSecureBoot: boolean;
+};
+export type UpgradeSettings = {
+readonly maxSurge: string;
+readonly maxUnavailable: string;
+};
+export type APIServerAccessProfile = {
+readonly enablePrivateCluster: boolean;
+readonly privateDNSZone: string;
+readonly enablePrivateClusterPublicFQDN: boolean;
+readonly disableRunCommand: boolean;
+};
+export type AutoScalerProfile = {
+readonly 'balance-similar-node-groups': string;
+readonly 'daemonset-eviction-for-empty-nodes': boolean;
+readonly 'daemonset-eviction-for-occupied-nodes': boolean;
+readonly expander: string;
+readonly 'ignore-daemonsets-utilization': boolean;
+readonly 'max-empty-bulk-delete': string;
+readonly 'max-graceful-termination-sec': string;
+readonly 'max-node-provision-time': string;
+readonly 'max-total-unready-percentage': string;
+readonly 'new-pod-scale-up-delay': string;
+readonly 'ok-total-unready-count': string;
+readonly 'scale-down-delay-after-add': string;
+readonly 'scale-down-delay-after-delete': string;
+readonly 'scale-down-delay-after-failure': string;
+readonly 'scale-down-unneeded-time': string;
+readonly 'scale-down-unready-time': string;
+readonly 'scale-down-utilization-threshold': string;
+readonly 'scan-interval': string;
+readonly 'skip-nodes-with-local-storage': string;
+readonly 'skip-nodes-with-system-pods': string;
+};
+export type AutoUpgradeProfile = {
+readonly upgradeChannel: string;
+readonly nodeOSUpgradeChannel: string;
+};
+export type BootstrapProfile = {
+readonly artifactSource: string;
+};
+export type IdentityProfile = {
+readonly kubeletidentity: KubeletidentityClass;
+};
+export type LinuxProfile = {
+readonly adminUsername: string;
+readonly ssh: SSH;
+};
+export type SSH = {
+readonly publicKeys: PublicKey[];
+};
+export type PublicKey = {
+readonly keyData: string;
+};
+export type MetricsProfile = {
+readonly costAnalysis: OidcIssuerProfile;
+};
+export type OidcIssuerProfile = {
+readonly enabled: boolean;
+};
+export type NetworkProfile = {
+readonly networkPlugin: string;
+readonly networkPluginMode: string;
+readonly networkPolicy: string;
+readonly networkDataplane: string;
+readonly loadBalancerSku: string;
+readonly loadBalancerProfile: LoadBalancerProfile;
+readonly podCidr: string;
+readonly serviceCidr: string;
+readonly dnsServiceIP: string;
+readonly outboundType: string;
+readonly podCidrs: string[];
+readonly serviceCidrs: string[];
+readonly ipFamilies: string[];
+};
+export type LoadBalancerProfile = {
+readonly backendPoolType: string;
+};
+export type NodeProvisioningProfile = {
+readonly mode: string;
+readonly defaultNodePools: string;
+};
+export type PrivateLinkResource = {
+readonly id: string;
+readonly name: string;
+readonly type: string;
+readonly groupId: string;
+readonly requiredMembers: string[];
+};
+export type PropertiesSecurityProfile = {
+readonly imageCleaner: ImageCleaner;
+readonly workloadIdentity: OidcIssuerProfile;
+};
+export type ImageCleaner = {
+readonly enabled: boolean;
+readonly intervalHours: number;
+};
+export type ServicePrincipalProfile = {
+readonly clientId: string;
+};
+export type StorageProfile = {
+readonly diskCSIDriver: OidcIssuerProfile;
+readonly fileCSIDriver: OidcIssuerProfile;
+readonly snapshotController: OidcIssuerProfile;
+};
+export type WindowsProfile = {
+readonly adminUsername: string;
+readonly enableCSIProxy: boolean;
+};
+export type WorkloadAutoScalerProfile = {
+readonly keda: OidcIssuerProfile;
+readonly verticalPodAutoscaler: OidcIssuerProfile;
+};
+export type Sku = {
+readonly name: string;
+readonly tier: string;
+};
+export type Tags = {
+readonly environment: string;
+readonly organization: string;
+readonly 'pulumi-project': string;
+};",
+  "apim/Apim.d.ts": "import * as apim from '@pulumi/azure-native/apimanagement';
+import * as certHelpers from '../helpers/certHelpers';
+import * as inputs from '@pulumi/azure-native/types/input';
+import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+import { ApimProductArgs } from './ApimProduct';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+export type ApimCertType = certHelpers.CertType | certHelpers.VaultCertType | certHelpers.CertFile;
+export type ApimProductType = Omit<ApimProductArgs, 'rsGroup' | 'serviceName' | 'groupRoles' | 'enableDiagnostic'> & Required<types.WithName>;
+export interface ApimArgs extends CommonBaseArgs, types.WithNetworkArgs, types.WithLogs, types.WithDiagnosticLogs, Omit<apim.ApiManagementServiceArgs, types.CommonProps | 'serviceName' | 'sku' | 'additionalLocations' | 'certificates' | 'hostnameConfigurations' | 'publicNetworkAccess' | 'virtualNetworkType' | 'virtualNetworkConfiguration' | 'publisherName' | 'publisherEmail' | 'customProperties'> {
+network?: types.NetworkArgs & {
+internal?: boolean;
+};
+publisherEmail?: pulumi.Input<string>;
+publisherName?: pulumi.Input<string>;
+customProperties?: string[];
+hostnameConfigurations?: Array<{
+hostName: pulumi.Input<string>;
+negotiateClientCertificate?: boolean;
+defaultSslBinding?: boolean;
+cert: ApimCertType;
+}>;
+additionalLocations?: inputs.apimanagement.AdditionalLocationArgs[] | undefined;
+certificates?: {
+caCerts?: Array<ApimCertType>;
+rootCerts?: Array<ApimCertType>;
+};
+sku?: {
+capacity: pulumi.Input<number>;
+name: apim.SkuType | 'PremiumV2';
+};
+disableSignIn: boolean;
+permissions?: Array<Omit<types.GrantIdentityRoles, 'identity'>>;
+products?: Array<ApimProductType>;
+}
+export declare class Apim extends BaseResourceComponent<ApimArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+readonly outboundPublicIPAddresses?: pulumi.Output<string[]>;
+constructor(name: string, args: ApimArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & {
+outboundPublicIPAddresses?: pulumi.Output<string[]>;
+};
+}",
+  "apim/ApimApi.d.ts": "import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as apim from '@pulumi/azure-native/apimanagement';
+import * as pulumi from '@pulumi/pulumi';
+import { ApimPolicyBuilder } from './ApimPolicyBuilder';
+import * as types from '../types';
+export interface ApimApiArgs extends CommonBaseArgs, Omit<apim.ApiArgs, types.CommonProps | 'format' | 'value' | 'isCurrent' | 'apiVersionDescription' | 'apiRevisionDescription' | 'apiVersion' | 'soapApiType' | 'protocols'> {
+apiVersion: 'v1' | 'v2' | 'v3' | string;
+apiId?: pulumi.Input<string>;
+productId?: pulumi.Input<string>;
+enableDiagnostic?: boolean;
+openSpecUrl?: string[];
+soapApiType?: apim.SoapApiType;
+protocols?: Array<apim.Protocol>;
+operations?: Array<Omit<apim.ApiOperationArgs, 'policies' | 'apiId' | 'operationId' | 'resourceGroupName' | 'serviceName' | 'method' | 'displayName'> & {
+name: string;
+operationId?: pulumi.Input<string>;
+displayName?: pulumi.Input<string>;
+policyBuilder?: (policy: ApimPolicyBuilder) => ApimPolicyBuilder;
+method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD' | 'OPTIONS' | 'TRACE';
+}>;
+policyBuilder?: (policy: ApimPolicyBuilder) => ApimPolicyBuilder;
+}
+export declare class ApimApi extends BaseResourceComponent<ApimApiArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: ApimApiArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "apim/ApimApiSet.d.ts": "import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as pulumi from '@pulumi/pulumi';
+import * as apim from '@pulumi/azure-native/apimanagement';
+import { ApimApiArgs } from './ApimApi';
+import * as types from '../types';
+export type ApimApiType = Omit<ApimApiArgs, types.CommonProps | 'productId' | 'serviceName' | 'enableDiagnostic'> & Required<types.WithName>;
+export interface ApimApiSetArgs extends CommonBaseArgs, Omit<apim.ApiVersionSetArgs, types.CommonProps | 'displayName' | 'description' | 'versioningScheme'> {
+displayName?: pulumi.Input<string>;
+description?: pulumi.Input<string>;
+productId?: pulumi.Input<string>;
+subscriptionRequired?: boolean;
+versioningScheme?: apim.VersioningScheme;
+enableDiagnostic?: boolean;
+apis: Array<ApimApiType>;
+}
+export declare class ApimApiSet extends BaseResourceComponent<ApimApiSetArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: ApimApiSetArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "apim/ApimPolicyBuilder.d.ts": "import * as pulumi from '@pulumi/pulumi';
+type ApimCorsType = {
+origins: pulumi.Input<string>[];
+};
+export type SetHeaderTypes = 'delete' | 'override' | 'skip' | 'append';
+export type ApimClientCertType = {
+issuer?: pulumi.Input<string>;
+subject?: pulumi.Input<string>;
+verifyCert?: pulumi.Input<boolean>;
+thumbprint?: pulumi.Input<string>;
+};
+export type ApimForwardToServiceBusType = {
+authClientId?: pulumi.Input<string>;
+serviceBusName: pulumi.Input<string>;
+topicOrQueueName: pulumi.Input<string>;
+brokerProperties?: Record<string, pulumi.Input<string>>;
+};
+export type ApimSetHeaderType = {
+name: pulumi.Input<string>;
+value?: pulumi.Input<string>;
+type: SetHeaderTypes;
+};
+export type ApimSetResponseBodyType = {
+condition?: pulumi.Input<string>;
+conditionStatusCode?: pulumi.Input<number>;
+responseBody: pulumi.Input<string>;
+responseStatusCode?: pulumi.Input<number>;
+};
+export declare class ApimPolicyBuilder {
+setBaseUrl(url: pulumi.Input<string>): ApimPolicyBuilder;
+setBaseUrlIf(condition: boolean, url: pulumi.Input<string>): ApimPolicyBuilder;
+setRequestHeader(props: ApimSetHeaderType): ApimPolicyBuilder;
+setResponseHeaders(props: ApimSetHeaderType): ApimPolicyBuilder;
+authBasic(props: {
+userName: pulumi.Input<string>;
+password: pulumi.Input<string>;
+}): ApimPolicyBuilder;
+authCert(props: {
+certId: pulumi.Input<string>;
+password?: pulumi.Input<string>;
+} | {
+thumbprint: pulumi.Input<string>;
+}): ApimPolicyBuilder;
+authIdentity(props: {
+resource: pulumi.Input<string>;
+clientId?: pulumi.Input<string>;
+variableName: pulumi.Input<string>;
+ignoreError?: pulumi.Input<boolean>;
+setHeaderKey?: pulumi.Input<string>;
+}): ApimPolicyBuilder;
+checkHeader(props: {
+name: pulumi.Input<string>;
+values?: pulumi.Input<string>[];
+}): ApimPolicyBuilder;
+mockResponse(props: {
+code?: pulumi.Input<number>;
+contentType?: string;
+}): ApimPolicyBuilder;
+rewriteUri(template: pulumi.Input<string>): ApimPolicyBuilder;
+setRateLimit(props: {
+calls?: pulumi.Input<number>;
+inSecond?: pulumi.Input<number>;
+successConditionOnly?: boolean;
+}): ApimPolicyBuilder;
+setCacheOptions(duration?: pulumi.Input<string>): ApimPolicyBuilder;
+setCors(props: ApimCorsType): ApimPolicyBuilder;
+setClientIpHeader(headerKey: pulumi.Input<string>): ApimPolicyBuilder;
+setWhitelistIPs(ipAddresses: pulumi.Input<string>[]): ApimPolicyBuilder;
+verifyClientCert(props: ApimClientCertType): ApimPolicyBuilder;
+forwardToBus(props: ApimForwardToServiceBusType): ApimPolicyBuilder;
+forwardToBusIf(condition: boolean, props: ApimForwardToServiceBusType): ApimPolicyBuilder;
+replacesResponse(props: {
+from: pulumi.Input<string>;
+to: pulumi.Input<string>;
+}): ApimPolicyBuilder;
+setResponseBody(...props: ApimSetResponseBodyType[]): ApimPolicyBuilder;
+build(): pulumi.Output<string>;
+}
+export {};",
+  "apim/ApimProduct.d.ts": "import * as apim from '@pulumi/azure-native/apimanagement';
+import * as pulumi from '@pulumi/pulumi';
+import { ApimApiSetArgs } from './ApimApiSet';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import { ApimPolicyBuilder } from './ApimPolicyBuilder';
+import * as types from '../types';
+export type ApimApiSetType = Omit<ApimApiSetArgs, types.CommonProps | 'serviceName' | 'vaultInfo' | 'enableDiagnostic' | 'productId'> & Required<types.WithName>;
+export interface ApimProductArgs extends CommonBaseArgs, Omit<apim.ProductArgs, types.CommonProps | 'displayName' | 'subscriptionRequired'> {
+displayName?: pulumi.Input<string>;
+productId?: pulumi.Input<string>;
+subscriptionRequired?: boolean;
+enableDiagnostic?: boolean;
+policyBuilder?: (policy: ApimPolicyBuilder) => ApimPolicyBuilder;
+apiSets?: Array<ApimApiSetType>;
+}
+export declare class ApimProduct extends BaseResourceComponent<ApimProductArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: ApimProductArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "apim/helpers.d.ts": "import { ApimApiType } from './ApimApiSet';
+export declare const createProxyApi: ({ targetUrlHeaderKey, subscriptionKeyParameterNames, ...props }: Pick<ApimApiType, "name" | "apiVersion" | "apiRevision" | "path" | "subscriptionKeyParameterNames"> & {
+targetUrlHeaderKey: string;
+}) => ApimApiType;",
+  "apim/index.d.ts": "export * from './Apim';
+export * from './ApimPolicyBuilder';
+export * as apimHelpers from './helpers';",
+  "apim/openAPI3Type.d.ts": "export interface OpenAPI3 {
+components?: Components;
+externalDocs?: ExternalDocumentation;
+info: Info;
+openapi: string;
+paths: Paths;
+security?: {
+[key: string]: string[];
+}[];
+servers?: Server[];
+tags?: Tag[];
+}
+export interface Components {
+callbacks?: {
+[key: string]: any;
+};
+examples?: {
+[key: string]: any;
+};
+headers?: {
+[key: string]: any;
+};
+links?: {
+[key: string]: any;
+};
+parameters?: {
+[key: string]: any;
+};
+requestBodies?: {
+[key: string]: any;
+};
+responses?: {
+[key: string]: any;
+};
+schemas?: {
+[key: string]: any;
+};
+securitySchemes?: {
+[key: string]: any;
+};
+}
+export interface ExternalDocumentation {
+description?: string;
+url: string;
+}
+export interface Info {
+contact?: Contact;
+description?: string;
+license?: License;
+termsOfService?: string;
+title: string;
+version: string;
+}
+export interface Contact {
+email?: string;
+name?: string;
+url?: string;
+}
+export interface License {
+name: string;
+url?: string;
+}
+export interface Paths {
+[key: string]: any;
+}
+export interface Server {
+description?: string;
+url: string;
+variables?: {
+[key: string]: ServerVariable;
+};
+}
+export interface ServerVariable {
+default: string;
+description?: string;
+enum?: string[];
+}
+export interface Tag {
+description?: string;
+externalDocs?: ExternalDocumentation;
+name: string;
+}",
+  "apim/openApiHelper.d.ts": "export declare const getImportConfig: (specUrls: string[], version: string) => Promise<string | undefined>;",
+  "app/AppCert.d.ts": "import * as cert from '@pulumi/azure-native/certificateregistration';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export interface AppCertArgs extends CommonBaseArgs, Partial<Pick<cert.AppServiceCertificateOrderArgs, 'keySize'>> {
+productType: 'Standard' | 'WildCard';
+domain: string;
+}
+export declare class AppCert extends BaseResourceComponent<AppCertArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+readonly domainVerificationToken: pulumi.Output<string>;
+constructor(name: string, args: AppCertArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & {
+domainVerificationToken?: pulumi.Output<string>;
+};
+}",
+  "app/AppConfig.d.ts": "import * as appConfig from '@pulumi/azure-native/appconfiguration';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export interface AppConfigArgs extends CommonBaseArgs, types.WithEncryptionEnabler, Pick<appConfig.ConfigurationStoreArgs, 'dataPlaneProxy' | 'disableLocalAuth' | 'enablePurgeProtection' | 'softDeleteRetentionInDays'> {
+sku?: pulumi.Input<string>;
+network?: Pick<types.NetworkArgs, 'publicNetworkAccess' | 'privateLink'>;
+replicaLocations?: string[];
+}
+export declare class AppConfig extends BaseResourceComponent<AppConfigArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: AppConfigArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "app/AppContainer.d.ts": "import * as app from '@pulumi/azure-native/app';
+import * as inputs from '@pulumi/azure-native/types/input';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export type AppSecretArgs = {
+name: string;
+value?: pulumi.Input<string>;
+keyVaultUrl?: pulumi.Input<string>;
+identity?: pulumi.Input<string>;
+};
+export type AppCustomDomainArgs = Omit<inputs.app.CustomDomainArgs, 'certificateId'> & {
+certificateId?: pulumi.Input<string>;
+certificateName?: pulumi.Input<string>;
+};
+export declare const resolveCustomDomains: (managedEnvironmentId: pulumi.Input<string>, domains?: AppCustomDomainArgs[]) => {
+certificateId: pulumi.Input<string> | undefined;
+bindingType: string | Promise<string | undefined> | pulumi.OutputInstance<string | undefined> | undefined;
+name: pulumi.Input<string>;
+}[] | undefined;
+export interface AppContainerArgs extends CommonBaseArgs, types.WithDiagnosticLogs, Partial<Pick<app.ContainerAppArgs, 'workloadProfileName' | 'extendedLocation'>> {
+managedEnvironmentId: pulumi.Input<string>;
+template: {
+containers: Array<Partial<Pick<inputs.app.ContainerArgs, 'args' | 'command' | 'env' | 'probes' | 'volumeMounts' | 'resources'>> & {
+name?: string;
+image: pulumi.Input<string>;
+}>;
+initContainers?: Array<Partial<Pick<inputs.app.InitContainerArgs, 'args' | 'command' | 'env' | 'volumeMounts' | 'resources'>> & {
+name?: string;
+image: pulumi.Input<string>;
+}>;
+scale?: inputs.app.ScaleArgs;
+volumes?: pulumi.Input<pulumi.Input<inputs.app.VolumeArgs>[]>;
+revisionSuffix?: pulumi.Input<string>;
+serviceBinds?: Array<inputs.app.ServiceBindArgs & {
+javaComponentName?: pulumi.Input<string>;
+}>;
+terminationGracePeriodSeconds?: pulumi.Input<number>;
+};
+configuration?: {
+activeRevisionsMode?: app.ActiveRevisionsMode;
+ingress?: Partial<Pick<inputs.app.IngressArgs, 'allowInsecure' | 'clientCertificateMode' | 'corsPolicy' | 'exposedPort' | 'ipSecurityRestrictions' | 'stickySessions' | 'targetPortHttpScheme' | 'transport' | 'additionalPortMappings'>> & {
+external?: boolean;
+targetPort?: number;
+customDomains?: AppCustomDomainArgs[];
+traffic?: pulumi.Input<pulumi.Input<inputs.app.TrafficWeightArgs>[]>;
+};
+dapr?: Partial<Pick<inputs.app.DaprArgs, 'appHealth' | 'appId' | 'appPort' | 'appProtocol' | 'enableApiLogging' | 'httpMaxRequestSize' | 'httpReadBufferSize' | 'logLevel' | 'maxConcurrency'>> & {
+enabled?: boolean;
+};
+registries?: pulumi.Input<pulumi.Input<inputs.app.RegistryCredentialsArgs>[]>;
+secrets?: Array<AppSecretArgs>;
+maxInactiveRevisions?: pulumi.Input<number>;
+};
+authConfig?: Omit<app.ContainerAppsAuthConfigArgs, 'authConfigName' | 'containerAppName' | 'resourceGroupName'>;
+resiliency?: Omit<app.AppResiliencyArgs, 'appName' | 'name' | 'resourceGroupName'>;
+}
+export declare class AppContainer extends BaseResourceComponent<AppContainerArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+readonly fqdn: pulumi.Output<string | undefined>;
+readonly latestRevisionName: pulumi.Output<string>;
+readonly outboundIpAddresses: pulumi.Output<string[]>;
+constructor(name: string, args: AppContainerArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & {
+fqdn: pulumi.Output<string | undefined>;
+latestRevisionName: pulumi.Output<string>;
+outboundIpAddresses: pulumi.Output<string[]>;
+};
+}",
+  "app/AppContainerEnv.d.ts": "import * as app from '@pulumi/azure-native/app';
+import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+import { AppContainerArgs, AppCustomDomainArgs } from './AppContainer';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as enums from '@pulumi/azure-native/types/enums';
+import * as inputs from '@pulumi/azure-native/types/input';
+import { AppJobArgs } from './AppJob';
+export interface ScheduledEntryArgs {
+durationHours: pulumi.Input<number>;
+startHourUtc: pulumi.Input<number>;
+weekDay: pulumi.Input<enums.app.WeekDay>;
+}
+type EnvChild<T, K extends keyof T> = Omit<T, K | 'environmentName' | 'resourceGroupName'>;
+export type EnvCertificateArgs = Omit<inputs.app.CertificatePropertiesArgs, 'certificateKeyVaultProperties'> & {
+certificateKeyVaultProperties?: {
+keyVaultUrl: pulumi.Input<string>;
+identity?: pulumi.Input<string>;
+};
+};
+export type EnvDaprComponentArgs = EnvChild<app.DaprComponentArgs, 'componentName'> & {
+resiliency?: EnvChild<app.DaprComponentResiliencyPolicyArgs, 'componentName' | 'name'>;
+};
+export type EnvHttpRouteArgs = {
+customDomains?: AppCustomDomainArgs[];
+rules?: Array<Omit<inputs.app.HttpRouteRuleArgs, 'targets'> & {
+targets?: inputs.app.HttpRouteTargetArgs[];
+}>;
+};
+export type ContainerAppsArgs = Omit<AppContainerArgs, types.CommonProps | 'managedEnvironmentId'>;
+export type ContainerJobsArgs = Omit<AppJobArgs, types.CommonProps | 'managedEnvironmentId'>;
+export interface AppContainerEnvArgs extends CommonBaseArgs, Partial<Pick<app.ManagedEnvironmentArgs, 'daprAIConnectionString' | 'daprAIInstrumentationKey' | 'customDomainConfiguration' | 'infrastructureResourceGroup' | 'peerAuthentication' | 'peerTrafficConfiguration' | 'workloadProfiles' | 'zoneRedundant' | 'publicNetworkAccess'>> {
+logs?: Omit<types.LogsInputs, 'storage'> & {
+enableOpenTelemetry?: boolean;
+};
+vnetConfiguration?: {
+infrastructureSubnet: types.SubResourceInputs;
+internal?: boolean;
+platformReservedCidr?: pulumi.Input<string>;
+platformReservedDnsIP?: pulumi.Input<string>;
+};
+dapr?: {
+connectionString?: pulumi.Input<string>;
+instrumentationKey?: pulumi.Input<string>;
+};
+storages?: Record<string, pulumi.Input<inputs.app.ManagedEnvironmentStoragePropertiesArgs>>;
+daprComponents?: Record<string, EnvDaprComponentArgs>;
+daprSubscriptions?: Record<string, EnvChild<app.DaprSubscriptionArgs, 'name'>>;
+certificates?: Record<string, EnvCertificateArgs>;
+managedCertificates?: Record<string, pulumi.Input<inputs.app.ManagedCertificatePropertiesArgs>>;
+javaComponents?: Record<string, EnvChild<app.JavaComponentArgs, 'name'>>;
+dotNetComponents?: Record<string, EnvChild<app.DotNetComponentArgs, 'name'>>;
+httpRoutes?: Record<string, EnvHttpRouteArgs>;
+containerApps?: Record<string, ContainerAppsArgs>;
+containerJobs?: Record<string, ContainerJobsArgs>;
+maintenanceSchedules?: pulumi.Input<ScheduledEntryArgs>[];
+}
+export declare class AppContainerEnv extends BaseResourceComponent<AppContainerEnvArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+readonly defaultDomain: pulumi.Output<string>;
+readonly staticIp: pulumi.Output<string>;
+constructor(name: string, args: AppContainerEnvArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & {
+defaultDomain: pulumi.Output<string>;
+staticIp: pulumi.Output<string>;
+};
+}
+export {};",
+  "app/AppJob.d.ts": "import * as app from '@pulumi/azure-native/app';
+import * as inputs from '@pulumi/azure-native/types/input';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+import { AppSecretArgs } from './AppContainer';
+export interface AppJobArgs extends CommonBaseArgs, types.WithDiagnosticLogs, Partial<Pick<app.JobArgs, 'workloadProfileName' | 'extendedLocation'>> {
+managedEnvironmentId: pulumi.Input<string>;
+template: {
+containers: Array<Partial<Pick<inputs.app.ContainerArgs, 'args' | 'command' | 'env' | 'probes' | 'volumeMounts' | 'resources'>> & {
+name?: string;
+image: pulumi.Input<string>;
+}>;
+initContainers?: Array<Partial<Pick<inputs.app.InitContainerArgs, 'args' | 'command' | 'env' | 'volumeMounts' | 'resources'>> & {
+name?: string;
+image: pulumi.Input<string>;
+}>;
+volumes?: pulumi.Input<pulumi.Input<inputs.app.VolumeArgs>[]>;
+};
+configuration: {
+triggerType: app.TriggerType | 'Manual' | 'Schedule' | 'Event';
+replicaTimeout?: pulumi.Input<number>;
+replicaRetryLimit?: pulumi.Input<number>;
+manualTriggerConfig?: Partial<Pick<inputs.app.JobConfigurationManualTriggerConfigArgs, 'replicaCompletionCount' | 'parallelism'>>;
+scheduleTriggerConfig?: {
+cronExpression: pulumi.Input<string>;
+replicaCompletionCount?: pulumi.Input<number>;
+parallelism?: pulumi.Input<number>;
+};
+eventTriggerConfig?: Partial<Pick<inputs.app.JobConfigurationEventTriggerConfigArgs, 'replicaCompletionCount' | 'parallelism' | 'scale'>>;
+registries?: pulumi.Input<pulumi.Input<inputs.app.RegistryCredentialsArgs>[]>;
+secrets?: Array<AppSecretArgs>;
+identitySettings?: pulumi.Input<pulumi.Input<inputs.app.IdentitySettingsArgs>[]>;
+};
+}
+export declare class AppJob extends BaseResourceComponent<AppJobArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+readonly outboundIpAddresses: pulumi.Output<string[]>;
+readonly eventStreamEndpoint: pulumi.Output<string>;
+constructor(name: string, args: AppJobArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & {
+outboundIpAddresses: pulumi.Output<string[]>;
+eventStreamEndpoint: pulumi.Output<string>;
+};
+}",
+  "app/AppService.d.ts": "import * as web from '@pulumi/azure-native/web';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export declare enum AppKind {
+App = "app",
+AppLinux = "app,linux",
+AppLinuxContainer = "app,linux,container",
+HyperV = "hyperV",
+AppContainerWindows = "app,container,windows",
+AppLinuxKubernetes = "app,linux,kubernetes",
+AppLinuxContainerKubernetes = "app,linux,container,kubernetes",
+FunctionApp = "functionapp",
+FunctionAppLinux = "functionapp,linux",
+FunctionAppLinuxContainerKubernetes = "functionapp,linux,container,kubernetes",
+FunctionAppLinuxKubernetes = "functionapp,linux,kubernetes"
+}
+export interface AppServiceArgs extends CommonBaseArgs, Omit<web.AppServicePlanArgs, 'resourceGroupName' | 'location' | 'name' | 'kind'> {
+kind?: AppKind;
+webApps: Array<Omit<web.WebAppArgs, 'resourceGroupName' | 'location' | 'serverFarmId' | 'kind' | 'name'> & {
+name: string;
+kind?: AppKind;
+allowBasicPublishing?: boolean;
+}>;
+}
+export declare class AppService extends BaseResourceComponent<AppServiceArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: AppServiceArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "app/IoTHub.d.ts": "import * as devices from '@pulumi/azure-native/iothub';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export interface IoTHubArgs extends CommonBaseArgs, Pick<devices.IotHubResourceArgs, 'properties' | 'sku'> {
+disableLocalAuth?: pulumi.Input<boolean>;
+}
+export declare class IoTHub extends BaseResourceComponent<IoTHubArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: IoTHubArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "app/LogicApp.d.ts": "import * as logic from '@pulumi/azure-native/logic';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export interface LogicAppArgs extends CommonBaseArgs {
+integrationAccount: Pick<logic.IntegrationAccountArgs, 'integrationServiceEnvironment'> & {
+sku: logic.IntegrationAccountSkuName;
+};
+workflow: Pick<logic.WorkflowArgs, 'accessControl' | 'definition' | 'endpointsConfiguration' | 'integrationServiceEnvironment' | 'parameters'>;
+}
+export declare class LogicApp extends BaseResourceComponent<LogicAppArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: LogicAppArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "app/SignalR.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as ss from '@pulumi/azure-native/signalrservice';
+import * as types from '../types';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+export interface SignalRArgs extends CommonBaseArgs, Partial<Pick<ss.SignalRArgs, 'kind' | 'cors' | 'features' | 'tls' | 'identity'>> {
+sku: {
+capacity?: pulumi.Input<number>;
+name: 'Standard_S1' | 'Free_F1' | 'Premium_P1' | 'Premium_P2';
+tier?: ss.SignalRSkuTier;
+};
+disableAadAuth?: boolean;
+disableLocalAuth?: boolean;
+network?: Pick<types.NetworkArgs, 'defaultAction' | 'ipRules' | 'privateLink' | 'publicNetworkAccess'>;
+}
+export declare class SignalR extends BaseResourceComponent<SignalRArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: SignalRArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "app/appContainerHelper.d.ts": "import { AppContainerArgs, AppSecretArgs } from './AppContainer';
+import * as types from '../types';
+import { AppJobArgs } from './AppJob';
+import * as pulumi from '@pulumi/pulumi';
+import * as inputs from '@pulumi/azure-native/types/input';
+export type ContainerAppsArgs = Omit<AppContainerArgs, types.CommonProps | 'managedEnvironmentId'>;
+export type ContainerJobsArgs = Omit<AppJobArgs, types.CommonProps | 'managedEnvironmentId'>;
+export declare const createCloudflareTunnelApp: ({ enableResourceIdentity, configuration, container, }: types.WithResourceIdentityFlag & {
+configuration: {
+registries?: pulumi.Input<pulumi.Input<inputs.app.RegistryCredentialsArgs>[]>;
+cloudflareToken: Omit<AppSecretArgs, "name">;
+};
+container: {
+image: pulumi.Input<string>;
+resources?: pulumi.Input<inputs.app.ContainerResourcesArgs>;
+};
+}) => ContainerAppsArgs;
+export declare const createGitRunnerJob: ({ enableResourceIdentity, configuration, container, }: types.WithResourceIdentityFlag & {
+configuration: {
+gitRepoOwner: pulumi.Input<string>;
+gitRepoName: pulumi.Input<string>;
+registries?: pulumi.Input<pulumi.Input<inputs.app.RegistryCredentialsArgs>[]>;
+gitPATSecret: Omit<AppSecretArgs, "name">;
+};
+container: {
+image: pulumi.Input<string>;
+resources?: pulumi.Input<inputs.app.ContainerResourcesArgs>;
+};
+}) => ContainerJobsArgs;
+export declare const createAzureDevOpsAgentJob: ({ enableResourceIdentity, configuration, container, placeholder, }: types.WithResourceIdentityFlag & {
+configuration: {
+organizationUrl: pulumi.Input<string>;
+poolName: pulumi.Input<string>;
+registries?: pulumi.Input<pulumi.Input<inputs.app.RegistryCredentialsArgs>[]>;
+azpTokenSecret: Omit<AppSecretArgs, "name">;
+};
+container: {
+image: pulumi.Input<string>;
+resources?: pulumi.Input<inputs.app.ContainerResourcesArgs>;
+};
+placeholder?: boolean;
+}) => ContainerJobsArgs;",
+  "app/index.d.ts": "export * as appHelpers from './appContainerHelper';
+export * from './AppCert';
+export * from './AppConfig';
+export * from './AppContainer';
+export * from './AppContainerEnv';
+export * from './AppJob';
+export * from './AppService';
+export * from './IoTHub';
+export * from './LogicApp';
+export * from './SignalR';",
+  "azAd/AccessReview.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { AccessReviewInputs } from '@drunk-pulumi/azure-providers';
+import { BaseOptions } from '@drunk-pulumi/azure-providers/BaseProvider';
+import { BaseComponent } from '../base';
+export interface AccessReviewTarget {
+name: string;
+groupId: pulumi.Input<string>;
+}
+export type AccessReviewArgs = BaseOptions<Omit<AccessReviewInputs, 'displayName' | 'groupId'>> & {
+targets: AccessReviewTarget[];
+};
+export declare class AccessReview extends BaseComponent<AccessReviewArgs> {
+readonly reviewIds: Record<string, pulumi.Output<string>>;
+constructor(name: string, args: AccessReviewArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+reviewIds: Record<string, pulumi.Output<string>>;
+};
+}",
+  "azAd/AppRegistration.d.ts": "import * as azAd from '@pulumi/azuread';
+import * as pulumi from '@pulumi/pulumi';
+import { AzRoleArgs } from './AzRole';
+import { RoleAssignmentArgs } from './RoleAssignment';
+import { AsOutput, GroupRoleOutput, WithMemberOfArgs, WithVaultInfo } from '../types';
+import { BaseComponent } from '../base';
+export type GroupMembershipClaimsTypes = 'None' | 'SecurityGroup' | 'DirectoryRole' | 'ApplicationGroup' | 'All';
+export interface ApplicationAppRole {
+allowedMemberTypes: ('User' | 'Application')[];
+description: pulumi.Input<string>;
+displayName: pulumi.Input<string>;
+enabled?: pulumi.Input<boolean>;
+id: pulumi.Input<string>;
+value: string;
+members?: AzRoleArgs['members'];
+}
+export type OptionalClaim = pulumi.Input<string> | azAd.types.input.ApplicationOptionalClaimsAccessToken;
+export type FederatedCredential = {
+name: string;
+issuer: pulumi.Input<string>;
+subject: pulumi.Input<string>;
+audiences?: pulumi.Input<pulumi.Input<string>[]>;
+} | {
+name: string;
+issuer: pulumi.Input<string>;
+claimsMatchingExpression: pulumi.Input<string>;
+audience?: pulumi.Input<string>;
+};
+export interface AppRegistrationArgs extends WithVaultInfo, WithMemberOfArgs, Partial<Pick<azAd.ApplicationArgs, 'identifierUris' | 'oauth2PostResponseRequired' | 'featureTags' | 'api' | 'owners' | 'requiredResourceAccesses' | 'deviceOnlyAuthEnabled' | 'fallbackPublicClientEnabled' | 'serviceManagementReference' | 'templateId' | 'signInAudience' | 'preventDuplicateNames' | 'web' | 'singlePageApplication' | 'publicClient'>> {
+appRoles?: ApplicationAppRole[];
+info?: Partial<Pick<azAd.ApplicationArgs, 'description' | 'displayName' | 'logoImage' | 'marketingUrl' | 'notes' | 'privacyStatementUrl' | 'supportUrl' | 'termsOfServiceUrl'>>;
+groupMembershipClaims?: pulumi.Input<GroupMembershipClaimsTypes[]>;
+enableDefaultIdentifierUri?: boolean;
+preAuthorizedApplications?: Array<{
+name: string;
+clientId: pulumi.Input<string>;
+permissionIds: pulumi.Input<pulumi.Input<string>[]>;
+}>;
+federatedCredentials?: FederatedCredential[];
+enableClientSecret?: boolean;
+clientSecretOptions?: Pick<azAd.ApplicationPasswordArgs, 'startDate' | 'endDate' | 'rotateWhenChanged'>;
+certificates?: Array<{
+name: string;
+} & Omit<azAd.ApplicationCertificateArgs, 'applicationId' | 'endDateRelative'>>;
+servicePrincipal?: Partial<Pick<azAd.ServicePrincipalArgs, 'notificationEmailAddresses' | 'preferredSingleSignOnMode' | 'samlSingleSignOn' | 'accountEnabled' | 'alternativeNames' | 'description' | 'notes' | 'loginUrl' | 'featureTags' | 'useExisting'>> & {
+enable?: boolean;
+appRoleAssignmentRequired?: pulumi.Input<boolean>;
+assignedGroupIds?: pulumi.Input<string>[];
+disablePassword?: boolean;
+};
+roleAssignments?: Array<Omit<RoleAssignmentArgs, 'roleAssignmentName' | 'principalId' | 'principalType'>>;
+optionalClaims?: {
+enableGroup: boolean;
+accessTokens?: OptionalClaim[];
+idTokens?: OptionalClaim[];
+saml2Tokens?: OptionalClaim[];
+};
+}
+export declare class AppRegistration extends BaseComponent<AppRegistrationArgs> {
+readonly tenantId: pulumi.Output<string>;
+readonly clientId: pulumi.Output<string>;
+readonly clientSecret?: pulumi.Output<string>;
+readonly servicePrincipalId?: pulumi.Output<string>;
+readonly servicePrincipalObjectId?: pulumi.Output<string>;
+readonly servicePrincipalPassword?: pulumi.Output<string>;
+readonly applicationId: pulumi.Output<string>;
+readonly roleGroups: Record<string, AsOutput<GroupRoleOutput>>;
+constructor(name: string, args?: AppRegistrationArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+tenantId: pulumi.Output<string>;
+clientId: pulumi.Output<string>;
+servicePrincipalId: pulumi.Output<string> | undefined;
+vaultSecrets: {
+[key: string]: import("../vault").VaultSecretResult;
+};
+applicationId: pulumi.Output<string>;
+roleGroups: Record<string, AsOutput<GroupRoleOutput>>;
+};
+}",
+  "azAd/AzRole.d.ts": "import * as azAd from '@pulumi/azuread';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base/BaseComponent';
+import * as types from '../types';
+import { PimArgs } from './helpers/pim';
+export type { PimActivationRequirement, PimArgs, PimExpiry, PimRoleSettings } from './helpers/pim';
+export interface AzRoleArgs extends Partial<Pick<azAd.GroupArgs, 'owners' | 'preventDuplicateNames' | 'description'>> {
+members?: pulumi.Input<string>[];
+disableStackPrefix?: boolean;
+assignableToRole?: boolean;
+enablePIM?: boolean;
+eligibleMembers?: pulumi.Input<string>[];
+eligibleOwners?: pulumi.Input<string>[];
+pim?: PimArgs;
+}
+export declare class AzRole extends BaseComponent<AzRoleArgs> {
+readonly group: azAd.Group;
+constructor(name: string, args?: AzRoleArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.AsOutput<types.GroupRoleOutput>;
+}",
+  "azAd/AzSRERoles.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base';
+import * as types from '../types';
+import { InfraPimGroupArgs, InfraPimSettings } from './helpers/infraRoleGroup';
+import { PimArgs } from './helpers/pim';
+export type { InfraPimGroupArgs, InfraPimSettings } from './helpers/infraRoleGroup';
+export interface SRESubscription {
+id: string;
+isPrd: boolean;
+}
+export interface AzSRERolesArgs {
+subscriptions: SRESubscription[];
+enablePIM?: boolean;
+approvers?: pulumi.Input<string>[];
+pim?: PimArgs<InfraPimSettings>;
+owners?: pulumi.Input<string>[];
+reader?: {
+members?: pulumi.Input<string>[];
+};
+nonProdOperator?: {
+members?: pulumi.Input<string>[];
+};
+prodOperator?: InfraPimGroupArgs;
+platformAdmin?: InfraPimGroupArgs;
+infraAsCodeDeveloper?: {
+members?: pulumi.Input<string>[];
+};
+}
+export declare function resolveSREPim(args: AzSRERolesArgs): {
+prodOperator?: PimArgs;
+platformAdmin?: PimArgs;
+};
+export declare class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
+readonly reader: types.AsOutput<types.GroupRoleOutput>;
+readonly nonProdOperator: types.AsOutput<types.GroupRoleOutput>;
+readonly prodOperator: types.AsOutput<types.GroupRoleOutput>;
+readonly platformAdmin: types.AsOutput<types.GroupRoleOutput>;
+readonly auditReader: types.AsOutput<types.GroupRoleOutput>;
+readonly infraAsCodeDeveloper?: types.AsOutput<types.GroupRoleOutput>;
+constructor(name: string, args: AzSRERolesArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+infraAsCodeDeveloper?: types.AsOutput<types.GroupRoleOutput> | undefined;
+reader: types.AsOutput<types.GroupRoleOutput>;
+nonProdOperator: types.AsOutput<types.GroupRoleOutput>;
+prodOperator: types.AsOutput<types.GroupRoleOutput>;
+platformAdmin: types.AsOutput<types.GroupRoleOutput>;
+auditReader: types.AsOutput<types.GroupRoleOutput>;
+};
+}",
+  "azAd/CloudflareAzIdentity.d.ts": "import { AppRegistration } from './AppRegistration';
+import * as types from '../types';
+import * as pulumi from '@pulumi/pulumi';
+export declare function createCloudflareAzIdentity(name: string, props: types.WithVaultInfo, opts?: pulumi.ComponentResourceOptions): AppRegistration;",
+  "azAd/CustomRoles.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base/BaseComponent';
+export interface CustomRoleArgs {
+enableJustInTimeRemoteRole?: boolean;
+}
+export declare class CustomRoles extends BaseComponent<CustomRoleArgs> {
+constructor(name: string, args: CustomRoleArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {};
+}",
+  "azAd/GroupRole.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base';
+import * as types from '../types';
+import { AzRoleArgs } from './AzRole';
+export interface GroupRoleArgs extends Partial<Pick<AzRoleArgs, 'owners' | 'preventDuplicateNames'>>, Partial<Record<types.GroupRoleTypes, Pick<AzRoleArgs, 'members' | 'description'>>> {
+preventDuplicateNames?: pulumi.Input<boolean>;
+}
+export declare class GroupRole extends BaseComponent<GroupRoleArgs> {
+readonly contributor: types.AsOutput<types.GroupRoleOutput>;
+readonly readOnly: types.AsOutput<types.GroupRoleOutput>;
+constructor(name?: string, args?: GroupRoleArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+contributor: types.AsOutput<types.GroupRoleOutput>;
+readOnly: types.AsOutput<types.GroupRoleOutput>;
+};
+}",
+  "azAd/GroupRoleMember.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base';
+import * as azAd from '@pulumi/azuread';
+import { GroupRoleOutput } from '../types';
+export interface GroupRoleMemberArgs {
+role: pulumi.Input<GroupRoleOutput>;
+identity: pulumi.Input<{
+principalId: pulumi.Input<string>;
+} | undefined>;
+}
+export declare class GroupRoleMember extends BaseComponent<GroupRoleMemberArgs> {
+readonly groupMember: pulumi.Output<azAd.GroupMember | undefined>;
+constructor(name: string | undefined, args: GroupRoleMemberArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+groupMember: pulumi.Output<import("@pulumi/azuread/groupMember").GroupMember | undefined>;
+};
+}",
+  "azAd/InfraPulumiDeployer.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { AppRegistrationArgs } from './AppRegistration';
+import { RoleAssignmentArgs } from './RoleAssignment';
+import { BaseComponent } from '../base';
+export declare const ENTRA_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>>;
+export declare const AZURE_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>>;
+export declare const INTUNE_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>>;
+export declare const ACCESS_REVIEW_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>>;
+export interface InfraPulumiDeployerArgs extends Pick<AppRegistrationArgs, 'federatedCredentials' | 'enableClientSecret' | 'clientSecretOptions' | 'owners' | 'info' | 'vaultInfo'> {
+enableAzureDeployment?: boolean;
+enableEntraDeployment?: boolean;
+enableIntuneDeployment?: boolean;
+enableAccessReviewDeployment?: boolean;
+subscriptionIds?: pulumi.Input<string>[];
+roleAssignments?: Array<Pick<RoleAssignmentArgs, 'roleName' | 'scope'>>;
+}
+export declare function assertInfraPulumiDeployerArgs(name: string, args: InfraPulumiDeployerArgs): void;
+export declare class InfraPulumiDeployer extends BaseComponent<InfraPulumiDeployerArgs> {
+readonly tenantId: pulumi.Output<string>;
+readonly clientId: pulumi.Output<string>;
+readonly applicationId: pulumi.Output<string>;
+readonly servicePrincipalId: pulumi.Output<string>;
+constructor(name: string, args?: InfraPulumiDeployerArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+tenantId: pulumi.Output<string>;
+clientId: pulumi.Output<string>;
+applicationId: pulumi.Output<string>;
+servicePrincipalId: pulumi.Output<string>;
+vaultSecrets: {
+[key: string]: import("../vault").VaultSecretResult;
+};
+};
+}",
+  "azAd/InfraRoles.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base';
+import { AzSRERoles, AzSRERolesArgs } from './AzSRERoles';
+import { MDMRoles, MDMRolesArgs } from './MDMRoles';
+type SharedRoleArgs = 'enablePIM' | 'approvers' | 'owners' | 'pim';
+export interface InfraRolesArgs extends Pick<AzSRERolesArgs, SharedRoleArgs> {
+sre?: Omit<AzSRERolesArgs, SharedRoleArgs>;
+mdm?: Omit<MDMRolesArgs, SharedRoleArgs>;
+}
+export declare function resolveInfraRolesArgs({ sre, mdm, enablePIM, approvers, owners, pim }: InfraRolesArgs): {
+sreArgs: AzSRERolesArgs | undefined;
+mdmArgs: MDMRolesArgs | undefined;
+};
+export declare class InfraRoles extends BaseComponent<InfraRolesArgs> {
+readonly sre?: ReturnType<AzSRERoles['getOutputs']>;
+readonly mdm?: ReturnType<MDMRoles['getOutputs']>;
+constructor(name: string, args: InfraRolesArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+sre: {
+infraAsCodeDeveloper?: import("../types").AsOutput<import("../types").GroupRoleOutput> | undefined;
+reader: import("../types").AsOutput<import("../types").GroupRoleOutput>;
+nonProdOperator: import("../types").AsOutput<import("../types").GroupRoleOutput>;
+prodOperator: import("../types").AsOutput<import("../types").GroupRoleOutput>;
+platformAdmin: import("../types").AsOutput<import("../types").GroupRoleOutput>;
+auditReader: import("../types").AsOutput<import("../types").GroupRoleOutput>;
+} | undefined;
+mdm: {
+helpdesk: import("../types").AsOutput<import("../types").GroupRoleOutput>;
+engineer: import("../types").AsOutput<import("../types").GroupRoleOutput>;
+admin: import("../types").AsOutput<import("../types").GroupRoleOutput>;
+} | undefined;
+};
+}
+export {};",
+  "azAd/MDMRoles.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base';
+import * as types from '../types';
+import { InfraPimGroupArgs, InfraPimSettings } from './helpers/infraRoleGroup';
+import { PimArgs } from './helpers/pim';
+export interface MDMRolesArgs {
+enablePIM?: boolean;
+approvers?: pulumi.Input<string>[];
+pim?: PimArgs<InfraPimSettings>;
+owners?: pulumi.Input<string>[];
+supportScopeGroups?: pulumi.Input<string>[];
+managedScopeGroups?: pulumi.Input<string>[];
+helpdesk?: {
+members?: pulumi.Input<string>[];
+};
+engineer?: InfraPimGroupArgs;
+admin?: InfraPimGroupArgs;
+}
+export declare function resolveMDMPim(args: MDMRolesArgs): {
+engineer?: PimArgs;
+admin?: PimArgs;
+};
+export declare function validateMDMScopes(args: Pick<MDMRolesArgs, 'supportScopeGroups' | 'managedScopeGroups'>): void;
+export declare class MDMRoles extends BaseComponent<MDMRolesArgs> {
+readonly helpdesk: types.AsOutput<types.GroupRoleOutput>;
+readonly engineer: types.AsOutput<types.GroupRoleOutput>;
+readonly admin: types.AsOutput<types.GroupRoleOutput>;
+constructor(name: string, args: MDMRolesArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+helpdesk: types.AsOutput<types.GroupRoleOutput>;
+engineer: types.AsOutput<types.GroupRoleOutput>;
+admin: types.AsOutput<types.GroupRoleOutput>;
+};
+}",
+  "azAd/ReadOnlyAgentApp.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { AppRegistrationArgs } from './AppRegistration';
+import { BaseComponent } from '../base';
+export declare const READ_ONLY_AGENT_GRAPH_PERMISSIONS: Readonly<Record<string, string>>;
+export interface ReadOnlyAgentAppArgs extends Pick<AppRegistrationArgs, 'federatedCredentials' | 'enableClientSecret' | 'owners' | 'vaultInfo'> {
+subscriptionIds?: pulumi.Input<string>[];
+logAnalyticsWorkspaceIds?: pulumi.Input<string>[];
+}
+export declare function assertReadOnlyAgentAppArgs(name: string, args: ReadOnlyAgentAppArgs): void;
+export declare class ReadOnlyAgentApp extends BaseComponent<ReadOnlyAgentAppArgs> {
+readonly tenantId: pulumi.Output<string>;
+readonly clientId: pulumi.Output<string>;
+readonly applicationId: pulumi.Output<string>;
+readonly servicePrincipalId: pulumi.Output<string>;
+constructor(name: string, args?: ReadOnlyAgentAppArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+tenantId: pulumi.Output<string>;
+clientId: pulumi.Output<string>;
+applicationId: pulumi.Output<string>;
+servicePrincipalId: pulumi.Output<string>;
+};
+}",
+  "azAd/RoleAssignment.d.ts": "import * as auth from '@pulumi/azure-native/authorization';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base';
+export interface RoleAssignmentArgs extends Omit<auth.RoleAssignmentArgs, 'roleDefinitionId'> {
+roleName: 'Owner' | 'Contributor' | 'Reader' | string;
+}
+export declare class RoleAssignment extends BaseComponent<RoleAssignmentArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: RoleAssignmentArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+id: pulumi.Output<string>;
+resourceName: pulumi.Output<string>;
+};
+}",
+  "azAd/UserAssignedIdentity.d.ts": "import * as mid from '@pulumi/azure-native/managedidentity';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseArgs, BaseResourceComponent } from '../base';
+import { UserAssignedIdentityOutputs, WithMemberOfArgs, WithResourceGroupInputs } from '../types';
+export interface UserAssignedIdentityArgs extends Omit<BaseArgs, 'groupRoles'>, WithMemberOfArgs, WithResourceGroupInputs {
+federations?: Record<string, Partial<Pick<mid.FederatedIdentityCredentialArgs, 'issuer'>> & Pick<mid.FederatedIdentityCredentialArgs, 'subject'>>;
+}
+export declare class UserAssignedIdentity extends BaseResourceComponent<UserAssignedIdentityArgs> {
+readonly resourceName: pulumi.Output<string>;
+readonly resourceGroupName: pulumi.Output<string>;
+readonly id: pulumi.Output<string>;
+readonly clientId: pulumi.Output<string>;
+readonly principalId: pulumi.Output<string>;
+constructor(name: string, args: UserAssignedIdentityArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): UserAssignedIdentityOutputs;
+}",
+  "azAd/helpers/entraRoles.d.ts": "export declare const entraRoleTemplateIds: {
+readonly 'Authentication Administrator': "c4e39bd9-1100-46d3-8c65-fb160da0071f";
+readonly 'Cloud Device Administrator': "7698a772-787b-4ac8-901f-60d6b08affd2";
+readonly 'Global Reader': "f2ef992c-3afb-46b9-b7cf-a126ee74c451";
+readonly 'Helpdesk Administrator': "729827e3-9c14-49f7-bb1b-9608f156bbb8";
+readonly 'Intune Administrator': "3a2c62db-5318-420d-8d74-23affee5d9d5";
+readonly 'Security Administrator': "194ae4cb-b126-40b2-bd5b-6091b380977d";
+readonly 'Security Operator': "5f2222b1-57c3-48ba-8ad5-d4759f1fde6f";
+readonly 'Security Reader': "5d6b6bb7-de71-4623-b4af-96380a352509";
+readonly 'User Administrator': "fe930be7-5e62-47db-91af-98c3a49a38b1";
+};
+export type EntraRoleName = keyof typeof entraRoleTemplateIds;",
+  "azAd/helpers/graphBuiltIn.d.ts": "type RoleProps = {
+name: string;
+type: 'Scope' | 'Role';
+};
+type RoleResultProps = {
+id: string;
+type: 'Scope' | 'Role';
+};
+type PermissionProps = {
+resourceAppId: string;
+resourceAccesses: Array<RoleResultProps>;
+};
+export declare function getGraphPermissions(...roleNames: RoleProps[]): PermissionProps;
+export {};",
+  "azAd/helpers/index.d.ts": "export * from './rsRoleDefinition';",
+  "azAd/helpers/infraRoleGroup.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as types from '../../types';
+import { EntraRoleName } from './entraRoles';
+import { PimArgs, PimRoleSettings } from './pim';
+export type InfraPimSettings = Omit<PimRoleSettings, 'approvers'>;
+export interface InfraPimGroupArgs {
+eligibleMembers?: pulumi.Input<string>[];
+approvers?: pulumi.Input<string>[];
+pim?: PimArgs<InfraPimSettings>;
+}
+export interface InfraRoleGroupArgs {
+displayName: string;
+description: string;
+entraRoles: EntraRoleName[];
+owners?: pulumi.Input<string>[];
+members?: pulumi.Input<string>[];
+eligibleMembers?: pulumi.Input<string>[];
+pim?: PimArgs;
+}
+export declare const slug: (value: string) => string;
+export declare const PLATFORM_ADMIN_GROUP = "ROL INFRA AZ-SRE-PLATFORM-ADMIN";
+export declare const MDM_ADMIN_GROUP = "ROL INFRA MDM-ADMIN";
+export declare function resolveApprovers(displayName: string, own: pulumi.Input<string>[] | undefined, global: pulumi.Input<string>[] | undefined): pulumi.Input<string>[];
+export declare const infraMemberPim: (maxActivationHours: number, requireTicketInfo: boolean, requireApproval: boolean) => InfraPimSettings;
+export declare function resolveInfraPim(displayName: string, builtInMember: InfraPimSettings, componentWide: PimArgs<InfraPimSettings> | undefined, group: InfraPimGroupArgs | undefined, approvers: pulumi.Input<string>[] | undefined): PimArgs;
+export declare function createInfraRoleGroup(name: string, args: InfraRoleGroupArgs, parent: pulumi.Resource): types.AsOutput<types.GroupRoleOutput>;",
+  "azAd/helpers/intuneRoles.d.ts": "export declare const intuneBuiltInRoleIds: {
+readonly 'Help Desk Operator': "9e0cc482-82df-4ab2-a24c-0c23a3f52e1e";
+readonly 'Policy and Profile Manager': "0bd113fe-6be5-400c-a28f-ae5553f9c0be";
+readonly 'Application Manager': "c1d9fcbb-cba5-40b0-bf6b-527006585f4b";
+readonly 'Endpoint Security Manager': "c56d53a2-73d0-4502-b6bd-4a9d3dba28d5";
+};
+export declare const helpDeskOperatorActions: readonly string[];
+export declare const helpDeskOperatorExcludedActions: readonly string[];",
+  "azAd/helpers/pim.d.ts": "import * as pulumi from '@pulumi/pulumi';
+export type PimActivationRequirement = 'None' | 'MFA';
+export type PimExpiry = 'P15D' | 'P30D' | 'P90D' | 'P180D' | 'P365D';
+export interface PimRoleSettings {
+maxActivationHours?: number;
+activationRequirement?: PimActivationRequirement;
+requireJustification?: boolean;
+requireTicketInfo?: boolean;
+requireApproval?: boolean;
+approvers?: pulumi.Input<string>[];
+allowPermanentEligible?: boolean;
+eligibleExpiry?: PimExpiry;
+allowPermanentActive?: boolean;
+activeExpiry?: PimExpiry;
+requireMfaOnActiveAssignment?: boolean;
+requireJustificationOnActiveAssignment?: boolean;
+}
+export interface PimArgs<TSettings = PimRoleSettings> {
+members?: TSettings;
+owners?: TSettings;
+}
+export type PimRole = 'member' | 'owner';
+export type ResolvedPimSettings = Required<Omit<PimRoleSettings, 'approvers'>> & Pick<PimRoleSettings, 'approvers'>;
+export declare const PIM_DEFAULTS: Required<Omit<PimRoleSettings, 'approvers'>>;
+export declare function validatePim(displayName: string, role: PimRole, settings?: PimRoleSettings): ResolvedPimSettings;
+export declare const expiryDays: (expiry: PimExpiry) => number;
+export declare function approverType(displayName: string, objectId: pulumi.Input<string>, parent: pulumi.Resource): pulumi.Output<"singleUser" | "groupMembers">;
+export declare function createPimPolicy(name: string, displayName: string, groupId: pulumi.Input<string>, role: PimRole, s: ResolvedPimSettings, opts: pulumi.CustomResourceOptions & {
+parent: pulumi.Resource;
+}): import("@pulumi/azuread/groupRoleManagementPolicy").GroupRoleManagementPolicy;",
+  "azAd/helpers/rolesBuiltIn.d.ts": "export declare function getRoleDefinitionByName(name: string): {
+properties: {
+roleName: string;
+type: string;
+description: string;
+assignableScopes: string[];
+permissions: {
+actions: string[];
+notActions: never[];
+dataActions: never[];
+notDataActions: never[];
+}[];
+createdOn: string;
+updatedOn: string;
+createdBy: string;
+updatedBy: string;
+};
+id: string;
+type: string;
+name: string;
+} | {
+properties: {
+roleName: string;
+type: string;
+description: string;
+assignableScopes: string[];
+permissions: {
+actions: string[];
+notActions: never[];
+dataActions: never[];
+notDataActions: never[];
+}[];
+createdOn: string;
+updatedOn: string;
+createdBy: null;
+updatedBy: string;
+};
+id: string;
+type: string;
+name: string;
+} | {
+properties: {
+roleName: string;
+type: string;
+description: string;
+assignableScopes: string[];
+permissions: {
+actions: string[];
+notActions: never[];
+dataActions: string[];
+notDataActions: never[];
+}[];
+createdOn: null;
+updatedOn: null;
+createdBy: null;
+updatedBy: null;
+};
+id: string;
+type: string;
+name: string;
+} | {
+properties: {
+roleName: string;
+type: string;
+description: string;
+assignableScopes: string[];
+permissions: {
+actions: string[];
+notActions: never[];
+dataActions: string[];
+notDataActions: string[];
+}[];
+createdOn: string;
+updatedOn: string;
+createdBy: null;
+updatedBy: null;
+};
+id: string;
+type: string;
+name: string;
+} | {
+properties: {
+roleName: string;
+type: string;
+description: string;
+assignableScopes: string[];
+permissions: {
+actions: string[];
+notActions: string[];
+dataActions: string[];
+notDataActions: never[];
+}[];
+createdOn: string;
+updatedOn: string;
+createdBy: null;
+updatedBy: null;
+};
+id: string;
+type: string;
+name: string;
+};",
+  "azAd/helpers/rsRoleDefinition.d.ts": "import * as types from '../../types';
+export type RsRoleDefinitionType = Record<types.GroupRoleTypes, string[]> & {
+allowResourceGroupScope?: boolean;
+entry?: string;
+};
+declare const rsRoles: {
+rsGroup: {
+allowResourceGroupScope: boolean;
+contributor: never[];
+readOnly: never[];
+};
+aks: {
+allowResourceGroupScope: boolean;
+readOnly: string[];
+contributor: string[];
+};
+iotHub: {
+allowResourceGroupScope: boolean;
+readOnly: string[];
+contributor: string[];
+};
+keyVault: {
+allowResourceGroupScope: boolean;
+readOnly: string[];
+contributor: string[];
+};
+storage: {
+allowResourceGroupScope: boolean;
+readOnly: string[];
+contributor: string[];
+};
+containerRegistry: {
+allowResourceGroupScope: boolean;
+readOnly: string[];
+contributor: string[];
+};
+appConfig: {
+allowResourceGroupScope: boolean;
+readOnly: string[];
+contributor: string[];
+};
+serviceBus: {
+allowResourceGroupScope: boolean;
+readOnly: string[];
+contributor: string[];
+};
+signalR: {
+allowResourceGroupScope: boolean;
+readOnly: string[];
+contributor: string[];
+};
+redis: {
+allowResourceGroupScope: boolean;
+readOnly: never[];
+contributor: string[];
+};
+virtualMachine: {
+allowResourceGroupScope: boolean;
+readOnly: never[];
+contributor: string[];
+};
+logs: {
+allowResourceGroupScope: boolean;
+readOnly: string[];
+contributor: never[];
+};
+search: {
+allowResourceGroupScope: boolean;
+readOnly: string[];
+contributor: string[];
+};
+apim: {
+allowResourceGroupScope: boolean;
+readOnly: string[];
+contributor: never[];
+};
+};
+type RsRoleDefinitionWithMethods = RsRoleDefinitionType & {
+getReadOnly: () => RsRoleDefinitionType;
+getContributor: () => RsRoleDefinitionType;
+};
+export type RsRoleDefinitionObject = {
+[K in keyof typeof rsRoles]: RsRoleDefinitionWithMethods;
+};
+export declare const rsRoleDefinitions: Record<"search" | "storage" | "logs" | "keyVault" | "containerRegistry" | "virtualMachine" | "rsGroup" | "redis" | "serviceBus" | "signalR" | "aks" | "iotHub" | "appConfig" | "apim", RsRoleDefinitionWithMethods>;
+export {};",
+  "azAd/index.d.ts": "export * from './helpers';
+export * from './AppRegistration';
+export * from './AzRole';
+export * from './AzSRERoles';
+export * from './CloudflareAzIdentity';
+export * from './CustomRoles';
+export * from './GroupRole';
+export * from './GroupRoleMember';
+export * from './InfraPulumiDeployer';
+export * from './InfraRoles';
+export * from './MDMRoles';
+export * from './ReadOnlyAgentApp';
+export * from './RoleAssignment';
+export * from './UserAssignedIdentity';
+export * from './AccessReview';",
+  "base/BaseComponent.d.ts": "import * as pulumi from '@pulumi/pulumi';
+export declare abstract class BaseComponent<TArgs extends pulumi.Inputs> extends pulumi.ComponentResource<TArgs> {
+readonly name: string;
+protected readonly args: TArgs;
+protected readonly opts?: pulumi.ComponentResourceOptions | undefined;
+protected constructor(type: string, name: string, args: TArgs, opts?: pulumi.ComponentResourceOptions | undefined);
+abstract getOutputs(): pulumi.Inputs | pulumi.Output<pulumi.Inputs>;
+protected get childOpts(): pulumi.ResourceOptions;
+protected getNameOrHash(name: string, length?: number): string;
+protected registerOutputs(): void;
+}",
+  "base/BaseResourceComponent.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+import { RandomPassword, RandomPasswordArgs } from '../common/RandomPassword';
+import { RandomString, RandomStringArgs } from '../common/RandomString';
+import { BaseComponent } from './BaseComponent';
+import { EncryptionKey } from '../vault/EncryptionKey';
+import { RoleAssignment } from '../azAd/RoleAssignment';
+export interface BaseArgs extends types.WithVaultInfo, types.WithGroupRolesArgs {
+}
+export interface CommonBaseArgs extends BaseArgs, types.WithResourceGroupInputs, types.WithResourceIdentityFlag, types.WithUserAssignedIdentity {
+}
+export declare abstract class BaseResourceComponent<TArgs extends BaseArgs> extends BaseComponent<TArgs> {
+readonly name: string;
+protected readonly args: TArgs;
+protected readonly opts?: pulumi.ComponentResourceOptions | undefined;
+vaultSecrets?: pulumi.Output<string>[];
+protected constructor(type: string, name: string, args: TArgs, opts?: pulumi.ComponentResourceOptions | undefined);
+addMemberToGroupRole(roleType: types.GroupRoleTypes, memberId: pulumi.Input<string | undefined> | undefined): pulumi.OutputInstance<import("@pulumi/azuread/groupMember").GroupMember | undefined> | undefined;
+addMemberToVaultRole(roleType: types.GroupRoleTypes, memberId: pulumi.Input<string | undefined> | undefined): pulumi.OutputInstance<import("@pulumi/azuread/groupMember").GroupMember | undefined> | undefined;
+getOutputs(): pulumi.Inputs | pulumi.Output<pulumi.Inputs>;
+roleAssignment({ roleName, principalType, principalId, scope, }: {
+roleName: pulumi.Input<string>;
+principalId: pulumi.Input<string>;
+principalType: types.PrincipalTypes;
+scope?: pulumi.Input<string>;
+}): pulumi.Output<RoleAssignment>;
+grantPermissionsToIdentity({ identity, resource, roleNames }: types.GrantIdentityRoles): pulumi.Output<pulumi.Output<pulumi.Output<RoleAssignment>[]> | undefined>;
+protected addSecret(name: string, value: pulumi.Input<string>): void;
+protected addSecrets(secrets: {
+[key: string]: pulumi.Input<string>;
+}): void;
+protected registerOutputs(): void;
+protected createDiagnosticSetting(name: string, resourceUri: pulumi.Input<string>, categories: string[], { logWorkspace, logStorage, logCategories, metricCategories }: types.WithDiagnosticLogs, metrics?: string[]): import("@pulumi/azure-native/monitor/diagnosticSetting").DiagnosticSetting | undefined;
+protected getEncryptionKey({ name, keySize }?: {
+name?: string;
+keySize?: 2048 | 3072 | 4096;
+}): EncryptionKey;
+protected createPassword(props?: RandomPasswordArgs & {
+name?: string;
+}): RandomPassword;
+protected createRandomString(props?: RandomStringArgs & {
+name?: string;
+}): RandomString;
+}",
+  "base/helpers.d.ts": "export declare function getComponentResourceType(type: string): string;",
+  "base/index.d.ts": "export * from './BaseComponent';
+export * from './BaseResourceComponent';
+export * as baseHelpers from './helpers';",
+  "common/PGPGenerator.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { BaseArgs, BaseResourceComponent } from '../base/BaseResourceComponent';
+type UserInfo = {
+name: string;
+email: string;
+};
+export interface PGPGeneratorArgs extends BaseArgs {
+user: pulumi.Input<UserInfo>;
+passphrase?: pulumi.Input<string>;
+type?: 'ecc' | 'rsa';
+validDays?: pulumi.Input<number>;
+}
+export declare class PGPGenerator extends BaseResourceComponent<PGPGeneratorArgs> {
+readonly publicKey: pulumi.Output<string>;
+readonly privateKey: pulumi.Output<string>;
+readonly passphrase?: pulumi.Output<string>;
+readonly revocationCertificate: pulumi.Output<string>;
+constructor(name: string, args: PGPGeneratorArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+publicKey: pulumi.Output<string>;
+privateKey: pulumi.Output<string>;
+passphrase: pulumi.Output<string> | undefined;
+revocationCertificate: pulumi.Output<string>;
+};
+}
+export {};",
+  "common/RandomPassword.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+import { BaseComponent } from '../base/BaseComponent';
+export interface RandomPasswordArgs extends types.WithVaultInfo {
+policy?: pulumi.Input<'monthly' | 'yearly' | boolean>;
+length?: pulumi.Input<number>;
+options?: {
+lower?: pulumi.Input<boolean>;
+upper?: pulumi.Input<boolean>;
+numeric?: pulumi.Input<boolean>;
+special?: pulumi.Input<boolean>;
+};
+}
+export declare class RandomPassword extends BaseComponent<RandomPasswordArgs> {
+readonly value: pulumi.Output<string>;
+constructor(name: string, args?: RandomPasswordArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+value: pulumi.Output<string>;
+};
+}",
+  "common/RandomString.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+import { BaseComponent } from '../base/BaseComponent';
+export interface RandomStringArgs extends types.WithVaultInfo {
+type: 'string' | 'uuId';
+length?: pulumi.Input<number>;
+options?: {
+lower?: pulumi.Input<boolean>;
+upper?: pulumi.Input<boolean>;
+numeric?: pulumi.Input<boolean>;
+special?: pulumi.Input<boolean>;
+};
+}
+export declare class RandomString extends BaseComponent<RandomStringArgs> {
+readonly value: pulumi.Output<string>;
+constructor(name: string, args?: RandomStringArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+value: pulumi.Output<string>;
+};
+}",
+  "common/RsGroup.d.ts": "import * as resources from '@pulumi/azure-native/resources';
+import * as pulumi from '@pulumi/pulumi';
+import { RsRoleDefinitionType } from '../azAd';
+import { BaseArgs, BaseResourceComponent } from '../base/BaseResourceComponent';
+import * as types from '../types';
+export interface RsGroupArgs extends BaseArgs, Omit<resources.ResourceGroupArgs, 'managedBy' | 'location'> {
+roleAssignments?: RsRoleDefinitionType[];
+}
+export declare class RsGroup extends BaseResourceComponent<RsGroupArgs> {
+readonly id: pulumi.Output<string>;
+readonly location: pulumi.Output<string>;
+readonly resourceGroupName: pulumi.Output<string>;
+constructor(name: string, args?: RsGroupArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceGroupOutputs;
+}",
+  "common/SshGenerator.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { BaseArgs, BaseResourceComponent } from '../base';
+export interface SshGeneratorArgs extends BaseArgs {
+password: pulumi.Input<string>;
+}
+export declare class SshGenerator extends BaseResourceComponent<SshGeneratorArgs> {
+readonly publicKey: pulumi.Output<string>;
+readonly privateKey: pulumi.Output<string>;
+readonly password?: pulumi.Output<string>;
+constructor(name: string, args: SshGeneratorArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+publicKey: pulumi.Output<string>;
+privateKey: pulumi.Output<string>;
+password: pulumi.Output<string> | undefined;
+};
+}",
+  "common/index.d.ts": "export * from './PGPGenerator';
+export * from './RandomPassword';
+export * from './RandomString';
+export * from './RsGroup';
+export * from './SshGenerator';",
+  "database/AzSql.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as sql from '@pulumi/azure-native/sql';
+import * as types from '../types';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+export type AzSqlSkuType = {
+capacity?: 0 | 50 | 100 | 200 | 300 | 400 | 800 | 1200 | number;
+family?: pulumi.Input<string>;
+name: pulumi.Input<string>;
+size?: pulumi.Input<string>;
+tier?: 'Standard' | 'Basic' | string;
+};
+export type AzSqlDbType = Omit<sql.DatabaseArgs, 'resourceGroupName' | 'serverName' | 'elasticPoolId' | 'encryptionProtector' | 'encryptionProtectorAutoRotation' | 'federatedClientId' | 'preferredEnclaveType' | 'sku'> & {
+sku?: AzSqlSkuType;
+};
+export interface AzSqlArgs extends CommonBaseArgs, types.WithEncryptionEnabler, types.WithDiagnosticLogs, Partial<Pick<sql.ServerArgs, 'administratorLogin' | 'federatedClientId' | 'isIPv6Enabled' | 'restrictOutboundNetworkAccess' | 'version'>> {
+administratorLogin?: pulumi.Input<string>;
+administrators: {
+azureAdOnlyAuthentication: boolean;
+useDefaultUAssignedIdForConnection?: boolean;
+additionalUAssignedClientIds?: Record<string, pulumi.Input<string>>;
+};
+elasticPoolCreate?: Partial<Pick<sql.ElasticPoolArgs, 'autoPauseDelay' | 'availabilityZone' | 'highAvailabilityReplicaCount' | 'licenseType' | 'perDatabaseSettings' | 'zoneRedundant'>> & {
+maxSizeGB?: number;
+sku: AzSqlSkuType;
+};
+network?: Omit<types.NetworkArgs, 'bypass' | 'defaultAction' | 'vnetRules'> & {
+subnets?: pulumi.Input<Array<{
+id: string;
+}>>;
+};
+vulnerabilityAssessment?: {
+enabled?: boolean;
+logStorage?: types.ResourceWithGroupInputs;
+alertEmails?: pulumi.Input<string[]>;
+retentionDays?: number;
+};
+databases?: Record<string, AzSqlDbType>;
+groupMembers?: types.GroupMembersArgs<'admin'>;
+}
+export declare class AzSql extends BaseResourceComponent<AzSqlArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+readonly credentials: types.DbCredentialsType;
+constructor(name: string, args: AzSqlArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & {
+credentials: types.DbCredentialsType;
+};
+}",
+  "database/ManagedRedis.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as vnet from '../vnet';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export interface ManagedRedisArgs extends CommonBaseArgs {
+sku?: {
+name: pulumi.Input<string>;
+};
+highAvailability?: boolean;
+clusteringPolicy?: 'EnterpriseCluster' | 'OSSCluster';
+enableAccessKeyAuthentication?: boolean;
+additionalUserAssignedIds?: Array<{
+name: string;
+principalId: pulumi.Input<string>;
+}>;
+network?: Pick<types.NetworkArgs, 'privateLink' | 'publicNetworkAccess'>;
+groupMembers?: types.GroupMembersArgs<'admin'>;
+}
+export declare class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+privateLink: ReturnType<vnet.PrivateEndpoint['getOutputs']> | undefined;
+readonly credentials: {
+host: pulumi.Output<string>;
+port: string;
+password?: pulumi.Output<string>;
+};
+constructor(name: string, args: ManagedRedisArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & Pick<ManagedRedis, 'privateLink' | 'credentials'>;
+}",
+  "database/MySql.d.ts": "import * as mysql from '@pulumi/azure-native/dbformysql';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export interface MySqlArgs extends CommonBaseArgs, types.WithEncryptionEnabler, types.WithNetworkArgs, Pick<mysql.ServerArgs, 'administratorLogin'>, Partial<Pick<mysql.ServerArgs, 'version' | 'storage' | 'maintenanceWindow' | 'backup' | 'highAvailability' | 'availabilityZone'>> {
+administratorLogin?: pulumi.Input<string>;
+version?: pulumi.Input<string | mysql.ServerVersion>;
+sku: {
+name: pulumi.Input<string>;
+tier: mysql.ServerSkuTier;
+};
+enableAzureADAdmin: boolean;
+databases?: Array<{
+name: string;
+}>;
+groupMembers?: types.GroupMembersArgs<'admin'>;
+}
+export declare class MySql extends BaseResourceComponent<MySqlArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+readonly credentials: types.DbCredentialsType;
+constructor(name: string, args: MySqlArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & {
+credentials: types.DbCredentialsType;
+};
+}",
+  "database/Postgres.d.ts": "import * as postgresql from '@pulumi/azure-native/dbforpostgresql';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export interface PostgresArgs extends CommonBaseArgs, types.WithEncryptionEnabler, types.WithNetworkArgs, Pick<postgresql.ServerArgs, 'administratorLogin'>, Partial<Pick<postgresql.ServerArgs, 'storage' | 'maintenanceWindow' | 'backup' | 'highAvailability' | 'availabilityZone'>> {
+administratorLogin?: pulumi.Input<string>;
+version: pulumi.Input<string | postgresql.PostgresMajorVersion>;
+sku: {
+name: pulumi.Input<string>;
+tier: postgresql.SkuTier;
+};
+enableAzureADAdmin: boolean;
+enablePasswordAuth?: boolean;
+databases?: Array<{
+name: string;
+}>;
+groupMembers?: types.GroupMembersArgs<'admin'>;
+}
+export declare class Postgres extends BaseResourceComponent<PostgresArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+readonly credentials: types.DbCredentialsType;
+constructor(name: string, args: PostgresArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & {
+credentials: types.DbCredentialsType;
+};
+}",
+  "database/Redis.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as redis from '@pulumi/azure-native/redis';
+import * as vnet from '../vnet';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export interface RedisArgs extends CommonBaseArgs, Partial<Pick<redis.RedisArgs, 'zones' | 'redisVersion' | 'replicasPerMaster' | 'replicasPerPrimary' | 'tenantSettings' | 'redisConfiguration'>>, Partial<Pick<redis.PatchScheduleArgs, 'scheduleEntries'>> {
+sku: {
+capacity: pulumi.Input<number>;
+family: 'C' | 'P';
+name: 'Basic' | 'Standard' | 'Premium';
+};
+disableAccessKeyAuthentication: boolean;
+additionalUserAssignedIds?: Array<{
+name: string;
+accessPolicy: 'Data Owner' | 'Data Contributor' | 'Data Reader';
+principalId: pulumi.Input<string>;
+}>;
+network?: Omit<types.NetworkArgs, 'vnetRules'> & {
+subnetId?: pulumi.Input<string>;
+staticIP?: pulumi.Input<string>;
+};
+}
+export declare class Redis extends BaseResourceComponent<RedisArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+privateLink: ReturnType<vnet.PrivateEndpoint['getOutputs']> | undefined;
+readonly credentials: {
+host: pulumi.Output<string>;
+port: string;
+password?: pulumi.Output<string>;
+};
+constructor(name: string, args: RedisArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & {
+privateLink?: ReturnType<vnet.PrivateEndpoint['getOutputs']>;
+credentials: Redis['credentials'];
+};
+}",
+  "database/helpers.d.ts": "import * as netmask from 'netmask';
+export declare function getIpsRange(prefix: string): netmask.Netmask;
+export declare function convertToIpRange(ipAddress: string[]): Array<{
+start: string;
+end: string;
+}>;",
+  "database/index.d.ts": "export * from './AzSql';
+export * as dbHelpers from './helpers';
+export * from './ManagedRedis';
+export * from './MySql';
+export * from './Postgres';
+export * from './Redis';",
+  "helpers/Location/LocationBuiltIn.d.ts": "export declare const azRegions: {
+display_name: string;
+name: string;
+regional_display_name: string;
+country_code: string;
+}[];",
+  "helpers/Location/index.d.ts": "export declare function getLocation(possibleName: string): string;
+export declare function getCountryCode(possibleName: string): string;
+export declare function getRegionCode(possibleName: string): string;",
+  "helpers/autoTags.d.ts": "export declare const registerAutoTags: (autoTags: Record<string, string>) => void;",
+  "helpers/azureEnv.d.ts": "import * as pulumi from '@pulumi/pulumi';
+export declare enum Environments {
+Global = "global",
+Dev = "dev",
+Sandbox = "sandbox",
+Prd = "prd"
+}
+export declare const tenantId: any;
+export declare const subscriptionId: any;
+export declare const currentPrincipal: pulumi.Output<string>;
+export declare const currentRegionName: string;
+export declare const currentRegionCode: string;
+export declare const currentCountryCode: string;
+export declare const defaultSubScope: pulumi.Output<string>;
+export declare const isEnv: (env: Environments) => boolean;
+export declare const isDev: boolean;
+export declare const isSandbox: boolean;
+export declare const isPrd: boolean;
+export declare const isGlobal: boolean;
+export declare const currentEnv: Environments;
+export declare const entraIdAuthorityUrl: pulumi.Output<string>;
+export declare const defaultAzurePorts: string[];",
+  "helpers/certHelpers.d.ts": "import { ResourceType, ResourceInputs } from '../types';
+import * as pulumi from '@pulumi/pulumi';
+export type CertFile = {
+certificatePath: string;
+certificatePassword?: pulumi.Input<string>;
+};
+export type CertType = {
+encodedCertificate: string;
+certificatePassword?: pulumi.Input<string>;
+};
+export type VaultCertType = {
+vaultCertName: string;
+version?: string;
+};
+export declare const getCertFromFile: (cert: CertFile) => Promise<CertType>;
+export declare const getCertFromVault: (cert: VaultCertType, vaultInfo: ResourceType) => Promise<CertType>;
+export declare const getCert: (cert: CertType | VaultCertType | CertFile, vaultInfo?: ResourceType) => Promise<CertType>;
+export declare const getCertOutputs: (cert: CertType | VaultCertType | CertFile, vaultInfo?: ResourceInputs) => pulumi.Output<CertType>;
+export declare const getCerts: (certs: Array<CertType | VaultCertType | CertFile>, vaultInfo: ResourceType) => Promise<CertType[]>;
+export declare const getCertsOutput: (certs: Array<CertType | VaultCertType | CertFile>, vaultInfo: ResourceType) => Promise<pulumi.Output<pulumi.UnwrappedArray<CertType>>>;",
+  "helpers/computeHelper.d.ts": "import * as inputs from '@pulumi/azure-native/types/input';
+export declare const DEFAULT_ARM_VM_SIZE = "Standard_D4ps_v6";
+export declare const DEFAULT_X64_VM_SIZE = "Standard_D4as_v6";
+export declare function isArmSize(size?: string): boolean;
+export declare function getDefaultLinuxImage(size?: string): inputs.compute.ImageReferenceArgs;
+export declare function getDefaultWindowsImage(): inputs.compute.ImageReferenceArgs;
+export declare const DEFAULT_TRUSTED_LAUNCH: Pick<inputs.compute.SecurityProfileArgs, 'securityType' | 'uefiSettings'>;
+export declare function isPackageDefaultImage(ref?: {
+publisher?: string;
+offer?: string;
+sku?: string;
+}): boolean;",
+  "helpers/configHelper.d.ts": "import * as pulumi from '@pulumi/pulumi';
+export declare function getValue(name: string): string | undefined;
+export declare function requireValue(name: string): string;
+export declare function getSecret(name: string): pulumi.Output<string> | undefined;
+export declare function requireSecret(name: string): pulumi.Output<string>;",
+  "helpers/index.d.ts": "export * as azureEnv from './azureEnv';
+export * as computeHelper from './computeHelper';
+export * as configHelper from './configHelper';
+export * as rsHelpers from './rsHelpers';
+export * as stackInfo from './stackEnv';
+export * as zoneHelper from './zoneHelper';
+export * as networkGuard from './networkGuard';
+export * as prdGuard from './prdGuard';",
+  "helpers/networkGuard.d.ts": "import type { NetworkArgs } from '../types';
+export declare const hasNetworkRules: (network?: Pick<NetworkArgs, "ipRules" | "vnetRules">) => boolean;
+export declare function assertPrdNetworkRestricted(type: string, name: string, network: NetworkArgs | undefined, options?: {
+privateLinkOnly?: boolean;
+}): void;",
+  "helpers/prdGuard.d.ts": "export declare function warnPrdMissing(type: string, name: string, capability: string, hint: string): void;",
+  "helpers/rsHelpers.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+export declare const dictReduce: <K extends keyof any, T, O>(inputs: Record<K, T>, processor: (key: K, props: T) => O) => Record<K, O>;
+export declare const delay: (ms: number) => Promise<unknown>;
+export declare function removeDashes(s: string): string;
+export declare function getNameNormalized(name: string): string;
+export declare function getShortName(name: string): string;
+export declare const getRsGroupIdFrom: (rsGroup: types.ResourceGroupInputs) => pulumi.Output<string>;
+export declare function getRsNameFromId(resourceId: string): string | undefined;
+export declare function getRsNameFromIdOutput(resourceId: pulumi.Input<string>): pulumi.Output<string | undefined>;
+export declare function getRsInfoFromId(resourceId: string): types.ResourceType & {
+subscriptionId: string;
+};
+export declare function getRsInfoFromIdOutputs(resourceId: pulumi.Input<string>): pulumi.Output<types.ResourceType & {
+subscriptionId: string;
+}>;",
+  "helpers/stackEnv.d.ts": "import * as pulumi from '@pulumi/pulumi';
+export declare const isDryRun: boolean;
+export declare const isTesting: boolean;
+export declare const organization: string;
+export declare const projectName: string;
+export declare const stack: string;
+export declare const getStackOutputs: <TOutput>(name?: string, org?: string) => pulumi.Output<Required<TOutput>>;",
+  "helpers/zoneHelper.d.ts": "import * as pulumi from "@pulumi/pulumi";
+export declare function getDefaultZones(zones?: pulumi.Input<pulumi.Input<string>[] | undefined>): pulumi.Input<pulumi.Input<string>[] | undefined> | undefined;",
+  "index.d.ts": "export * as helpers from './helpers';
+export type * as types from './types';
+export { rsRoleDefinitions } from './azAd/helpers';
+export * from './EntraIDResources';
+export * from './ResourceBuilder';
+export * from './AppResources';",
+  "logs/Logs.d.ts": "import * as az from '@pulumi/azure-native';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseArgs, BaseResourceComponent } from '../base';
+import { StorageAccountArgs } from '../storage';
+import * as types from '../types';
+import { PrivateEndpointType } from '../vnet';
+export interface LogsArgs extends BaseArgs, types.WithResourceGroupInputs {
+retentionInDays?: pulumi.Input<number>;
+privateLink?: PrivateEndpointType;
+privateLinkScopedKind?: az.monitor.PrivateLinkScopedResourceArgs['kind'];
+groupMembers?: types.GroupMembersArgs<'readOnly'>;
+workspace?: {
+enabled: boolean;
+appInsightEnabled?: boolean;
+sku?: az.operationalinsights.WorkspaceSkuNameEnum;
+dailyQuotaGb?: pulumi.Input<number>;
+publicNetworkAccessForIngestion?: pulumi.Input<'Disabled' | 'Enabled'>;
+publicNetworkAccessForQuery?: pulumi.Input<'Disabled' | 'Enabled'>;
+samplingPercentage?: pulumi.Input<number>;
+disableLocalAuth?: pulumi.Input<boolean>;
+enableDataExport?: pulumi.Input<boolean>;
+enableLogAccessUsingOnlyResourcePermissions?: pulumi.Input<boolean>;
+immediatePurgeDataOn30Days?: pulumi.Input<boolean>;
+};
+storage?: {
+enabled: boolean;
+allowSharedKeyAccess?: pulumi.Input<boolean>;
+defender?: StorageAccountArgs['defender'];
+network?: StorageAccountArgs['network'];
+retentionInDays?: pulumi.Input<number>;
+};
+}
+export type LogsOutputs = {
+storage?: types.ResourceOutputs;
+workspace?: types.WorkspaceOutputs;
+appInsight?: types.AppInsightOutputs;
+readOnlyGroup?: types.AsOutput<types.GroupRoleOutput>;
+};
+export declare class Logs extends BaseResourceComponent<LogsArgs> {
+readonly storage?: types.ResourceOutputs;
+readonly workspace?: types.WorkspaceOutputs;
+readonly appInsight?: types.AppInsightOutputs;
+readonly readOnlyGroup?: types.AsOutput<types.GroupRoleOutput>;
+constructor(name: string, args: LogsArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): LogsOutputs;
+}",
+  "logs/helpers.d.ts": "export * as logHelpers from './helpers';",
+  "logs/index.d.ts": "export * from './Logs';",
+  "services/Automation.d.ts": "import * as automation from '@pulumi/azure-native/automation';
+import * as pulumi from '@pulumi/pulumi';
+import { UserAssignedIdentityArgs } from '../azAd';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export interface AutomationArgs extends CommonBaseArgs, types.WithUserAssignedIdentity, types.WithEncryptionEnabler, Partial<Pick<automation.AutomationAccountArgs, 'sku'>>, Omit<UserAssignedIdentityArgs, types.CommonProps | 'memberof'> {
+memberof?: types.GroupRoleTypes;
+}
+export declare class Automation extends BaseResourceComponent<AutomationArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: AutomationArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "services/AzSearch.d.ts": "import * as search from '@pulumi/azure-native/search';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export interface AzSearchArgs extends CommonBaseArgs, types.WithEncryptionEnabler, Pick<search.ServiceArgs, 'authOptions' | 'hostingMode' | 'partitionCount' | 'replicaCount' | 'semanticSearch'> {
+sku: search.SkuName;
+disableLocalAuth?: boolean;
+network?: Pick<types.NetworkArgs, 'publicNetworkAccess' | 'ipRules' | 'privateLink'>;
+}
+export declare class AzSearch extends BaseResourceComponent<AzSearchArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: AzSearchArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "services/ServiceBus.d.ts": "import * as bus from '@pulumi/azure-native/servicebus';
+import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+type SubscriptionsType = Record<string, Omit<bus.SubscriptionArgs, 'namespaceName' | 'topicName' | 'subscriptionName' | 'resourceGroupName' | 'status'>>;
+export interface ServiceBusArgs extends CommonBaseArgs, types.WithEncryptionEnabler, types.WithNetworkArgs, types.WithDiagnosticLogs, Partial<Pick<bus.NamespaceArgs, 'sku' | 'zoneRedundant' | 'alternateName' | 'premiumMessagingPartitions'>> {
+disableLocalAuth: boolean;
+groupMembers?: types.GroupMembersArgs;
+sku: {
+capacity?: pulumi.Input<number>;
+name: bus.SkuName;
+tier?: bus.SkuTier;
+};
+queues?: Record<string, Omit<bus.QueueArgs, 'namespaceName' | 'queueName' | 'resourceGroupName' | 'status'>>;
+topics?: Record<string, Omit<bus.TopicArgs, 'namespaceName' | 'topicName' | 'resourceGroupName' | 'status'> & {
+subscriptions?: SubscriptionsType;
+}>;
+}
+export declare class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+readonly groupRoles: types.GroupRoleOutputTypes;
+constructor(name: string, args: ServiceBusArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs & {
+groupRoles: types.GroupRoleOutputTypes;
+};
+}
+export {};",
+  "services/index.d.ts": "export * from './Automation';
+export * from './AzSearch';
+export * from './ServiceBus';",
+  "storage/StorageAccount.d.ts": "import * as inputs from '@pulumi/azure-native/types/input';
+import * as pulumi from '@pulumi/pulumi';
+import * as storage from '@pulumi/azure-native/storage';
+import * as types from '../types';
+import * as vnet from '../vnet';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+export interface StorageAccountArgs extends CommonBaseArgs, types.WithEncryptionEnabler, types.WithDiagnosticLogs, Partial<Pick<storage.StorageAccountArgs, 'accessTier' | 'allowBlobPublicAccess' | 'isHnsEnabled' | 'isSftpEnabled' | 'largeFileSharesState' | 'routingPreference'>> {
+sku?: storage.SkuName | string;
+allowSharedKeyAccess?: pulumi.Input<boolean>;
+network?: types.NetworkArgs & {
+storageEndpointTypes?: vnet.StorageEndpointTypes[];
+};
+policies?: {
+staticWebsite?: Partial<Pick<vnet.AzFrontDoorArgs, 'endpoint'>> & {
+enabled: boolean;
+existingProfile?: types.ResourceWithGroupType;
+};
+keyExpirationPeriodInDays?: pulumi.Input<number>;
+sasExpirationPeriod?: pulumi.Input<string>;
+sasExpirationAction?: 'Log' | 'Block';
+blob?: Omit<storage.BlobServicePropertiesArgs, 'blobServicesName' | 'resourceGroupName' | 'accountName'>;
+defaultManagementPolicyRules?: pulumi.Input<pulumi.Input<inputs.storage.ManagementPolicyRuleArgs>[]>;
+};
+defender?: {
+enabled: boolean;
+malwareScanning?: {
+enabled: boolean;
+capGBPerMonth?: number;
+};
+};
+containers?: {
+containers?: Array<{
+name: string;
+isPublic?: boolean;
+}>;
+queues?: Array<string>;
+fileShares?: Array<string>;
+};
+}
+export declare class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
+readonly rsGroup: types.ResourceGroupInputs;
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: StorageAccountArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "storage/helpers.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+export declare function getStorageEndpoints(storage: types.ResourceType): {
+blob: string;
+file: string;
+queue: string;
+table: string;
+lake: string;
+web: string;
+resourceGroupName: string;
+resourceName: string;
+id: string;
+};
+export declare function getStorageEndpointsOutputs(storage: types.ResourceInputs): {
+blob: pulumi.Output<string>;
+file: pulumi.Output<string>;
+queue: pulumi.Output<string>;
+table: pulumi.Output<string>;
+lake: pulumi.Output<string>;
+web: pulumi.Output<string>;
+resourceGroupName: pulumi.Input<string>;
+resourceName: pulumi.Input<string>;
+id: pulumi.Input<string>;
+};
+export declare function getStorageAccessKeyOutputs(stg: types.ResourceWithGroupInputs, vaultInfo?: types.ResourceInputs): pulumi.Output<string>;",
+  "storage/index.d.ts": "export * as storageHelpers from './helpers';
+export * from './StorageAccount';",
+  "types.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { PrivateEndpointType } from './vnet';
+export type DnsRecordTypes = 'A' | 'AAAA' | 'CNAME' | 'MX' | 'NS' | 'PTR' | 'SOA' | 'SRV' | 'TXT' | 'CAA';
+export type GroupRoleTypes = 'contributor' | 'readOnly';
+export type CommonProps = 'rsGroup' | 'groupRoles' | 'vaultInfo' | 'resourceGroupName' | 'location' | 'resourceName' | 'tags';
+export type PrincipalTypes = 'User' | 'Group' | 'ServicePrincipal' | 'ForeignGroup' | 'Device';
+export type AsInput<T> = {
+[K in keyof T]: T[K] extends object ? T[K] extends Array<any> ? pulumi.Input<NonNullable<T[K]>> : AsInput<NonNullable<T[K]>> : pulumi.Input<NonNullable<T[K]>>;
+};
+export type AsOutput<T> = {
+[K in keyof T]: T[K] extends object ? T[K] extends Array<any> ? pulumi.Output<NonNullable<T[K]>> : AsOutput<NonNullable<T[K]>> : pulumi.Output<NonNullable<T[K]>>;
+};
+export type WithName = {
+name?: string;
+};
+export type ResourceGroupType = {
+resourceGroupName: string;
+location?: string;
+};
+export type ResourceGroupInputs = AsInput<ResourceGroupType>;
+export type ResourceGroupOutputs = AsOutput<ResourceGroupType>;
+export type WithResourceGroup = {
+rsGroup: ResourceGroupType;
+};
+export type WithResourceGroupInputs = {
+rsGroup: ResourceGroupInputs;
+};
+export type WithResourceGroupOutputs = {
+rsGroup: ResourceGroupOutputs;
+};
+export type WithResourceIdentityFlag = {
+enableResourceIdentity?: boolean;
+};
+export type ResourceType = {
+resourceGroupName: string;
+resourceName: string;
+id: string;
+};
+export type ResourceInputs = AsInput<ResourceType>;
+export type ResourceOutputs = AsOutput<ResourceType>;
+export type ResourceWithGroupType = ResourceType & {
+rsGroup: ResourceGroupType;
+};
+export type ResourceWithGroupInputs = AsInput<ResourceWithGroupType>;
+export type ResourceWithGroupOutputs = AsOutput<ResourceWithGroupType>;
+export type SubResourceType = {
+id: string;
+};
+export type SubResourceInputs = AsInput<SubResourceType>;
+export type SubResourceOutputs = AsOutput<SubResourceType>;
+export type VaultInfoInputs = ResourceInputs & {
+groupRoles?: GroupRoleInputTypes;
+};
+export type VaultInfoOutputs = ResourceOutputs & {
+groupRoles?: GroupRoleOutputTypes;
+};
+export type WithVaultInfo = {
+vaultInfo?: VaultInfoInputs;
+};
+export type WithDiskEncryptSet = {
+diskEncryptionSet?: SubResourceInputs;
+};
+export type WithMemberOfArgs = {
+memberof?: AsInput<GroupRoleOutput>[];
+};
+export type IdentityType = {
+id: string;
+clientId: string;
+objectId: string;
+};
+export type IdentityInputs = AsInput<IdentityType>;
+export type IdentityOutputs = AsOutput<IdentityType>;
+export type UserAssignedIdentityType = ResourceType & {
+clientId: string;
+principalId: string;
+};
+export type UserAssignedIdentityInputs = AsInput<UserAssignedIdentityType>;
+export type UserAssignedIdentityOutputs = AsOutput<UserAssignedIdentityType>;
+export type WithUserAssignedIdentity = {
+defaultUAssignedId?: UserAssignedIdentityInputs;
+};
+export type AppIdentityType = {
+clientId: string;
+servicePrincipalId: string;
+};
+export type AppIdentityInputs = AsInput<AppIdentityType>;
+export type AppIdentityOutputs = AsOutput<AppIdentityType>;
+export type WithAppIdentity = {
+defaultAppIdentity?: AppIdentityInputs;
+};
+export type WithEncryptionEnabler = {
+enableEncryption?: boolean;
+};
+export interface GroupRoleOutput {
+objectId: string;
+displayName: string;
+}
+export type GroupRoleInputTypes = {
+contributor: AsInput<GroupRoleOutput>;
+readOnly: AsInput<GroupRoleOutput>;
+};
+export type GroupRoleOutputTypes = {
+contributor: AsOutput<GroupRoleOutput>;
+readOnly: AsOutput<GroupRoleOutput>;
+};
+export type WithGroupRolesArgs = {
+groupRoles?: GroupRoleOutputTypes;
+};
+export type GroupMembersArgs<K extends string = GroupRoleTypes> = Partial<Record<K, pulumi.Input<string>[]>>;
+export type WorkspaceType = ResourceType & {
+customerId: string;
+};
+export type WorkspaceInputs = AsInput<WorkspaceType>;
+export type WorkspaceOutputs = AsOutput<WorkspaceType>;
+export type AppInsightType = ResourceType & {
+instrumentationKey: string;
+connectionString: string;
+};
+export type AppInsightInputs = AsInput<AppInsightType>;
+export type AppInsightOutputs = AsOutput<AppInsightType>;
+export type LogsType = {
+storage?: ResourceType;
+workspace?: WorkspaceType;
+readonly appInsight?: AppInsightType;
+};
+export type LogsInputs = {
+storage?: ResourceInputs;
+workspace?: WorkspaceInputs;
+appInsight?: AppInsightInputs;
+};
+export type WithLogs = {
+logs?: LogsInputs;
+};
+export type WithDiagnosticLogs = {
+logWorkspace?: Pick<ResourceInputs, 'id'>;
+logStorage?: Pick<ResourceInputs, 'id'>;
+logCategories?: string[];
+metricCategories?: string[];
+};
+export type LogsOutputs = {
+storage?: ResourceOutputs;
+workspace?: WorkspaceOutputs;
+appInsight?: AppInsightOutputs;
+};
+export type NetworkArgs = {
+allowAllInbound?: boolean;
+publicNetworkAccess?: boolean;
+bypass?: 'AzureServices' | 'None' | string;
+defaultAction?: 'Allow' | 'Deny';
+ipRules?: pulumi.Input<pulumi.Input<string>[]>;
+vnetRules?: Array<{
+subnetId: pulumi.Input<string>;
+ignoreMissingVnetServiceEndpoint?: boolean;
+}>;
+privateLink?: PrivateEndpointType;
+};
+export type WithNetworkArgs = {
+network?: NetworkArgs;
+};
+export type DbCredentialsType = {
+host: pulumi.Output<string>;
+port: string;
+username: pulumi.Input<string>;
+password: pulumi.Output<string>;
+};
+export type GrantIdentityRoles = {
+roleNames: string[];
+identity: pulumi.Input<{
+principalId: pulumi.Input<string>;
+} | undefined>;
+resource: ResourceInputs;
+};",
+  "vault/EncryptionKey.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base';
+import { WithVaultInfo } from '../types';
+export interface EncryptionKeyArgs extends Required<WithVaultInfo> {
+keySize?: 2048 | 3072 | 4096;
+}
+export declare class EncryptionKey extends BaseComponent<EncryptionKeyArgs> {
+readonly id: pulumi.Output<string>;
+readonly keyName: pulumi.Output<string>;
+readonly urlWithoutVersion: pulumi.Output<string>;
+readonly vaultUrl: pulumi.Output<string>;
+readonly version: pulumi.Output<string>;
+constructor(name: string, args: EncryptionKeyArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+id: pulumi.Output<string>;
+keyName: pulumi.Output<string>;
+urlWithoutVersion: pulumi.Output<string>;
+vaultUrl: pulumi.Output<string>;
+version: pulumi.Output<string>;
+};
+}",
+  "vault/KeyVault.d.ts": "import * as keyvault from '@pulumi/azure-native/keyvault';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseArgs, BaseResourceComponent } from '../base';
+import * as types from '../types';
+import { SecretItemArgs } from './VaultSecret';
+export interface KeyVaultArgs extends BaseArgs, types.WithResourceGroupInputs, types.WithNetworkArgs, types.WithDiagnosticLogs, types.WithUserAssignedIdentity, Partial<Pick<keyvault.VaultArgs, 'tags'>> {
+sku?: 'standard' | 'premium';
+properties?: {
+enablePurgeProtection?: pulumi.Input<boolean>;
+enableRbacAuthorization?: pulumi.Input<boolean>;
+enableSoftDelete?: pulumi.Input<boolean>;
+enabledForDeployment?: pulumi.Input<boolean>;
+enabledForDiskEncryption?: pulumi.Input<boolean>;
+enabledForTemplateDeployment?: pulumi.Input<boolean>;
+softDeleteRetentionInDays?: pulumi.Input<number>;
+};
+additionalSecrets?: {
+[key: string]: SecretItemArgs;
+};
+groupMembers?: types.GroupMembersArgs;
+}
+export declare class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
+readonly resourceName: pulumi.Output<string>;
+readonly id: pulumi.Output<string>;
+readonly groupRoles: types.GroupRoleOutputTypes;
+constructor(name: string, args: KeyVaultArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.VaultInfoOutputs & {
+secrets?: pulumi.Output<string>[];
+};
+}",
+  "vault/VaultSecret.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base';
+import { WithVaultInfo } from '../types';
+export type SecretItemArgs = {
+value?: pulumi.Input<string>;
+contentType?: pulumi.Input<string>;
+tags?: {
+[key: string]: string;
+};
+};
+export interface VaultSecretArgs extends SecretItemArgs, Required<WithVaultInfo> {
+}
+export declare class VaultSecret extends BaseComponent<VaultSecretArgs> {
+readonly id: pulumi.Output<string>;
+readonly vaultUrl: pulumi.Output<string>;
+readonly version: pulumi.Output<string>;
+constructor(name: string, args: VaultSecretArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+id: pulumi.Output<string>;
+vaultUrl: pulumi.Output<string>;
+version: pulumi.Output<string>;
+};
+}",
+  "vault/VaultSecrets.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { SecretItemArgs } from './VaultSecret';
+import { BaseComponent } from '../base';
+import { WithVaultInfo } from '../types';
+export type VaultSecretResult = {
+id: pulumi.Output<string>;
+vaultUrl: pulumi.Output<string>;
+version: pulumi.Output<string>;
+};
+export interface VaultSecretsArgs extends Required<WithVaultInfo> {
+secrets: {
+[key: string]: SecretItemArgs;
+};
+}
+export declare class VaultSecrets extends BaseComponent<VaultSecretsArgs> {
+readonly results: {
+[key: string]: VaultSecretResult;
+};
+constructor(name: string, args: VaultSecretsArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+[key: string]: VaultSecretResult;
+};
+}",
+  "vault/helpers.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+import { KeyVaultCertificateWithPolicy } from '@azure/keyvault-certificates';
+import { KeyVaultKey } from '@azure/keyvault-keys';
+import { KeyVaultSecret } from '@azure/keyvault-secrets';
+export declare function addVaultGroupMember(name: string, vaultInfo: types.VaultInfoInputs | undefined, roleType: types.GroupRoleTypes, memberId: pulumi.Input<string | undefined> | undefined, parent: pulumi.Resource): pulumi.OutputInstance<import("@pulumi/azuread/groupMember").GroupMember | undefined> | undefined;
+export declare function getSecretName(name: string): string;
+export type GetVaultItemArgs = {
+name: string;
+version?: string;
+vaultInfo: types.ResourceType;
+};
+export type GetVaultItemArgsInputs = types.AsInput<GetVaultItemArgs>;
+export declare const getKey: ({ name, version, vaultInfo }: GetVaultItemArgs) => Promise<KeyVaultKey | undefined>;
+export declare const getKeyOutput: (args: GetVaultItemArgsInputs) => pulumi.Output<KeyVaultKey | undefined>;
+export declare const getCert: ({ name, vaultInfo }: GetVaultItemArgs) => Promise<KeyVaultCertificateWithPolicy | undefined>;
+export declare const getCertOutput: (args: GetVaultItemArgsInputs) => pulumi.Output<KeyVaultCertificateWithPolicy | undefined>;
+export declare const getSecret: ({ name, version, vaultInfo }: GetVaultItemArgs) => Promise<KeyVaultSecret | undefined>;
+export declare const getSecretOutput: (args: GetVaultItemArgsInputs) => pulumi.Output<KeyVaultSecret | undefined>;
+export declare const getVaultId: ({ name, version, vaultInfo, type, }: types.AsInput<GetVaultItemArgs> & {
+type: "secrets" | "keys" | "certificates";
+}) => pulumi.Output<string>;",
+  "vault/index.d.ts": "export * from './EncryptionKey';
+export * as vaultHelpers from './helpers';
+export * from './KeyVault';
+export * from './VaultSecret';
+export * from './VaultSecrets';",
+  "vm/DiskEncryptionSet.d.ts": "import * as compute from '@pulumi/azure-native/compute';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export interface DiskEncryptionSetArgs extends CommonBaseArgs {
+encryptionType: compute.DiskEncryptionSetType;
+}
+export declare class DiskEncryptionSet extends BaseResourceComponent<DiskEncryptionSetArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: DiskEncryptionSetArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "vm/VirtualMachine.d.ts": "import * as compute from '@pulumi/azure-native/compute';
+import * as mnc from '@pulumi/azure-native/maintenance';
+import * as nw from '@pulumi/azure-native/network';
+import * as inputs from '@pulumi/azure-native/types/input';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export type VmScheduleType = {
+timeZone?: 'Singapore Standard Time' | pulumi.Input<string>;
+autoShutdownTime: pulumi.Input<string>;
+autoStartTime?: pulumi.Input<string>;
+emailNotification?: string[];
+webHook?: pulumi.Input<string>;
+};
+export interface VirtualMachineArgs extends CommonBaseArgs, types.WithEncryptionEnabler, types.WithDiskEncryptSet, Omit<compute.VirtualMachineArgs, 'osProfile' | 'storageProfile' | 'identity' | 'networkProfile' | 'resourceGroupName' | 'location'> {
+osProfile?: Omit<inputs.compute.OSProfileArgs, 'adminPassword' | 'adminUsername'>;
+storageProfile?: Partial<Pick<inputs.compute.StorageProfileArgs, 'imageReference' | 'alignRegionalDisksToVMZone' | 'diskControllerType'>> & {
+osDisk: Omit<inputs.compute.OSDiskArgs, 'encryptionSettings'>;
+dataDisks?: Omit<inputs.compute.DataDiskArgs, 'managedDisk'>[];
+storageAccountType?: compute.StorageAccountTypes;
+securityEncryptionType?: compute.SecurityEncryptionTypes;
+};
+network: {
+subnetId: pulumi.Input<string>;
+nicType?: nw.NetworkInterfaceNicType;
+};
+schedule?: VmScheduleType;
+extensions?: Array<Omit<compute.VirtualMachineExtensionArgs, 'location' | 'resourceGroupName' | 'vmName' | 'vmExtensionName'> & {
+name: string;
+}>;
+maintenance?: Partial<Pick<mnc.MaintenanceConfigurationArgs, 'recurEvery' | 'maintenanceScope'>> | false;
+jitAccess?: {
+members?: pulumi.Input<string>[];
+owners?: pulumi.Input<string>[];
+bastionId?: pulumi.Input<string>;
+entraLogin?: boolean;
+disableLocalAccount?: boolean;
+};
+}
+export declare class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+readonly jitGroup?: types.AsOutput<types.GroupRoleOutput>;
+constructor(name: string, args: VirtualMachineArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "vm/helpers.d.ts": "import * as compute from '@pulumi/azure-native/compute';
+import * as pulumi from '@pulumi/pulumi';
+export declare function getAzDevOpsExtension({ protectedSettings, settings, }: {
+settings: {
+VSTSAccountUrl: pulumi.Input<string>;
+TeamProject: pulumi.Input<string>;
+DeploymentGroup: pulumi.Input<string>;
+AgentName: pulumi.Input<string>;
+Tags?: pulumi.Input<string>;
+};
+protectedSettings: {
+PATToken: pulumi.Input<string>;
+};
+}): Omit<compute.VirtualMachineExtensionArgs, 'location' | 'resourceGroupName' | 'vmName' | 'vmExtensionName'> & {
+name: string;
+};",
+  "vm/index.d.ts": "export * from './DiskEncryptionSet';
+export * as vmHelpers from './helpers';
+export * from './VirtualMachine';",
+  "vnet/AzCdn.d.ts": "import * as cdn from '@pulumi/azure-native/cdn';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseArgs, BaseResourceComponent } from '../base';
+import * as types from '../types';
+type ProfileResourceType = {
+resourceName: pulumi.Input<string>;
+};
+type ResourceType = {
+resourceName: string;
+id: string;
+};
+export interface AzCdnArgs extends BaseArgs, types.WithResourceGroupInputs, types.WithResourceIdentityFlag, types.WithUserAssignedIdentity {
+existingProfile?: ProfileResourceType;
+sku?: pulumi.Input<cdn.SkuName | string>;
+endpoint: {
+originHost: pulumi.Input<string>;
+cors?: string[];
+domainNames?: string[];
+securityResponseHeaders?: Record<string, string>;
+};
+}
+export declare class AzCdn extends BaseResourceComponent<AzCdnArgs> {
+profile?: pulumi.Output<ResourceType>;
+readonly endpoint: pulumi.Output<ResourceType>;
+readonly rsGroup: pulumi.Output<types.ResourceGroupType>;
+constructor(name: string, args: AzCdnArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+profile: pulumi.Output<ResourceType> | undefined;
+endpoint: pulumi.Output<ResourceType>;
+rsGroup: pulumi.Output<types.ResourceGroupType>;
+};
+}
+export {};",
+  "vnet/AzFrontDoor.d.ts": "import * as cdn from '@pulumi/azure-native/cdn';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseArgs, BaseResourceComponent } from '../base';
+import * as types from '../types';
+type ProfileResourceType = {
+resourceName: pulumi.Input<string>;
+};
+export interface AzFrontDoorArgs extends BaseArgs, types.WithResourceGroupInputs {
+existingProfile?: ProfileResourceType;
+sku?: pulumi.Input<cdn.SkuName | string>;
+endpoint: {
+originHost: pulumi.Input<string>;
+cors?: string[];
+domainNames?: string[];
+securityResponseHeaders?: Record<string, string>;
+};
+}
+export type AzFrontDoorCustomDomain = {
+hostName: pulumi.Output<string>;
+validationToken: pulumi.Output<string>;
+cnameTarget: pulumi.Output<string>;
+};
+export declare class AzFrontDoor extends BaseResourceComponent<AzFrontDoorArgs> {
+profile?: pulumi.Output<{
+resourceName: string;
+id: string;
+}>;
+readonly endpoint: pulumi.Output<{
+resourceName: string;
+id: string;
+hostName: string;
+}>;
+readonly customDomains: AzFrontDoorCustomDomain[];
+readonly rsGroup: pulumi.Output<types.ResourceGroupType>;
+constructor(name: string, args: AzFrontDoorArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+profile: pulumi.Output<{
+resourceName: string;
+id: string;
+}> | undefined;
+endpoint: pulumi.Output<{
+resourceName: string;
+id: string;
+hostName: string;
+}>;
+customDomains: AzFrontDoorCustomDomain[];
+rsGroup: pulumi.Output<types.ResourceGroupType>;
+};
+}
+export {};",
+  "vnet/Basion.d.ts": "import * as nw from '@pulumi/azure-native/network';
+import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+import { BaseComponent } from '../base';
+export interface BasionArgs extends types.WithResourceGroupInputs, Partial<Pick<nw.BastionHostArgs, 'disableCopyPaste' | 'dnsName' | 'enableFileCopy' | 'enableIpConnect' | 'enableKerberos' | 'enablePrivateOnlyBastion' | 'enableSessionRecording' | 'enableShareableLink' | 'enableTunneling' | 'scaleUnits' | 'zones' | 'tags'>> {
+sku: nw.BastionHostSkuName;
+publicIPAddress?: types.SubResourceInputs;
+subnetId: pulumi.Input<string>;
+network?: Pick<types.NetworkArgs, 'ipRules'>;
+}
+export declare class Basion extends BaseComponent<BasionArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: BasionArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}",
+  "vnet/DnsZone.d.ts": "import * as dns from '@pulumi/azure-native/dns';
+import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+import { DnsRecordTypes, WithResourceGroupInputs } from '../types';
+import { BaseComponent } from '../base';
+type DnsZoneRecordArgs = Omit<dns.RecordSetArgs, 'zoneName' | 'relativeRecordSetName' | 'resourceGroupName' | 'ttl' | 'recordType'> & {
+name: string;
+recordType: DnsRecordTypes;
+};
+type DnsZoneProps = {
+name: string;
+records?: DnsZoneRecordArgs[];
+};
+export interface DnsZoneArgs extends WithResourceGroupInputs, DnsZoneProps {
+children?: DnsZoneProps[];
+}
+export declare class DnsZone extends BaseComponent<DnsZoneArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: DnsZoneArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+addARecords(zone: dns.Zone, aRecords: Array<{
+name: string;
+ipv4Address: pulumi.Input<pulumi.Input<string>[]>;
+}>): import("@pulumi/azure-native/dns/recordSet").RecordSet[];
+addRecordSet(zone: dns.Zone, name: string, props: Omit<dns.RecordSetArgs, 'zoneName' | 'relativeRecordSetName' | 'resourceGroupName' | 'ttl'>, zoneLabel?: string): import("@pulumi/azure-native/dns/recordSet").RecordSet;
+protected getRsGroupInfo(): {
+resourceGroupName: pulumi.Input<string>;
+location: string;
+};
+}
+export {};",
+  "vnet/Firewall.d.ts": "import * as network from '@pulumi/azure-native/network';
+import * as inputs from '@pulumi/azure-native/types/input';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+export type RulePolicyArgs = {
+priority: number;
+name: string;
+ruleCollections?: pulumi.Input<pulumi.Input<inputs.network.FirewallPolicyFilterRuleCollectionArgs | inputs.network.FirewallPolicyNatRuleCollectionArgs>[]>;
+};
+export interface FirewallArgs extends CommonBaseArgs, types.WithUserAssignedIdentity, types.WithEncryptionEnabler, types.WithDiagnosticLogs, Partial<Pick<network.AzureFirewallArgs, 'autoscaleConfiguration' | 'tags' | 'virtualHub' | 'zones' | 'managementIpConfiguration' | 'ipConfigurations' | 'hubIPAddresses' | 'threatIntelMode'>> {
+sku: {
+name: network.AzureFirewallSkuName;
+tier: network.AzureFirewallSkuTier;
+};
+additionalProperties?: Record<string, pulumi.Input<string>>;
+snat?: {
+routeServerId?: pulumi.Input<string>;
+};
+policy: Partial<Pick<network.FirewallPolicyArgs, 'dnsSettings' | 'explicitProxy' | 'insights' | 'intrusionDetection' | 'sql' | 'threatIntelMode' | 'threatIntelWhitelist'>> & {
+basePolicy?: types.ResourceInputs;
+transportSecurityCA?: pulumi.Input<inputs.network.FirewallPolicyCertificateAuthorityArgs>;
+rules?: Array<RulePolicyArgs>;
+};
+logs?: {
+defaultWorkspace: types.ResourceInputs;
+regionalWorkspaces?: Array<{
+id: pulumi.Input<string>;
+region: pulumi.Input<string>;
+}>;
+};
+}
+export type FirewallOutputs = {
+firewall: types.ResourceOutputs;
+policy: types.ResourceOutputs;
+privateIpAddress: pulumi.Output<string>;
+};
+export declare class Firewall extends BaseResourceComponent<FirewallArgs> {
+readonly firewall: types.ResourceOutputs;
+readonly policy: types.ResourceOutputs;
+readonly privateIpAddress: pulumi.Output<string>;
+constructor(name: string, args: FirewallArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): FirewallOutputs;
+}",
+  "vnet/FirewallPolicies/FirewallPolicyBuilder.d.ts": "import * as inputs from '@pulumi/azure-native/types/input';
+import * as network from '@pulumi/azure-native/network';
+import { RulePolicyArgs } from '../Firewall';
+export declare class FirewallPolicyBuilder {
+readonly name: string;
+constructor(name: string, props: {
+priority: number;
+action: network.FirewallPolicyFilterRuleCollectionActionType;
+});
+addNatRule(name: string, props: Omit<inputs.network.NatRuleArgs, 'name' | 'ruleType'>): FirewallPolicyBuilder;
+addNetRule(name: string, props: Omit<inputs.network.NetworkRuleArgs, 'name' | 'ruleType'>): FirewallPolicyBuilder;
+addAppRule(name: string, props: Omit<inputs.network.ApplicationRuleArgs, 'name' | 'ruleType'>): FirewallPolicyBuilder;
+build(): RulePolicyArgs;
+}",
+  "vnet/FirewallPolicies/commonPolicies.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import { FirewallPolicyBuilder } from './FirewallPolicyBuilder';
+export declare function newFirewallPolicy(name: string, { priority, action }: {
+priority: number;
+action: 'Allow' | 'Deny';
+}): FirewallPolicyBuilder;
+export declare function defaultDeniedPolicies(priority?: number): import("..").RulePolicyArgs;
+export declare function allowsCloudflareTunnels({ name, priority, sourceAddresses, internalDestinationAddresses, internalDestinationPorts, }: {
+name?: string;
+priority: number;
+sourceAddresses: pulumi.Input<string>[];
+internalDestinationAddresses?: pulumi.Input<string>[];
+internalDestinationPorts?: pulumi.Input<string>[];
+}): import("..").RulePolicyArgs;
+export declare function allowsAksPolicies({ name, priority, subnetAddressSpaces, privateCluster, allowsAcrs, dnsServers, allowsStorageAccounts, }: {
+name?: string;
+priority: number;
+privateCluster?: boolean;
+subnetAddressSpaces: Array<pulumi.Input<string>>;
+allowsAcrs?: pulumi.Input<string>[];
+dnsServers?: pulumi.Input<string>[];
+allowsStorageAccounts?: pulumi.Input<string>[];
+}): FirewallPolicyBuilder;",
+  "vnet/FirewallPolicies/index.d.ts": "export * from './commonPolicies';
+export * from './FirewallPolicyBuilder';",
+  "vnet/IpAddresses.d.ts": "import * as network from '@pulumi/azure-native/network';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+type IpSku = {
+name: 'Standard';
+tier?: network.PublicIPAddressSkuTier;
+};
+export interface IpAddressesArgs extends CommonBaseArgs {
+sku: IpSku;
+prefix?: {
+length: 28 | 29 | 30 | 31 | number;
+};
+defaultConfig?: Omit<network.PublicIPAddressArgs, 'id' | 'ipAddress' | 'publicIPPrefix' | 'resourceGroupName' | 'location' | 'sku' | 'publicIPAllocationMethod' | 'natGateway'>;
+ipAddresses: Array<Partial<Pick<network.PublicIPAddressArgs, 'zones'>> & {
+name: string;
+sku?: IpSku;
+}>;
+}
+export declare class IpAddresses extends BaseResourceComponent<IpAddressesArgs> {
+readonly ipAddresses: Record<string, types.ResourceOutputs & {
+ipAddress: pulumi.Output<string | undefined>;
+}>;
+constructor(name: string, args: IpAddressesArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): Record<string, types.ResourceOutputs & {
+ipAddress: pulumi.Output<string | undefined>;
+}>;
+}
+export {};",
+  "vnet/NetworkPeering.d.ts": "import * as network from '@pulumi/azure-native/network';
+import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+export type PeeringDirectionType = 'Unidirectional' | 'Bidirectional';
+type NetworkPeeringProps = Partial<Omit<network.VirtualNetworkPeeringArgs, 'id' | 'name' | 'peeringState' | 'resourceGroupName' | 'virtualNetworkName' | 'virtualNetworkPeeringName' | 'syncRemoteAddressSpace'>> & {
+syncRemoteAddressSpace: 'true' | 'false';
+};
+export interface NetworkPeeringArgs {
+options?: NetworkPeeringProps;
+firstVnet: types.ResourceInputs;
+secondVnet: types.ResourceInputs;
+direction: PeeringDirectionType;
+}
+export declare class NetworkPeering extends pulumi.ComponentResource<NetworkPeeringArgs> {
+constructor(name: string, args: NetworkPeeringArgs, opts?: pulumi.ComponentResourceOptions | undefined);
+}
+export {};",
+  "vnet/PrivateDnsZone.d.ts": "import * as privateDns from '@pulumi/azure-native/privatedns';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base';
+import * as types from '../types';
+import { DnsRecordTypes, WithResourceGroupInputs } from '../types';
+export type DnsRecordArgs = Omit<privateDns.PrivateRecordSetArgs, 'privateZoneName' | 'relativeRecordSetName' | 'resourceGroupName' | 'ttl' | 'recordType'> & {
+recordType: DnsRecordTypes;
+};
+export interface PrivateDnsZoneArgs extends WithResourceGroupInputs {
+aRecords?: Array<{
+name: string;
+ipv4Address: pulumi.Input<pulumi.Input<string>[]>;
+}>;
+vnetLinks: Array<pulumi.Input<{
+vnetId: pulumi.Input<string>;
+}>>;
+}
+export declare class PrivateDnsZone extends BaseComponent<PrivateDnsZoneArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: PrivateDnsZoneArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+addARecords(aRecords: Array<{
+name: string;
+ipv4Address: pulumi.Input<pulumi.Input<string>[]>;
+}>, zone: privateDns.PrivateZone): import("@pulumi/azure-native/privatedns/privateRecordSet").PrivateRecordSet[];
+addRecordSet(name: string, props: DnsRecordArgs, zone: privateDns.PrivateZone): import("@pulumi/azure-native/privatedns/privateRecordSet").PrivateRecordSet;
+protected getRsGroupInfo(): {
+resourceGroupName: pulumi.Input<string>;
+location: string;
+};
+}",
+  "vnet/PrivateEndpoint.d.ts": "import * as pulumi from '@pulumi/pulumi';
+import * as types from '../types';
+import { BaseComponent } from '../base';
+export type PrivateEndpointServices = 'azApi' | 'azSearch' | 'azConfig' | 'azurecr' | 'containerapp' | 'keyVault' | 'managedRedis' | 'mysql' | 'postgres' | 'redis' | 'serviceBus' | 'signalR' | 'sqlServer' | 'storage';
+export type StorageEndpointTypes = 'blob' | 'dfs' | 'file' | 'queue' | 'table' | 'web';
+export type PrivateEndpointType = {
+subnetInfo: {
+staticPrivateIp?: pulumi.Input<string>;
+subnetId: pulumi.Input<string>;
+};
+vnetLinks?: Array<pulumi.Input<{
+vnetId: string;
+}>>;
+};
+export interface PrivateEndpointArgs extends types.WithResourceGroupInputs, PrivateEndpointType {
+type: PrivateEndpointServices;
+storageType?: StorageEndpointTypes;
+resourceInfo: pulumi.CustomResource;
+}
+export declare class PrivateEndpoint extends BaseComponent<PrivateEndpointArgs> {
+readonly privateEndpoint: pulumi.Output<{
+privateIpAddresses: string[];
+id: string;
+}>;
+readonly privateDnsZone: types.ResourceOutputs;
+constructor(name: string, args: PrivateEndpointArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): {
+privateEndpoint: pulumi.Output<{
+privateIpAddresses: string[];
+id: string;
+}>;
+privateDnsZone: types.AsOutput<types.ResourceType>;
+};
+}",
+  "vnet/RouteTable.d.ts": "import * as network from '@pulumi/azure-native/network';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base';
+import * as types from '../types';
+export type RouteArgs = Omit<network.RouteArgs, 'id' | 'resourceGroupName' | 'routeTableName' | 'name' | 'nextHopType' | 'routeName' | 'type'> & {
+nextHopType: network.RouteNextHopType;
+};
+export interface RouteTableArgs extends types.WithResourceGroupInputs, Partial<Pick<network.RouteTableArgs, 'disableBgpRoutePropagation'>> {
+routes?: Array<RouteArgs & {
+name: string;
+}>;
+}
+export declare class RouteTable extends BaseComponent<RouteTableArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: RouteTableArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+addRoute(name: string, props: RouteArgs): import("@pulumi/azure-native/network/route").Route;
+}",
+  "vnet/VirtualNetwork.d.ts": "import * as network from '@pulumi/azure-native/network';
+import * as inputs from '@pulumi/azure-native/types/input';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseResourceComponent, CommonBaseArgs } from '../base';
+import * as types from '../types';
+import { BasionArgs } from './Basion';
+import { FirewallArgs, FirewallOutputs } from './Firewall';
+import { NetworkPeeringArgs } from './NetworkPeering';
+import { RouteTableArgs } from './RouteTable';
+import { VpnGatewayArgs } from './VpnGateway';
+import { IpAddressesArgs } from './IpAddresses';
+type ServiceEndpointTypes = 'Microsoft.Storage' | 'Microsoft.Sql' | 'Microsoft.AzureActiveDirectory' | 'Microsoft.AzureCosmosDB' | 'Microsoft.Web' | 'Microsoft.NetworkServiceEndpointTest' | 'Microsoft.KeyVault' | 'Microsoft.EventHub' | 'Microsoft.ServiceBus' | 'Microsoft.ContainerRegistry' | 'Microsoft.CognitiveServices' | 'Microsoft.Storage.Global';
+export type SubnetArgs = Partial<Pick<network.SubnetArgs, 'applicationGatewayIPConfigurations' | 'delegations' | 'ipamPoolPrefixAllocations' | 'privateEndpointNetworkPolicies' | 'privateLinkServiceNetworkPolicies' | 'serviceEndpointPolicies' | 'sharingScope'>> & {
+serviceEndpoints?: ServiceEndpointTypes[];
+subnetName: string;
+addressPrefix: pulumi.Input<string>;
+disableSecurityGroup?: boolean;
+disableRouteTable?: boolean;
+disableNatGateway?: boolean;
+defaultOutboundAccess?: boolean;
+};
+type PublicIpCreateType = Omit<IpAddressesArgs, 'rsGroup' | 'vaultInfo' | 'groupRoles'>;
+export interface VnetArgs extends CommonBaseArgs {
+publicIpAddresses?: types.ResourceInputs[];
+publicIpCreate?: PublicIpCreateType;
+securityGroupCreate?: Partial<Pick<network.NetworkSecurityGroupArgs, 'flushConnection'>> & {
+securityRules?: pulumi.Input<inputs.network.SecurityRuleArgs>[];
+};
+routeTableCreate?: Omit<RouteTableArgs, 'rsGroup'>;
+natGatewayCreate?: Partial<Pick<network.NatGatewayArgs, 'idleTimeoutInMinutes' | 'zones'>> & {
+sku: network.NatGatewaySkuName | string;
+};
+vpnGatewayCreate?: Omit<VpnGatewayArgs, 'rsGroup' | 'subnetId'> & {
+subnetPrefix: pulumi.Input<string>;
+};
+basion?: Omit<BasionArgs, 'rsGroup' | 'subnetId'> & {
+subnetPrefix: pulumi.Input<string>;
+};
+firewallCreate?: Omit<FirewallArgs, 'managementIpConfiguration' | 'ipConfigurations' | 'hubIPAddresses' | 'rsGroup'> & {
+subnetPrefix: pulumi.Input<string>;
+managementSubnetPrefix?: pulumi.Input<string>;
+managementPublicIpAddress?: types.SubResourceInputs;
+};
+vnet: Omit<network.VirtualNetworkArgs, 'addressSpace' | 'enableVmProtection' | 'encryption' | 'subnets' | 'id' | 'location' | 'resourceGroupName' | 'virtualNetworkName' | 'virtualNetworkPeerings'> & {
+addressPrefixes?: pulumi.Input<string>[];
+subnets: Array<SubnetArgs>;
+peeringCreate?: Omit<NetworkPeeringArgs, 'firstVnet' | 'secondVnet'> & {
+vnet: types.ResourceInputs;
+};
+privateZonesLinks?: Array<types.ResourceInputs>;
+};
+flowLog?: {
+storageAccountId: pulumi.Input<string>;
+retentionDays?: number;
+networkWatcher?: {
+name: pulumi.Input<string>;
+resourceGroupName: pulumi.Input<string>;
+};
+trafficAnalytics?: {
+workspace: types.ResourceInputs & {
+customerId?: pulumi.Input<string>;
+location?: pulumi.Input<string>;
+};
+intervalInMinutes?: 10 | 60;
+};
+};
+}
+export type VnetOutputs = {
+basion?: types.ResourceOutputs;
+securityGroup?: types.ResourceOutputs;
+routeTable: types.ResourceOutputs;
+ipAddresses: types.AsInput<types.ResourceType>[];
+natGateway?: types.ResourceOutputs;
+vpnGateway?: types.ResourceOutputs;
+firewall?: FirewallOutputs;
+vnet: types.ResourceOutputs;
+subnets: Record<string, types.ResourceOutputs>;
+};
+export declare class Vnet extends BaseResourceComponent<VnetArgs> {
+readonly basion?: types.ResourceOutputs;
+readonly securityGroup?: types.ResourceOutputs;
+readonly routeTable: types.ResourceOutputs;
+readonly natGateway?: types.ResourceOutputs;
+readonly vpnGateway?: types.ResourceOutputs;
+readonly firewall?: FirewallOutputs;
+readonly vnet: types.ResourceOutputs;
+readonly subnets: Record<string, types.ResourceOutputs>;
+readonly ipAddresses: types.AsInput<types.ResourceType>[];
+constructor(name: string, args: VnetArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): VnetOutputs;
+}
+export {};",
+  "vnet/VpnGateway.d.ts": "import * as nw from '@pulumi/azure-native/network';
+import * as pulumi from '@pulumi/pulumi';
+import { BaseComponent } from '../base';
+import * as types from '../types';
+declare const VPN_GATEWAY_SKUS: readonly ["VpnGw1AZ", "VpnGw2AZ", "VpnGw3AZ", "VpnGw4AZ", "VpnGw5AZ"];
+export type VpnGatewaySku = (typeof VPN_GATEWAY_SKUS)[number];
+export interface VpnGatewayArgs extends types.WithResourceGroupInputs, Omit<nw.VirtualNetworkGatewayArgs, 'id' | 'location' | 'ipConfigurations' | 'resourceGroupName' | 'sku' | 'virtualNetworkGatewayName'> {
+sku: VpnGatewaySku;
+publicIPAddress: types.SubResourceInputs;
+subnetId: pulumi.Input<string>;
+}
+export declare class VpnGateway extends BaseComponent<VpnGatewayArgs> {
+readonly id: pulumi.Output<string>;
+readonly resourceName: pulumi.Output<string>;
+constructor(name: string, args: VpnGatewayArgs, opts?: pulumi.ComponentResourceOptions);
+getOutputs(): types.ResourceOutputs;
+}
+export {};",
+  "vnet/helpers.d.ts": "import * as privateDns from '@pulumi/azure-native/privatedns';
+import { RouteArgs } from './RouteTable';
+export declare function getVnetIdFromSubnetId(subnetId: string): string;
+export declare function getSubnetNameFromId(subnetId: string): string;
+export declare function getDnsRecordName(recordName: string): string;
+export declare enum AzureSubnetNames {
+AppGatewaySubnetName = "app-gateway",
+GatewaySubnetName = "GatewaySubnet",
+AzFirewallSubnet = "AzureFirewallSubnet",
+AzFirewallManagementSubnet = "AzureFirewallManagementSubnet",
+AzBastionSubnetName = "AzureBastionSubnet"
+}
+export declare const defaultServicesEndpoints: string[];
+export declare const defaultRouteRules: {
+defaultInternetRoute: RouteArgs;
+defaultGatewayRoute: RouteArgs;
+};
+export declare const getPrivateRecordSetOutput: (args: privateDns.GetPrivateRecordSetOutputArgs) => ReturnType<typeof privateDns.getPrivateRecordSetOutput>;",
+  "vnet/index.d.ts": "export * from './AzCdn';
+export * from './AzFrontDoor';
+export * from './Basion';
+export * from './DnsZone';
+export * from './Firewall';
+export * as vnetHelpers from './helpers';
+export * from './IpAddresses';
+export * from './NetworkPeering';
+export * from './PrivateDnsZone';
+export * from './PrivateEndpoint';
+export * from './RouteTable';
+export * from './VirtualNetwork';
+export * from './VpnGateway';
+export * from './securityRules';",
+  "vnet/securityRules/SecurityRuleBuilder.d.ts": "import * as inputs from '@pulumi/azure-native/types/input';
+type RuleItemArgs = Partial<Pick<inputs.network.SecurityRuleArgs, 'description' | 'protocol' | 'sourceAddressPrefix' | 'destinationAddressPrefix' | 'destinationAddressPrefixes' | 'destinationPortRange' | 'destinationPortRanges' | 'sourceAddressPrefixes' | 'sourcePortRange' | 'sourcePortRanges'>>;
+export declare class SecurityRuleBuilder {
+allowInbound(name: string, props: RuleItemArgs): SecurityRuleBuilder;
+denyInbound(name: string, props: RuleItemArgs): SecurityRuleBuilder;
+allowOutbound(name: string, props: RuleItemArgs): SecurityRuleBuilder;
+denyOutbound(name: string, props: RuleItemArgs): SecurityRuleBuilder;
+build(startPriority?: number): inputs.network.SecurityRuleArgs[];
+}
+export {};",
+  "vnet/securityRules/commonRules.d.ts": "import * as pulumi from '@pulumi/pulumi';
+export declare function getBasionSecurityRules({ bastionAddressPrefix, startPriority, }: {
+bastionAddressPrefix: pulumi.Input<string>;
+startPriority?: number;
+}): import("@pulumi/azure-native/types/input").network.SecurityRuleArgs[];
+export declare function getAppGatewaySecurityRules({ apiGatewayAddressPrefix, startPriority, }: {
+apiGatewayAddressPrefix: pulumi.Input<string>;
+startPriority?: number;
+}): import("@pulumi/azure-native/types/input").network.SecurityRuleArgs[];",
+  "vnet/securityRules/index.d.ts": "export * from './SecurityRuleBuilder';
+export * from './commonRules';",
+}
+`;

@@ -6,7 +6,7 @@
     "locale": "en",
     "output": "runtime.html",
     "quality_profile": "showcase",
-    "repository": { "url": "https://github.com/baoduy/drunk-pulumi-azure-components", "provider": "github", "revision": "c2dfc69ef6e5aceeac139de726b250e98288354b" }
+    "repository": { "url": "https://github.com/baoduy/drunk-pulumi-azure-components", "provider": "github", "revision": "26457b77ae4ec55459f79fbbab181be9ea3dcc4c" }
   },
   "layout": { "mode": "auto" },
   "components": [
@@ -16,43 +16,43 @@
       "sources": [{ "path": "src/index.ts", "line": 7, "end_line": 9 }] },
     { "id": "domain", "type": "backend", "label": "Domain components", "sublabel": "vault, aks, storage, vnet, database",
       "sources": [{ "path": "src/AppResources.ts", "line": 78 }] },
-    { "id": "roles", "type": "security", "label": "Access-group components", "sublabel": "InfraRoles, AzSRERoles, MDMRoles",
-      "sources": [{ "path": "src/azAd/InfraRoles.ts", "line": 19 }, { "path": "src/azAd/helpers/infraRoleGroup.ts", "line": 54 }] },
+    { "id": "roles", "type": "security", "label": "Access-group components", "sublabel": "InfraRoles, MDMRoles, AccessReview",
+      "sources": [{ "path": "src/azAd/InfraRoles.ts", "line": 52 }, { "path": "src/azAd/helpers/infraRoleGroup.ts", "line": 102 }, { "path": "src/azAd/AccessReview.ts", "line": 40 }] },
     { "id": "dynamic", "type": "backend", "label": "Dynamic providers", "sublabel": "@drunk-pulumi/azure-providers",
-      "detail": "Run inside the program process and sign in with DefaultAzureCredential: Intune role definitions and assignments, Key Vault secrets and keys.",
-      "sources": [{ "path": "src/azAd/MDMRoles.ts", "line": 108 }, { "path": "src/vault/VaultSecret.ts", "line": 33 }] },
+      "detail": "Run inside the program process and sign in with DefaultAzureCredential: Intune role definitions and assignments, access review definitions, Key Vault secrets and keys.",
+      "sources": [{ "path": "src/azAd/MDMRoles.ts", "line": 108 }, { "path": "src/azAd/AccessReview.ts", "line": 40 }, { "path": "src/vault/VaultSecret.ts", "line": 33 }] },
     { "id": "native", "type": "backend", "label": "azure-native provider", "sublabel": "Azure resources, RoleAssignment",
       "sources": [{ "path": "src/azAd/RoleAssignment.ts", "line": 21 }] },
     { "id": "azuread", "type": "backend", "label": "azuread provider", "sublabel": "groups, directory roles, PIM",
-      "sources": [{ "path": "src/azAd/helpers/infraRoleGroup.ts", "line": 70 }, { "path": "src/azAd/helpers/infraRoleGroup.ts", "line": 114 }] },
+      "sources": [{ "path": "src/azAd/helpers/infraRoleGroup.ts", "line": 120 }, { "path": "src/azAd/helpers/infraRoleGroup.ts", "line": 114 }] },
     { "id": "arm", "type": "cloud", "label": "Azure Resource Manager", "sublabel": "subscriptions and Azure RBAC" },
     { "id": "kv", "type": "database", "label": "Key Vault data plane", "sublabel": "secrets, keys, certificates" },
-    { "id": "entra", "type": "cloud", "label": "Entra ID directory", "sublabel": "groups, directory roles, objects" },
-    { "id": "pim", "type": "security", "label": "PIM for Groups", "sublabel": "activation policy, eligibility" },
+    { "id": "entra", "type": "cloud", "label": "Entra ID directory", "sublabel": "groups, directory roles, PIM for Groups" },
+    { "id": "reviews", "type": "security", "label": "Access reviews", "sublabel": "identityGovernance definitions" },
     { "id": "intune", "type": "cloud", "label": "Intune RBAC", "sublabel": "deviceManagement role definitions" }
   ],
   "boundaries": [
     { "kind": "region", "label": "Pulumi program process", "wraps": ["program", "entry", "domain", "roles", "dynamic"] },
     { "kind": "security-group", "label": "Azure subscriptions (ARM)", "wraps": ["arm", "kv"] },
-    { "kind": "security-group", "label": "Microsoft Graph (Entra tenant)", "wraps": ["entra", "pim", "intune"] }
+    { "kind": "security-group", "label": "Microsoft Graph (Entra tenant)", "wraps": ["entra", "reviews", "intune"] }
   ],
   "connections": [
     { "id": "c1", "from": "program", "to": "entry", "label": "new component", "variant": "emphasis" },
     { "id": "c2", "from": "entry", "to": "domain", "label": "creates" },
-    { "id": "c3", "from": "program", "to": "roles", "label": "new InfraRoles", "variant": "emphasis" },
+    { "id": "c3", "from": "program", "to": "roles", "label": "new InfraRoles, AccessReview", "variant": "emphasis" },
     { "id": "c4", "from": "domain", "to": "native", "label": "resources" },
     { "id": "c5", "from": "roles", "to": "azuread", "label": "groups, roles, PIM", "variant": "emphasis" },
     { "id": "c6", "from": "roles", "to": "native", "label": "subscription roles" },
-    { "id": "c7", "from": "roles", "to": "dynamic", "label": "Intune roles" },
+    { "id": "c7", "from": "roles", "to": "dynamic", "label": "Intune roles, reviews" },
     { "id": "c8", "from": "domain", "to": "dynamic", "label": "vault items" },
     { "id": "c9", "from": "native", "to": "arm", "label": "ARM REST", "variant": "security" },
     { "id": "c10", "from": "azuread", "to": "entra", "label": "Graph", "variant": "security" },
-    { "id": "c11", "from": "azuread", "to": "pim", "label": "Graph", "variant": "security" },
     { "id": "c12", "from": "dynamic", "to": "intune", "label": "Graph v1.0", "variant": "security" },
+    { "id": "c14", "from": "dynamic", "to": "reviews", "label": "Graph v1.0", "variant": "security" },
     { "id": "c13", "from": "dynamic", "to": "kv", "label": "vault SDK", "variant": "security" }
   ],
   "cards": [
-    { "dot": "rose", "title": "Deploying identity", "items": ["Entra ID: Privileged Role Administrator.", "Graph: rights to manage groups, directory roles and Intune roles, plus Directory.Read.All for the approver lookup.", "Azure: Owner on each subscription the SRE groups get roles on."] },
+    { "dot": "rose", "title": "Deploying identity", "items": ["Entra ID: Privileged Role Administrator.", "Graph: rights to manage groups, directory roles and Intune roles, plus Directory.Read.All for the approver lookup.", "Azure: Owner on each subscription the SRE groups get roles on.", "AccessReview: AccessReview.ReadWrite.All (enableAccessReviewDeployment)."] },
     { "dot": "amber", "title": "Two sign-ins", "items": ["The azuread and azure-native providers use their own provider configuration.", "Dynamic providers use DefaultAzureCredential in the program process."] }
   ]
 }

@@ -118,7 +118,7 @@ describe('AccessReview — access reviews for several groups and apps (DRK-2985)
     );
     expect(reviewOf(captured, 'dev-access - readers').inputs.groupId).toBe(groupOf(captured, 'ROL DEV READONLY').oid);
     expect(reviewOf(captured, 'dev-access - portal-users').inputs.groupId).toBe(
-      groupOf(captured, 'ROL DEV DEV-PORTAL-USERS').oid,
+      groupOf(captured, 'ROL DEV-PORTAL-USERS').oid,
     );
 
     // Each review uses the same quarterly schedule and rules.

@@ -9,7 +9,7 @@
     "repository": {
       "url": "https://github.com/baoduy/drunk-pulumi-azure-components",
       "provider": "github",
-      "revision": "26457b77ae4ec55459f79fbbab181be9ea3dcc4c"
+      "revision": "720f4ce9dbcb4cd035bee7c78d2c5895705a9cc1"
     }
   },
   "layout": {
@@ -151,13 +151,9 @@
       "id": "infra",
       "type": "security",
       "label": "ROL INFRA groups",
-      "sublabel": "8 role-assignable; PIM on 3, 4, 6, 7",
+      "sublabel": "8 + 1 optional; PIM on 3, 4, 6, 7",
       "detail": "AzSRERoles and MDMRoles; PIM settings come from each group's pim, the component-wide pim, then the built-in ones.",
       "sources": [
-        {
-          "path": "src/azAd/AzSRERoles.ts",
-          "line": 106
-        },
         {
           "path": "src/azAd/MDMRoles.ts",
           "line": 78
@@ -165,6 +161,10 @@
         {
           "path": "src/azAd/helpers/infraRoleGroup.ts",
           "line": 75
+        },
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 198
         }
       ],
       "row": 3,
@@ -422,7 +422,7 @@
       "citations": [
         {
           "path": "src/azAd/AzSRERoles.ts",
-          "line": 195
+          "line": 267
         }
       ]
     },

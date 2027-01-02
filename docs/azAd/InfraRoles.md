@@ -1,6 +1,6 @@
 # InfraRoles
 
-`InfraRoles` creates the SRE groups of [AzSRERoles](AzSRERoles.md) and the MDM groups of [MDMRoles](MDMRoles.md) from one set of inputs: eight fixed, role-assignable `ROL INFRA` groups in all. `sre` and `mdm` are each optional: give one to create only that team's groups, or both. It checks the PIM inputs of each component it creates before any of them creates anything.
+`InfraRoles` creates the SRE groups of [AzSRERoles](AzSRERoles.md) and the MDM groups of [MDMRoles](MDMRoles.md) from one set of inputs: eight fixed, role-assignable `ROL INFRA` groups in all, plus the optional developer group `ROL INFRA AS CODE AZ-DEVELOPER` when `sre.infraAsCodeDeveloper` is given. `sre` and `mdm` are each optional: give one to create only that team's groups, or both. It checks the PIM inputs of each component it creates before any of them creates anything.
 
 ```typescript
 import { InfraRoles } from '@drunk-pulumi/azure-components/azAd';
@@ -85,7 +85,7 @@ Give `sre`, `mdm` or both; leaving out both is refused.
 
 | Property | Type | Notes |
 |---|---|---|
-| `sre` | the [AzSRERoles](AzSRERoles.md) outputs \| `undefined` | The five SRE groups, each `{ objectId, displayName }`; `undefined` when `sre` is not given. |
+| `sre` | the [AzSRERoles](AzSRERoles.md) outputs \| `undefined` | The five SRE groups, plus `infraAsCodeDeveloper` when `sre.infraAsCodeDeveloper` is given, each `{ objectId, displayName }`; `undefined` when `sre` is not given. |
 | `mdm` | the [MDMRoles](MDMRoles.md) outputs \| `undefined` | The three MDM groups, each `{ objectId, displayName }`; `undefined` when `mdm` is not given. |
 
 `getOutputs()` returns `{ sre, mdm }`.
@@ -107,7 +107,7 @@ No difference: the groups have the same names on every stack, so deploy them onc
 - **Encryption:** not applicable.
 - **Secrets written to the vault:** none.
 
-**Role map.** `InfraRoles` adds no group or role of its own. The eight groups and their roles are in the role maps of [AzSRERoles](AzSRERoles.md) (groups 1, 2, 3, 4, 8) and [MDMRoles](MDMRoles.md) (groups 5, 6, 7).
+**Role map.** `InfraRoles` adds no group or role of its own. The eight groups and their roles are in the role maps of [AzSRERoles](AzSRERoles.md) (groups 1, 2, 3, 4, 8, and the optional developer group) and [MDMRoles](MDMRoles.md) (groups 5, 6, 7).
 
 **PIM and approval.** As in the two components: with `enablePIM: true`, groups 3, 4, 6 and 7 get PIM, and groups 4 and 7 require approval by default.
 

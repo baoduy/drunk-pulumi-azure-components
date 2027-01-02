@@ -1,10 +1,10 @@
 # Entra ID Groups for SRE and MDM Teams
 
-When this is done, nobody on the SRE or MDM teams holds an admin role directly. Access comes from 8 Entra ID groups. Everyday access is always on, and privileged access is activated through PIM and expires by itself. There are two Azure subscriptions, Production and Non-Prod, so every Azure role is assigned once, at subscription level, and everything inside the subscription inherits it.
+When this is done, nobody on the SRE or MDM teams holds an admin role directly. Access comes from 8 Entra ID groups, plus an optional developer group for Pulumi previews. Everyday access is always on, and privileged access is activated through PIM and expires by itself. There are two Azure subscriptions, Production and Non-Prod, so every Azure role is assigned once, at subscription level, and everything inside the subscription inherits it.
 
 This library deploys the groups and their roles (steps 1 to 4 below) with three components in the `azAd` module:
 
-- `AzSRERoles` creates the SRE groups 1, 2, 3, 4 and 8, with their Entra roles and their Azure roles on each subscription.
+- `AzSRERoles` creates the SRE groups 1, 2, 3, 4 and 8, with their Entra roles and their Azure roles on each subscription. Given `infraAsCodeDeveloper`, it also creates the optional developer group `ROL INFRA AS CODE AZ-DEVELOPER`.
 - `MDMRoles` creates the MDM groups 5, 6 and 7, with their Entra roles, the `custom-mdm-help-desk-operator` Intune role and the 4 Intune role assignments.
 - `InfraRoles` creates both from one set of inputs and returns both sets of groups.
 
@@ -38,6 +38,8 @@ Group 3 can change the Production hub. The hub network (firewall, gateways, DNS,
 | 7 | `ROL INFRA MDM-ADMIN` | `MDMRoles` | Tenant-wide Intune administration, including wipe and retire, plus Entra ID device, user and authentication administration. Eligible through PIM, 2-hour activation with a ticket and approval. 2 members at most. |
 | 8 | `ROL INFRA SEC-AUDIT-READER` | `AzSRERoles` | Read-only access to Entra ID, Intune, Defender and every Azure subscription for auditors. Active membership with an end date. |
 
+**Optional developer group.** `ROL INFRA AS CODE AZ-DEVELOPER`, made by `AzSRERoles` only when `sre.infraAsCodeDeveloper` is given: Preview infrastructure-as-code changes on the Non-Prod subscription: read Azure resources, AKS and Key Vault secrets, and list the keys a preview reads. No change rights, nothing on Production. Standing membership for developers. It has no PIM and no Entra role.
+
 The description is set as each group's **Description** in Entra ID, so anyone who opens the group sees what it grants and how people get in. **Standing** means always on. **PIM** (Privileged Identity Management) means people activate access when they need it, and it expires by itself.
 
 ### Roles
@@ -54,13 +56,17 @@ Each group holds exactly these roles. Entra roles are active, at directory scope
 | 6 | Cloud Device Administrator, Authentication Administrator, Security Reader | `custom-mdm-help-desk-operator` (support-staff groups); Policy and Profile Manager, Application Manager, Endpoint Security Manager (managed-scope groups) | none | none |
 | 7 | Intune Administrator, Cloud Device Administrator, Security Reader, User Administrator, Authentication Administrator | none | none | none |
 | 8 | Global Reader | none | Reader | Reader |
+| developer (optional) | none | none | Developer set | none |
 
-Only two Azure role sets are needed:
+Only two Azure role sets are needed for groups 1 to 8; the optional developer group has its own:
 
 | Role set | Azure roles |
 | --- | --- |
 | **Read** | Reader; Azure Kubernetes Service Cluster User Role; Azure Kubernetes Service RBAC Reader |
 | **Operate** | Contributor; Azure Kubernetes Service RBAC Cluster Admin; Key Vault Secrets Officer |
+| **Developer** | Reader; the custom key-read role `Infra As Code Key Reader (<first non-prod subscription id>)`; Key Vault Secrets User; Azure Kubernetes Service Cluster User Role; Azure Kubernetes Service RBAC Reader |
+
+**Why Developer has a custom role:** a preview reads the access keys of Redis, Managed Redis, App Configuration, SignalR, Storage, Service Bus and AI Search, and Reader does not allow that. The custom role allows only those key reads; its actions are listed on the [AzSRERoles](AzSRERoles.md) page. With no non-prod subscription, the group gets no Azure role and the custom role is not created. The group cannot preview Kubernetes resources on a cluster with local accounts on, which needs the cluster's admin credentials.
 
 **Why Operate needs more than Contributor:** Contributor manages Azure resources, but doesn't grant access inside AKS or to Key Vault secrets when those use Azure RBAC.
 
@@ -207,6 +213,7 @@ It creates the same groups and roles as the `InfraRoles` program above. The grou
 | `owners` | every group | Owners of every group the components create. |
 | `sre.subscriptions` | groups 1, 2, 3, 4, 8 | Each subscription with `isPrd`. Groups 1, 4 and 8 get their roles on all of them, group 2 on the non-production ones, group 3 on the production ones. |
 | `sre.reader.members`, `sre.nonProdOperator.members`, `mdm.helpdesk.members` | groups 1, 2, 5 | Standing members. |
+| `sre.infraAsCodeDeveloper` | developer group | Optional. Given, creates the developer group with `members` as its standing members; it gets its roles on the non-production subscriptions only. Left out, the group is not created. |
 | `sre.prodOperator`, `sre.platformAdmin`, `mdm.engineer`, `mdm.admin` | groups 3, 4, 6, 7 | `eligibleMembers` (added only with PIM on, with no end date); `approvers` on groups 4 and 7. |
 | `mdm.supportScopeGroups` | Intune | Entra groups the `custom-mdm-help-desk-operator` assignment covers. |
 | `mdm.managedScopeGroups` | Intune | Entra groups the 3 built-in Intune role assignments cover. |
@@ -243,7 +250,7 @@ az role assignment list --all --subscription "<subscription-id>" -o json > roles
 ### Step 1: Create the groups and assign Entra roles
 
 1. Go to **Groups > New group**, choose **Security**, and set **Microsoft Entra roles can be assigned to the group** to **Yes**. This **can only be set when a group is created**.
-2. Create the 8 groups with the names and descriptions in the tables above. The mail nickname can't contain spaces, so use dashes there (`ROL-INFRA-AZ-SRE-READER`).
+2. Create the 8 groups, and the developer group if you use it, with the names and descriptions in the tables above. The mail nickname can't contain spaces, so use dashes there (`ROL-INFRA-AZ-SRE-READER`).
 3. Under **Roles & admins**, assign each group its Entra roles from the table above as **Active**, at directory scope (`/`). The group holds the role permanently; PIM in step 4 controls who is in the group.
 
 If a role assignment fails because a new group isn't found yet, wait a minute and retry.
@@ -259,6 +266,7 @@ Go to **Subscription > Access control (IAM) > Add role assignment**, and assign 
 | Production, Non-Prod | `ROL INFRA SEC-AUDIT-READER` | Reader |
 | Non-Prod | `ROL INFRA AZ-SRE-NONPROD-OPERATOR` | **Operate** set |
 | Production | `ROL INFRA AZ-SRE-PROD-OPERATOR` | **Operate** set |
+| Non-Prod | `ROL INFRA AS CODE AZ-DEVELOPER` (optional) | **Developer** set; create the custom key-read role first, with the actions on the [AzSRERoles](AzSRERoles.md) page |
 
 When you add a subscription (for example a new region), give it the same assignments as its Production or Non-Prod counterpart. With the library, add it to `sre.subscriptions` with the matching `isPrd`.
 
@@ -344,7 +352,7 @@ The second block catches peerings declared inside the VNet resource itself, whic
 3. Turn on activation emails.
 4. Add people to groups 3, 4, 6 and 7 as **Eligible** members.
 5. Add auditors to group 8 as **Active** members with an end date.
-6. Add people directly to groups 1, 2 and 5. Nested groups aren't supported.
+6. Add people directly to groups 1, 2 and 5, and to the developer group. Nested groups aren't supported.
 
 With `enablePIM: true` the library applies items 2, 3 and 4: the settings in the table, MFA and a reason on every activation, activation emails to the default recipients, and the `eligibleMembers` you list as eligible with no end date. Item 6 is the `members` input. Item 5 stays manual.
 

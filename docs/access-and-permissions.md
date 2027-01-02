@@ -6,10 +6,10 @@ Access is "add someone to an Entra group", not "assign a role by hand". There ar
 
 - **Env roles.** One shared contributor/readOnly pair per stack ([GroupRole](azAd/GroupRole.md)), for components that have no groups of their own. A resource group grants it the role lists you pick from `rsRoleDefinitions` ([Env role map](#env-role-map-rsroledefinitions)).
 - **Dedicated groups.** Components such as [KeyVault](vault/KeyVault.md), [AzKubernetes](aks/AzKubernetes.md) and [ServiceBus](services/ServiceBus.md) create their own groups and grant roles on themselves only. They are never linked to the env roles, in either direction.
-- **Infra groups.** [AzSRERoles](azAd/AzSRERoles.md) and [MDMRoles](azAd/MDMRoles.md) create eight fixed, tenant-wide `ROL INFRA` groups for the SRE, MDM and audit teams.
+- **Infra groups.** [AzSRERoles](azAd/AzSRERoles.md) and [MDMRoles](azAd/MDMRoles.md) create eight fixed, tenant-wide `ROL INFRA` groups for the SRE, MDM and audit teams, plus an optional ninth, `ROL INFRA AS CODE AZ-DEVELOPER`, for Pulumi developers who preview on non-prod.
 - **Identities.** Some components grant a role, or a vault group membership, to a managed identity or service principal instead of a group. [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) is the identity Pulumi deploys with.
 
-![Your Pulumi program creates four kinds of access: the env group pair gets the rsRoleDefinitions lists on each resource group through RsGroup; dedicated component groups get roles on their own resource; the eight ROL INFRA groups get Entra, Azure subscription and Intune roles, with PIM on four of them; and identities join Key Vault readOnly groups or get direct roles, with InfraPulumiDeployer holding Owner through its Azure option and declaring the Graph permissions through its Entra, Intune and access review options.](diagrams/access.svg)
+![Your Pulumi program creates four kinds of access: the env group pair gets the rsRoleDefinitions lists on each resource group through RsGroup; dedicated component groups get roles on their own resource; the eight ROL INFRA groups, plus an optional developer group, get Entra, Azure subscription and Intune roles, with PIM on four of them; and identities join Key Vault readOnly groups or get direct roles, with InfraPulumiDeployer holding Owner through its Azure option and declaring the Graph permissions through its Entra, Intune and access review options.](diagrams/access.svg)
 
 ## Group names
 
@@ -37,7 +37,7 @@ Members of a component's own groups are set through its `groupMembers` prop (`ty
 | [Redis](database/Redis.md) (deprecated) | none | — | Redis access policy: `Data Contributor` for the default identity, each extra identity's own policy | cache | `additionalUserAssignedIds` | none | before v1.6.0 |
 | [VirtualMachine](vm/VirtualMachine.md) | `ROL <STACK> <NAME> JIT`, only with `jitAccess` | none | `Desktop Virtualization Power On Off Contributor` (VM), `Reader` (VM, NIC, `jitAccess.bastionId`), `Virtual Machine Administrator Login` (VM, with `jitAccess.entraLogin`) | VM, NIC, Bastion | `jitAccess.members`, `jitAccess.owners` | none | before v1.6.0 |
 | [AppRegistration](azAd/AppRegistration.md) | `ROL <STACK> <NAME>-<ROLE VALUE>`, one per enabled app role that allows `User` | none; the service principal joins `memberof` | the app role on the app's service principal; the service principal's `roleAssignments` | the app; each assignment's `scope` | `appRoles[].members` (users or service principals); `memberof` | none | before v1.6.0 |
-| [AzSRERoles](azAd/AzSRERoles.md) | `ROL INFRA AZ-SRE-READER`, `-NONPROD-OPERATOR`, `-PROD-OPERATOR`, `-PLATFORM-ADMIN`, `ROL INFRA SEC-AUDIT-READER`; role-assignable | none | Entra directory roles and Azure roles ([SRE and MDM groups](#sre-and-mdm-groups-rol-infra)) | directory; subscriptions | per group | groups 3 and 4 with `enablePIM`; group 4 needs approval by default | v1.7.2; PIM settings configurable in v1.7.3 |
+| [AzSRERoles](azAd/AzSRERoles.md) | `ROL INFRA AZ-SRE-READER`, `-NONPROD-OPERATOR`, `-PROD-OPERATOR`, `-PLATFORM-ADMIN`, `ROL INFRA SEC-AUDIT-READER`, and `ROL INFRA AS CODE AZ-DEVELOPER` only with `infraAsCodeDeveloper`; role-assignable | none | Entra directory roles and Azure roles; the developer group's custom key-read role ([SRE and MDM groups](#sre-and-mdm-groups-rol-infra)) | directory; subscriptions | per group | groups 3 and 4 with `enablePIM`; group 4 needs approval by default | v1.7.2; PIM settings configurable in v1.7.3 |
 | [MDMRoles](azAd/MDMRoles.md) | `ROL INFRA MDM-HELPDESK`, `-ENGINEER`, `-ADMIN`; role-assignable | none | Entra directory roles and Intune roles ([SRE and MDM groups](#sre-and-mdm-groups-rol-infra)) | directory; Intune scope groups | per group | groups 6 and 7 with `enablePIM`; group 7 needs approval by default | v1.7.2; PIM settings configurable in v1.7.3 |
 | [InfraRoles](azAd/InfraRoles.md) | the groups of AzSRERoles and MDMRoles | none | as those two | as those two | `sre.*`, `mdm.*` | as those two; shared `enablePIM`, `approvers`, `pim` | v1.7.2 |
 | [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) | none: one service principal | — | `Owner` (Azure option); Microsoft Graph application permissions (Entra, Intune and access review options; declared, admin consent by hand) | the stack's subscription and `subscriptionIds` | — | none | v1.7.4; Entra option in v1.7.6; access review option unreleased (on `dev`) |
@@ -55,16 +55,18 @@ Members of a component's own groups are set through its `groupMembers` prop (`ty
 | `Contributor` | Azure | AzSRERoles (`AZ-SRE-NONPROD-OPERATOR`, `AZ-SRE-PROD-OPERATOR`); AzKubernetes (system identity, resource group and node resource group) |
 | `Network Contributor` | Azure | AzKubernetes (Automatic cluster identity, the VNet) |
 | `Container Registry Repository Reader` | Azure | AzKubernetes (kubelet identity, the `attachToAcr` registry); RsGroup (`containerRegistry` readOnly list) |
-| `Reader` | Azure | AzSRERoles (`AZ-SRE-READER`, `SEC-AUDIT-READER`); ServiceBus (`-SB READONLY`); VirtualMachine (`JIT`); AzKubernetes (its app registration, resource group) |
-| `Azure Kubernetes Service Cluster User Role` | Azure | AzKubernetes (`-AKS CONTRIBUTOR`, `-AKS READONLY`); AzSRERoles (`AZ-SRE-READER`) |
-| `Azure Kubernetes Service RBAC Reader` | Azure | AzKubernetes (`-AKS READONLY`); AzSRERoles (`AZ-SRE-READER`) |
+| `Reader` | Azure | AzSRERoles (`AZ-SRE-READER`, `SEC-AUDIT-READER`, `AS CODE AZ-DEVELOPER`); ServiceBus (`-SB READONLY`); VirtualMachine (`JIT`); AzKubernetes (its app registration, resource group) |
+| `Azure Kubernetes Service Cluster User Role` | Azure | AzKubernetes (`-AKS CONTRIBUTOR`, `-AKS READONLY`); AzSRERoles (`AZ-SRE-READER`, `AS CODE AZ-DEVELOPER`) |
+| `Azure Kubernetes Service RBAC Reader` | Azure | AzKubernetes (`-AKS READONLY`); AzSRERoles (`AZ-SRE-READER`, `AS CODE AZ-DEVELOPER`) |
 | `Azure Kubernetes Service RBAC Writer` | Azure | AzKubernetes (`-AKS CONTRIBUTOR`) |
 | `Azure Kubernetes Service RBAC Cluster Admin` | Azure | AzSRERoles (`AZ-SRE-NONPROD-OPERATOR`, `AZ-SRE-PROD-OPERATOR`) |
 | Kubernetes cluster-admin (in-cluster) | Kubernetes | AzKubernetes (`-AKS-ADMIN`) |
 | `Key Vault Secrets Officer` | Azure | KeyVault (`-KV CONTRIBUTOR`); AzSRERoles (`AZ-SRE-NONPROD-OPERATOR`, `AZ-SRE-PROD-OPERATOR`) |
 | `Key Vault Certificates Officer` | Azure | KeyVault (`-KV CONTRIBUTOR`) |
+| `Key Vault Secrets User` | Azure | AzSRERoles (`AS CODE AZ-DEVELOPER`, non-prod subscriptions) |
 | `Key Vault Crypto Service Encryption User` | Azure | KeyVault (`-KV READONLY`) |
 | `Key Vault Read By Url (<vault>)` | Azure, custom | KeyVault (`-KV READONLY`) |
+| `Infra As Code Key Reader (<subscription id>)` | Azure, custom | AzSRERoles (`AS CODE AZ-DEVELOPER`, non-prod subscriptions; lists the keys of Redis, Managed Redis, App Configuration, SignalR, Storage, Service Bus and AI Search) |
 | `Key Vault Crypto Officer` | Azure | KeyVault (the identity running `pulumi up`, on a vault its own stack creates) |
 | `Log Analytics Reader` | Azure | Logs (`-LOGS READONLY`) |
 | `Azure Service Bus Data Sender`, `Azure Service Bus Data Receiver` | Azure | ServiceBus (`-SB CONTRIBUTOR`) |
@@ -133,7 +135,7 @@ Every readOnly and contributor group the package creates in pairs says what it g
 
 ## SRE and MDM groups (`ROL INFRA`)
 
-`AzSRERoles`, `MDMRoles` and `InfraRoles` (which creates both from one set of inputs) are in the `azAd` module (`@drunk-pulumi/azure-components/azAd`). They create 8 fixed, role-assignable groups for the SRE, MDM and audit teams, with their Entra, Azure and Intune roles and, with `enablePIM: true`, their PIM policies. These groups are not linked to the env roles. Setup, the deploying identity's permissions and the manual steps: [Entra ID Groups for SRE and MDM Teams](azAd/SRE-MDM-Access-Guide.md).
+`AzSRERoles`, `MDMRoles` and `InfraRoles` (which creates both from one set of inputs) are in the `azAd` module (`@drunk-pulumi/azure-components/azAd`). They create 8 fixed, role-assignable groups for the SRE, MDM and audit teams, plus the optional developer group (below), with their Entra, Azure and Intune roles and, with `enablePIM: true`, their PIM policies. These groups are not linked to the env roles. Setup, the deploying identity's permissions and the manual steps: [Entra ID Groups for SRE and MDM Teams](azAd/SRE-MDM-Access-Guide.md).
 
 | # | Group | Made by | Description |
 |---|---|---|---|
@@ -145,6 +147,7 @@ Every readOnly and contributor group the package creates in pairs says what it g
 | 6 | `ROL INFRA MDM-ENGINEER` | `MDMRoles` | Manage Intune policies, profiles, apps and endpoint security, Entra ID devices and user MFA resets. Eligible through PIM, 8-hour activation. |
 | 7 | `ROL INFRA MDM-ADMIN` | `MDMRoles` | Tenant-wide Intune administration, including wipe and retire, plus Entra ID device, user and authentication administration. Eligible through PIM, 2-hour activation with a ticket and approval. 2 members at most. |
 | 8 | `ROL INFRA SEC-AUDIT-READER` | `AzSRERoles` | Read-only access to Entra ID, Intune, Defender and every Azure subscription for auditors. Active membership with an end date. |
+| developer (optional) | `ROL INFRA AS CODE AZ-DEVELOPER` | `AzSRERoles` | Preview infrastructure-as-code changes on the Non-Prod subscription: read Azure resources, AKS and Key Vault secrets, and list the keys a preview reads. No change rights, nothing on Production. Standing membership for developers. Created only with `sre.infraAsCodeDeveloper`. |
 
 Entra roles are active, at directory scope. Azure roles are granted at subscription scope, on the subscriptions in `sre.subscriptions` split by `isPrd`.
 
@@ -158,9 +161,11 @@ Entra roles are active, at directory scope. Azure roles are granted at subscript
 | 6 | Cloud Device Administrator, Authentication Administrator, Security Reader | `custom-mdm-help-desk-operator` (`supportScopeGroups`); Policy and Profile Manager, Application Manager, Endpoint Security Manager (`managedScopeGroups`) | none | none | `mdm.engineer.eligibleMembers` (PIM only) |
 | 7 | Intune Administrator, Cloud Device Administrator, Security Reader, User Administrator, Authentication Administrator | none | none | none | `mdm.admin.eligibleMembers` (PIM only) |
 | 8 | Global Reader | none | Reader | Reader | none: add auditors by hand |
+| developer | none | none | Developer set | none | `sre.infraAsCodeDeveloper.members` |
 
 - **Read set:** Reader, Azure Kubernetes Service Cluster User Role, Azure Kubernetes Service RBAC Reader.
 - **Operate set:** Contributor, Azure Kubernetes Service RBAC Cluster Admin, Key Vault Secrets Officer.
+- **Developer set:** Reader, the custom key-read role `Infra As Code Key Reader (<first non-prod subscription id>)`, Key Vault Secrets User, Azure Kubernetes Service Cluster User Role, Azure Kubernetes Service RBAC Reader. With no non-prod subscription, the group gets no Azure role and the custom role is not created. The custom role's actions: [AzSRERoles](azAd/AzSRERoles.md).
 - `custom-mdm-help-desk-operator` is the built-in Help Desk Operator Intune role without remote wipe, retire, Clean PC, device delete or managed app wipe.
 - **PIM settings are configurable.** With `enablePIM: true`, groups 3, 4, 6 and 7 get PIM. The activation times, ticket and approval in the descriptions above are the built-in member settings. Each setting can be changed for all four groups with the component-wide `pim`, or for one group with that group's own `pim`; the group's own wins, then the component-wide setting, then the built-in one, then the [AzRole](azAd/AzRole.md) default. The owner role has no built-in settings. The group descriptions stay the same when you change the settings.
 - **Approvers.** Groups 4 and 7 require approval by default. A group that requires approval takes its own `approvers`, else the global `approvers`; with neither, the deploy stops before anything is created.

@@ -9,6 +9,7 @@ export * from './GroupRoleMember';
 export * from './InfraPulumiDeployer';
 export * from './InfraRoles';
 export * from './MDMRoles';
+export * from './ReadOnlyAgentApp';
 export * from './RoleAssignment';
 export * from './UserAssignedIdentity';
 export * from './AccessReview';

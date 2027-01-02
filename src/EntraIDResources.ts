@@ -13,6 +13,7 @@ import {
   InfraPulumiDeployerArgs,
   InfraRoles,
   InfraRolesArgs,
+  ReadOnlyAgentAppArgs,
   assertInfraPulumiDeployerArgs,
   resolveInfraRolesArgs,
 } from './azAd';
@@ -46,6 +47,8 @@ export interface EntraIDResourcesArgs extends types.WithVaultInfo {
    * identity holds.
    */
   pulumiDeployers?: Record<string, InfraPulumiDeployerArgs>;
+  /** Read-only agent apps (`ReadOnlyAgentApp`), keyed by name. `vaultInfo` defaults to the component's. */
+  readOnlyAgents?: Record<string, ReadOnlyAgentAppArgs>;
 }
 
 export class EntraIDResources extends BaseComponent<EntraIDResourcesArgs> {

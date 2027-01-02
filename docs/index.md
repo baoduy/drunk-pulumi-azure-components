@@ -34,6 +34,7 @@ Documentation for the npm package `@drunk-pulumi/azure-components`: one page per
 
 ## azAd
 
+- [AccessReview](azAd/AccessReview.md) — one recurring Entra ID access review per target group, including the groups that grant access to an app.
 - [AppRegistration](azAd/AppRegistration.md) — an app registration, its service principal and its app-role groups.
 - [AzRole](azAd/AzRole.md) — one Entra ID security group, optionally role-assignable and under PIM.
 - [AzSRERoles](azAd/AzSRERoles.md) — the SRE and audit `ROL INFRA` groups.

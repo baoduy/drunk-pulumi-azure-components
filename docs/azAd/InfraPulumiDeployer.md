@@ -1,6 +1,6 @@
 # InfraPulumiDeployer
 
-`InfraPulumiDeployer` creates the Entra ID app registration and service principal a pipeline signs in as to run Pulumi deployments. It is an [AppRegistration](AppRegistration.md) with three deployment options: Azure (`Owner` on the subscriptions), Entra (the Entra Graph permissions) and Intune (the Intune Graph permissions), in any combination.
+`InfraPulumiDeployer` creates the Entra ID app registration and service principal a pipeline signs in as to run Pulumi deployments. It is an [AppRegistration](AppRegistration.md) with four deployment options: Azure (`Owner` on the subscriptions), Entra (the Entra Graph permissions), Intune (the Intune Graph permissions) and access review (the Graph permission [AccessReview](AccessReview.md) needs), in any combination.
 
 ```typescript
 import { InfraPulumiDeployer } from '@drunk-pulumi/azure-components/azAd';
@@ -75,6 +75,7 @@ Only the inputs this component adds. The shared input `vaultInfo` is on the [Com
 | `enableAzureDeployment` | `boolean` | `true` | Grants `Owner` on the stack's subscription and on each of `subscriptionIds`. Declares no Graph permission. |
 | `enableEntraDeployment` | `boolean` | the value of `enableAzureDeployment` | Declares the 8 Entra Graph permissions. |
 | `enableIntuneDeployment` | `boolean` | `false` | Declares the 4 Intune Graph permissions. |
+| `enableAccessReviewDeployment` | `boolean` | `false` | Declares the Graph permission `AccessReview.ReadWrite.All`, which [AccessReview](AccessReview.md) needs. |
 | `subscriptionIds` | `Input<string>[]` | `[]` | More subscriptions that get `Owner`, after the stack's own. Ignored when `enableAzureDeployment` is off. |
 | `federatedCredentials` | see [AppRegistration](AppRegistration.md) | — | Lets a pipeline sign in with no stored secret. |
 | `enableClientSecret` | `boolean` | off | Creates a client secret. |
@@ -112,7 +113,7 @@ Everything is created by the inner [AppRegistration](AppRegistration.md), named 
 | Check | dev / sandbox | prd |
 |---|---|---|
 | Any stack check | none | none — the component behaves the same on every stack |
-| All three deployment options off | **throws** | **throws** |
+| All four deployment options off | **throws** | **throws** |
 
 ## 🔐 Security and access
 
@@ -124,7 +125,7 @@ Everything is created by the inner [AppRegistration](AppRegistration.md), named 
 
 | Group | Name | Member of | Roles (scope) | Members setting |
 |---|---|---|---|---|
-| — (the deployer's service principal) | `<stack>-<name>` | nothing | Azure `Owner` (the stack's subscription and each of `subscriptionIds`; `enableAzureDeployment` only); Microsoft Graph application permissions, declared only (`enableEntraDeployment`, `enableIntuneDeployment`; below) | not applicable |
+| — (the deployer's service principal) | `<stack>-<name>` | nothing | Azure `Owner` (the stack's subscription and each of `subscriptionIds`; `enableAzureDeployment` only); Microsoft Graph application permissions, declared only (`enableEntraDeployment`, `enableIntuneDeployment`, `enableAccessReviewDeployment`; below) | not applicable |
 
 What each deployment option grants:
 
@@ -133,10 +134,11 @@ What each deployment option grants:
 | `enableAzureDeployment` | `true` | `Owner` on the stack's subscription and each of `subscriptionIds` | none |
 | `enableEntraDeployment` | the value of `enableAzureDeployment` | none | `Application.ReadWrite.All`, `Group.ReadWrite.All`, `GroupMember.ReadWrite.All`, `AppRoleAssignment.ReadWrite.All`, `Directory.Read.All`, `RoleManagement.ReadWrite.Directory`, `RoleManagementPolicy.ReadWrite.AzureADGroup`, `PrivilegedEligibilitySchedule.ReadWrite.AzureADGroup` |
 | `enableIntuneDeployment` | `false` | none | `DeviceManagementConfiguration.ReadWrite.All`, `DeviceManagementServiceConfig.ReadWrite.All`, `DeviceManagementManagedDevices.ReadWrite.All`, `DeviceManagementRBAC.ReadWrite.All` |
+| `enableAccessReviewDeployment` | `false` | none | `AccessReview.ReadWrite.All` |
 
-With the Entra and Intune options both on, the deployer declares all 12. With neither on, the app registration declares no API permission at all.
+With the Entra, Intune and access review options all on, the deployer declares all 13. With none of them on, the app registration declares no API permission at all. A deployer without the access review option declares exactly the permissions it declared before the option existed.
 
-The package exports both lists as `ENTRA_DEPLOYER_GRAPH_PERMISSIONS` and `INTUNE_DEPLOYER_GRAPH_PERMISSIONS` (permission name → app role id). `AZURE_DEPLOYER_GRAPH_PERMISSIONS` is a deprecated alias of `ENTRA_DEPLOYER_GRAPH_PERMISSIONS` with the same 8 permissions; use the new name.
+The package exports the lists as `ENTRA_DEPLOYER_GRAPH_PERMISSIONS`, `INTUNE_DEPLOYER_GRAPH_PERMISSIONS` and `ACCESS_REVIEW_DEPLOYER_GRAPH_PERMISSIONS` (permission name → app role id). `AZURE_DEPLOYER_GRAPH_PERMISSIONS` is a deprecated alias of `ENTRA_DEPLOYER_GRAPH_PERMISSIONS` with the same 8 permissions; use the new name.
 
 Which options a stack needs, and how to split one deployer into Azure, Entra and Intune deployers, is in [Access and permissions](../access-and-permissions.md#which-options-a-stack-needs).
 
@@ -145,8 +147,8 @@ Which options a stack needs, and how to split one deployer into Azure, Entra and
 ## ⚠️ Gotchas and limits
 
 - **Admin consent is manual.** The Graph permissions are only declared. A Global Administrator must grant admin consent after the first deploy, and again whenever the permissions change. The deployer never grants consent itself.
-- **Turning an option off does not revoke consent.** Turning `enableEntraDeployment` or `enableIntuneDeployment` off removes the permissions from the declared list only. Consent already granted stays active until a Global Administrator revokes it by hand in Entra ID.
-- **All three options off is refused.** When `enableAzureDeployment`, `enableEntraDeployment` and `enableIntuneDeployment` all resolve to off, construction throws before anything is created: `InfraPulumiDeployer '<name>': enableAzureDeployment, enableEntraDeployment and enableIntuneDeployment are all off; turn on at least one.` Because the Entra option follows the Azure one, `enableAzureDeployment: false` alone is refused. `assertInfraPulumiDeployerArgs(name, args)` runs the same check without creating anything.
+- **Turning an option off does not revoke consent.** Turning `enableEntraDeployment`, `enableIntuneDeployment` or `enableAccessReviewDeployment` off removes the permissions from the declared list only. Consent already granted stays active until a Global Administrator revokes it by hand in Entra ID.
+- **All four options off is refused.** When `enableAzureDeployment`, `enableEntraDeployment`, `enableIntuneDeployment` and `enableAccessReviewDeployment` all resolve to off, construction throws before anything is created: `InfraPulumiDeployer '<name>': enableAzureDeployment, enableEntraDeployment and enableIntuneDeployment are all off; turn on at least one.` Because the Entra option follows the Azure one, `enableAzureDeployment: false` alone is refused. `assertInfraPulumiDeployerArgs(name, args)` runs the same check without creating anything. The message does not name the access review option, but the option counts: a deployer with only `enableAccessReviewDeployment` on (the Azure, Entra and Intune options off) builds and declares only `AccessReview.ReadWrite.All`.
 - **Upgrading changes nothing.** A deployer that does not set `enableEntraDeployment` keeps the access it had before the option existed: the Entra option follows the Azure option, which used to declare the same 8 permissions.
 - **MDMRoles and InfraRoles need the Entra and Intune options.** [MDMRoles](MDMRoles.md) needs `enableEntraDeployment` and `enableIntuneDeployment`; [InfraRoles](InfraRoles.md) needs `enableAzureDeployment` as well.
 - **`subscriptionIds` needs the Azure option.** With `enableAzureDeployment: false` the deployer gets no `Owner` anywhere and `subscriptionIds` is ignored.
@@ -157,6 +159,6 @@ Which options a stack needs, and how to split one deployer into Azure, Entra and
 ## 🔗 Reference
 
 - Source: `src/azAd/InfraPulumiDeployer.ts`
-- Related: [EntraIDResources](../EntraIDResources.md), [AppRegistration](AppRegistration.md), [InfraRoles](InfraRoles.md), [KeyVault](../vault/KeyVault.md)
+- Related: [EntraIDResources](../EntraIDResources.md), [AppRegistration](AppRegistration.md), [AccessReview](AccessReview.md), [InfraRoles](InfraRoles.md), [KeyVault](../vault/KeyVault.md)
 - Guide: [Entra ID Groups for SRE and MDM Teams](SRE-MDM-Access-Guide.md)
 - All groups and roles: [Access and permissions reference](../access-and-permissions.md)

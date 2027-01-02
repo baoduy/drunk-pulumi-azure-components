@@ -9,7 +9,7 @@
     "repository": {
       "url": "https://github.com/baoduy/drunk-pulumi-azure-components",
       "provider": "github",
-      "revision": "b4410991c5e7651600bb1151ce6d1a2552d02713"
+      "revision": "26457b77ae4ec55459f79fbbab181be9ea3dcc4c"
     }
   },
   "layout": {
@@ -30,7 +30,7 @@
       "sources": [
         {
           "path": "src/EntraIDResources.ts",
-          "line": 57
+          "line": 51
         }
       ],
       "row": 2,
@@ -178,12 +178,12 @@
       "id": "deployer",
       "type": "security",
       "label": "InfraPulumiDeployer",
-      "sublabel": "Azure, Entra, Intune options",
-      "detail": "Azure option: Owner on the stack's subscription and subscriptionIds. Entra option: the 8 Entra Graph permissions. Intune option: the 4 Intune ones. Graph permissions are declared only.",
+      "sublabel": "Azure, Entra, Intune, access review",
+      "detail": "Azure option: Owner on the stack's subscription and subscriptionIds. Entra option: the 8 Entra Graph permissions. Intune option: the 4 Intune ones. Access review option: AccessReview.ReadWrite.All. Graph permissions are declared only.",
       "sources": [
         {
           "path": "src/azAd/InfraPulumiDeployer.ts",
-          "line": 62
+          "line": 138
         }
       ],
       "row": 4,
@@ -259,7 +259,7 @@
       "sources": [
         {
           "path": "src/azAd/InfraPulumiDeployer.ts",
-          "line": 113
+          "line": 143
         }
       ],
       "row": 5,
@@ -459,7 +459,7 @@
       "citations": [
         {
           "path": "src/azAd/InfraPulumiDeployer.ts",
-          "line": 127
+          "line": 150
         }
       ]
     },
@@ -467,12 +467,12 @@
       "id": "c15",
       "from": "deployer",
       "to": "graph",
-      "label": "Entra / Intune options",
+      "label": "Entra / Intune / access review",
       "variant": "security",
       "citations": [
         {
           "path": "src/azAd/InfraPulumiDeployer.ts",
-          "line": 113
+          "line": 143
         }
       ]
     }
@@ -491,7 +491,7 @@
       "title": "Refused before deploy",
       "items": [
         "A PIM group that needs approval with no approver stops the deploy before any resource registers.",
-        "A deployer with all three options off is refused the same way."
+        "A deployer with all four options off is refused the same way."
       ]
     }
   ]

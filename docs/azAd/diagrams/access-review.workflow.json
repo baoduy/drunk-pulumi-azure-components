@@ -1,0 +1,117 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "What AccessReview deploys",
+    "locale": "en",
+    "output": "access-review.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/baoduy/drunk-pulumi-azure-components",
+      "provider": "github",
+      "revision": "26457b77ae4ec55459f79fbbab181be9ea3dcc4c"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "lanes": [
+    { "id": "entry", "label": "AccessReview" },
+    { "id": "target", "label": "Each target" },
+    { "id": "graph", "label": "Microsoft Graph" },
+    { "id": "ex", "label": "Refused", "variant": "exception" }
+  ],
+  "mainPath": ["guard", "review", "check", "definition", "ids"],
+  "nodes": [
+    {
+      "id": "guard",
+      "lane": "entry",
+      "type": "security",
+      "label": "new AccessReview",
+      "sublabel": "targets check",
+      "detail": "Throws on an empty targets list or on two targets with the same name, before any review registers.",
+      "sources": [
+        { "path": "src/azAd/AccessReview.ts", "line": 33 },
+        { "path": "src/azAd/AccessReview.ts", "line": 36 }
+      ]
+    },
+    {
+      "id": "review",
+      "lane": "target",
+      "type": "backend",
+      "label": "AccessReviewResource",
+      "sublabel": "<name> - <target>",
+      "detail": "One providers access review resource per target, Pulumi name <name>-<target>, display name <name> - <target>, the shared settings plus the target's groupId.",
+      "sources": [
+        { "path": "src/azAd/AccessReview.ts", "line": 40 },
+        { "path": "src/azAd/AccessReview.ts", "line": 42 }
+      ]
+    },
+    {
+      "id": "check",
+      "lane": "target",
+      "type": "security",
+      "label": "Resource check",
+      "sublabel": "defaults, rules",
+      "detail": "The providers resource fills unset settings with its defaults and refuses invalid ones at preview, such as groupOwners or managers with no fallback reviewer.",
+      "sources": [
+        { "path": "src/azAd/AccessReview.ts", "line": 42 }
+      ]
+    },
+    {
+      "id": "definition",
+      "lane": "graph",
+      "type": "cloud",
+      "label": "Review definition",
+      "sublabel": "identityGovernance",
+      "detail": "Created as an Entra ID access review schedule definition; the deploying identity needs AccessReview.ReadWrite.All.",
+      "sources": [
+        { "path": "src/azAd/AccessReview.ts", "line": 40 }
+      ]
+    },
+    {
+      "id": "ids",
+      "lane": "entry",
+      "type": "backend",
+      "label": "reviewIds",
+      "sublabel": "keyed by target name",
+      "sources": [
+        { "path": "src/azAd/AccessReview.ts", "line": 45 }
+      ]
+    },
+    {
+      "id": "refused",
+      "lane": "ex",
+      "type": "security",
+      "label": "Preview fails",
+      "sublabel": "names the field",
+      "sources": [
+        { "path": "src/azAd/AccessReview.ts", "line": 33 },
+        { "path": "src/azAd/AccessReview.ts", "line": 36 }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "e1", "from": "guard", "to": "review", "label": "each target", "variant": "emphasis", "role": "main" },
+    { "id": "e2", "from": "review", "to": "check", "label": "settings", "variant": "emphasis", "role": "main" },
+    { "id": "e3", "from": "check", "to": "definition", "label": "create", "variant": "emphasis", "role": "main" },
+    { "id": "e4", "from": "definition", "to": "ids", "label": "review id", "variant": "emphasis", "role": "main" },
+    { "id": "x1", "from": "guard", "to": "refused", "label": "empty or duplicate", "variant": "security", "role": "error" },
+    { "id": "x2", "from": "check", "to": "refused", "label": "invalid setting", "variant": "security", "role": "error" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Deny + auto-apply",
+      "items": [
+        "Members nobody reviewed are removed from the group, break-glass accounts included."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Targets",
+      "items": [
+        "Reviews are named by target, so adding or removing one target leaves the others alone.",
+        "An app is reviewed through the groups that grant access to it."
+      ]
+    }
+  ]
+}

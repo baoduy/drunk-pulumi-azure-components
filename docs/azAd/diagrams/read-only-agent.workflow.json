@@ -1,0 +1,118 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "What a read-only agent app is granted",
+    "locale": "en",
+    "output": "read-only-agent.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/baoduy/drunk-pulumi-azure-components",
+      "provider": "github",
+      "revision": "9ca31e34a6aae1be3b5b73e0690711d485d697dc"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    { "id": "input", "label": "Inputs" },
+    { "id": "app", "label": "Entra ID app" },
+    { "id": "grants", "label": "Grants" },
+    { "id": "ex", "label": "Refused", "variant": "exception" }
+  ],
+  "mainPath": ["args", "check", "app", "graph", "azure", "vault"],
+  "nodes": [
+    {
+      "id": "args",
+      "lane": "input",
+      "type": "external",
+      "label": "ReadOnlyAgentApp args",
+      "sublabel": "federatedCredentials, owners, vaultInfo…",
+      "sources": [{ "path": "src/azAd/ReadOnlyAgentApp.ts", "line": 32 }]
+    },
+    {
+      "id": "check",
+      "lane": "input",
+      "type": "security",
+      "label": "Only allowed options?",
+      "sublabel": "checked before any resource",
+      "detail": "assertReadOnlyAgentAppArgs throws on any option outside the six allowed ones, even one a cast let through.",
+      "sources": [
+        { "path": "src/azAd/ReadOnlyAgentApp.ts", "line": 53 },
+        { "path": "src/azAd/ReadOnlyAgentApp.ts", "line": 75 }
+      ]
+    },
+    {
+      "id": "app",
+      "lane": "app",
+      "type": "backend",
+      "label": "AppRegistration",
+      "sublabel": "app + service principal",
+      "detail": "Declares the 11 Graph application permissions as requiredResourceAccesses and passes the Azure roles as roleAssignments.",
+      "sources": [
+        { "path": "src/azAd/ReadOnlyAgentApp.ts", "line": 88 },
+        { "path": "src/azAd/ReadOnlyAgentApp.ts", "line": 92 }
+      ]
+    },
+    {
+      "id": "graph",
+      "lane": "grants",
+      "type": "security",
+      "label": "Graph app role grants",
+      "sublabel": "11 read permissions, no consent step",
+      "detail": "One AppRoleAssignment per permission, on Microsoft Graph's service principal, read as a data source.",
+      "sources": [
+        { "path": "src/azAd/ReadOnlyAgentApp.ts", "line": 101 },
+        { "path": "src/azAd/ReadOnlyAgentApp.ts", "line": 106 }
+      ]
+    },
+    {
+      "id": "azure",
+      "lane": "grants",
+      "type": "cloud",
+      "label": "Azure roles",
+      "sublabel": "Reader, Log Analytics Data Reader",
+      "detail": "Reader on the stack's subscription and each of subscriptionIds; Log Analytics Data Reader on each of logAnalyticsWorkspaceIds.",
+      "sources": [
+        { "path": "src/azAd/ReadOnlyAgentApp.ts", "line": 83 },
+        { "path": "src/azAd/ReadOnlyAgentApp.ts", "line": 85 }
+      ]
+    },
+    {
+      "id": "vault",
+      "lane": "app",
+      "type": "database",
+      "label": "Vault secrets",
+      "sublabel": "with vaultInfo: the four ids",
+      "detail": "AppRegistration writes client-id and principal-id; ReadOnlyAgentApp adds tenant-id and application-id.",
+      "sources": [{ "path": "src/azAd/ReadOnlyAgentApp.ts", "line": 120 }]
+    },
+    {
+      "id": "refused",
+      "lane": "ex",
+      "type": "security",
+      "label": "Throws, nothing created",
+      "sublabel": "option is not allowed",
+      "sources": [{ "path": "src/azAd/ReadOnlyAgentApp.ts", "line": 55 }]
+    }
+  ],
+  "edges": [
+    { "id": "e1", "from": "args", "to": "check", "label": "construct", "variant": "emphasis", "role": "main" },
+    { "id": "e2", "from": "check", "to": "app", "label": "yes", "variant": "emphasis", "role": "main" },
+    { "id": "e3", "from": "app", "to": "graph", "label": "service principal", "variant": "emphasis", "role": "main" },
+    { "id": "e4", "from": "graph", "to": "azure", "label": "then", "variant": "emphasis", "role": "main" },
+    { "id": "e5", "from": "azure", "to": "vault", "label": "ids saved", "variant": "emphasis", "role": "main" },
+    { "id": "e6", "from": "check", "to": "refused", "label": "no", "variant": "security", "role": "error" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Fixed permission set",
+      "items": [
+        "No input can add a Graph permission or an Azure role.",
+        "Granting needs the deployer's AppRoleAssignment.ReadWrite.All."
+      ]
+    }
+  ]
+}

@@ -21,6 +21,19 @@ const app = new AppRegistration('billing-api', {});
 export const outputs = app.getOutputs();
 ```
 
+**Output** (stack `dev`):
+
+```json
+{
+  "tenantId": "<tenant id>",
+  "clientId": "<client id>",
+  "servicePrincipalId": "<service principal id>",
+  "vaultSecrets": {},
+  "applicationId": "<application id>",
+  "roleGroups": {}
+}
+```
+
 ## 🏭 Production example
 
 The component has no prd-only checks. This example shows an API with app roles, a client secret in the vault, an Azure role and a group membership.
@@ -49,6 +62,40 @@ new AppRegistration('billing-api', {
 });
 ```
 
+**Output** (stack `dev`):
+
+```json
+{
+  "tenantId": "<tenant id>",
+  "clientId": "<client id>",
+  "servicePrincipalId": "<service principal id>",
+  "vaultSecrets": {
+    "client-id": {
+      "id": "<secret id>",
+      "vaultUrl": "<vault url>",
+      "version": "<secret version>"
+    },
+    "client-secret": {
+      "id": "<secret id>",
+      "vaultUrl": "<vault url>",
+      "version": "<secret version>"
+    },
+    "principal-id": {
+      "id": "<secret id>",
+      "vaultUrl": "<vault url>",
+      "version": "<secret version>"
+    }
+  },
+  "applicationId": "<application id>",
+  "roleGroups": {
+    "Reader": {
+      "objectId": "<group object id>",
+      "displayName": "ROL DEV BILLING-API-READER"
+    }
+  }
+}
+```
+
 ## 🧩 Through AppResources / ResourceBuilder
 
 [EntraIDResources](../EntraIDResources.md) creates one app per `appRegistrations` key, with the key as its name. Each app gets the component's `vaultInfo` unless it sets its own. `memberOfGroups` adds the service principal to groups of the same component, by key.
@@ -68,9 +115,83 @@ new EntraIDResources('my-stack', {
 });
 ```
 
+**Output** (stack `dev`; the app's entry of the `EntraIDResources` outputs):
+
+```json
+{
+  "appRegistrations": {
+    "billing-api": {
+      "tenantId": "<tenant id>",
+      "clientId": "<client id>",
+      "servicePrincipalId": "<service principal id>",
+      "vaultSecrets": {
+        "client-id": {
+          "id": "<secret id>",
+          "vaultUrl": "<vault url>",
+          "version": "<secret version>"
+        },
+        "client-secret": {
+          "id": "<secret id>",
+          "vaultUrl": "<vault url>",
+          "version": "<secret version>"
+        },
+        "principal-id": {
+          "id": "<secret id>",
+          "vaultUrl": "<vault url>",
+          "version": "<secret version>"
+        }
+      },
+      "applicationId": "<application id>",
+      "roleGroups": {}
+    }
+  }
+}
+```
+
 `ResourceBuilder.defaultAppIdentityCreate` also creates one, and adds its service principal to the builder's env group and the vault group named by `memberof` (default `'readOnly'`). It is deprecated: use `EntraIDResources` instead.
 
-[Apim](../apim/Apim.md), [AzKubernetes](../aks/AzKubernetes.md), [InfraPulumiDeployer](InfraPulumiDeployer.md) and the `CloudflareAzIdentity` helper create their own app with this component.
+[Apim](../apim/Apim.md), [AzKubernetes](../aks/AzKubernetes.md), [InfraPulumiDeployer](InfraPulumiDeployer.md), [ReadOnlyAgentApp](ReadOnlyAgentApp.md) and the `CloudflareAzIdentity` helper create their own app with this component.
+
+`createCloudflareAzIdentity(name, { vaultInfo })` creates the app that Cloudflare Access signs users in with, named `<name>-cloudflare-idp`, where `<name>` is the Cloudflare Zero Trust team name. It turns on a client secret, reuses a service principal Entra ID may already have created, sets the redirect URI `https://<name>.cloudflareaccess.com/cdn-cgi/access/callback` and requests Microsoft Graph permissions. It returns the `AppRegistration`.
+
+```typescript
+import { createCloudflareAzIdentity } from '@drunk-pulumi/azure-components/azAd';
+
+const cloudflareIdp = createCloudflareAzIdentity('my-team', {
+  vaultInfo: { id: '<vault id>', resourceName: '<vault name>', resourceGroupName: '<vault resource group>' },
+});
+
+export const outputs = cloudflareIdp.getOutputs();
+```
+
+**Output** (stack `dev`):
+
+```json
+{
+  "tenantId": "<tenant id>",
+  "clientId": "<client id>",
+  "servicePrincipalId": "<service principal id>",
+  "vaultSecrets": {
+    "client-id": {
+      "id": "<secret id>",
+      "vaultUrl": "<vault url>",
+      "version": "<secret version>"
+    },
+    "client-secret": {
+      "id": "<secret id>",
+      "vaultUrl": "<vault url>",
+      "version": "<secret version>"
+    },
+    "principal-id": {
+      "id": "<secret id>",
+      "vaultUrl": "<vault url>",
+      "version": "<secret version>"
+    }
+  },
+  "applicationId": "<application id>",
+  "roleGroups": {}
+}
+```
 
 ## 🎬 Scenarios
 
@@ -108,6 +229,28 @@ const api = new AppRegistration('billing-api', {
 export const readerGroup = api.getOutputs().roleGroups['Reader'].displayName;
 ```
 
+**Output** of `api.getOutputs()`:
+
+```json
+{
+  "tenantId": "<tenant id>",
+  "clientId": "<client id>",
+  "servicePrincipalId": "<service principal id>",
+  "vaultSecrets": {},
+  "applicationId": "<application id>",
+  "roleGroups": {
+    "Reader": {
+      "objectId": "<group object id>",
+      "displayName": "ROL DEV BILLING-API-READER"
+    },
+    "Approver": {
+      "objectId": "<group object id>",
+      "displayName": "ROL DEV BILLING-API-APPROVER"
+    }
+  }
+}
+```
+
 **What you get:**
 
 - Two groups, `ROL DEV BILLING-API-READER` and `ROL DEV BILLING-API-APPROVER`, in `roleGroups['Reader']` and `roleGroups['Approver']`.
@@ -131,6 +274,19 @@ new AppRegistration('argocd', {
 });
 ```
 
+**Output:**
+
+```json
+{
+  "tenantId": "<tenant id>",
+  "clientId": "<client id>",
+  "servicePrincipalId": "<service principal id>",
+  "vaultSecrets": {},
+  "applicationId": "<application id>",
+  "roleGroups": {}
+}
+```
+
 **What you get:**
 
 - `groupMembershipClaims` defaults to `['ApplicationGroup']`, because role assignment is required. Only groups assigned to the app go into the `groups` claim.
@@ -147,6 +303,19 @@ new AppRegistration('portal', {
   singlePageApplication: { redirectUris: ['https://portal.example.com/'] },
   optionalClaims: { enableGroup: true },
 });
+```
+
+**Output:**
+
+```json
+{
+  "tenantId": "<tenant id>",
+  "clientId": "<client id>",
+  "servicePrincipalId": "<service principal id>",
+  "vaultSecrets": {},
+  "applicationId": "<application id>",
+  "roleGroups": {}
+}
 ```
 
 **What you get:**
@@ -184,6 +353,29 @@ new AppRegistration('orders-sync', {
 });
 ```
 
+**Output** (each app's `getOutputs()`, keyed by its name):
+
+```json
+{
+  "orders-api": {
+    "tenantId": "<tenant id>",
+    "clientId": "<client id>",
+    "servicePrincipalId": "<service principal id>",
+    "vaultSecrets": {},
+    "applicationId": "<application id>",
+    "roleGroups": {}
+  },
+  "orders-sync": {
+    "tenantId": "<tenant id>",
+    "clientId": "<client id>",
+    "servicePrincipalId": "<service principal id>",
+    "vaultSecrets": {},
+    "applicationId": "<application id>",
+    "roleGroups": {}
+  }
+}
+```
+
 **What you get:**
 
 - No group for `Orders.Sync`, and `roleGroups` is empty: a group holds users, and the role allows only applications.
@@ -207,6 +399,28 @@ new AppRegistration('hr-portal', {
       description: 'Old role, kept for existing tokens', allowedMemberTypes: ['User'], enabled: false },
   ],
 });
+```
+
+**Output:**
+
+```json
+{
+  "tenantId": "<tenant id>",
+  "clientId": "<client id>",
+  "servicePrincipalId": "<service principal id>",
+  "vaultSecrets": {},
+  "applicationId": "<application id>",
+  "roleGroups": {
+    "Employee": {
+      "objectId": "<group object id>",
+      "displayName": "ROL DEV HR-PORTAL-EMPLOYEE"
+    },
+    "Auditor": {
+      "objectId": "<group object id>",
+      "displayName": "ROL DEV HR-PORTAL-AUDITOR"
+    }
+  }
+}
 ```
 
 **What you get:**
@@ -242,6 +456,19 @@ new AppRegistration('gh-deployer', {
 });
 ```
 
+**Output:**
+
+```json
+{
+  "tenantId": "<tenant id>",
+  "clientId": "<client id>",
+  "servicePrincipalId": "<service principal id>",
+  "vaultSecrets": {},
+  "applicationId": "<application id>",
+  "roleGroups": {}
+}
+```
+
 **What you get:**
 
 - Two federated credentials, each with the default audience `api://AzureADTokenExchange`.
@@ -268,6 +495,19 @@ new AppRegistration('reports-job', {
     },
   ],
 });
+```
+
+**Output:**
+
+```json
+{
+  "tenantId": "<tenant id>",
+  "clientId": "<client id>",
+  "servicePrincipalId": "<service principal id>",
+  "vaultSecrets": {},
+  "applicationId": "<application id>",
+  "roleGroups": {}
+}
 ```
 
 **What you get:**
@@ -309,6 +549,29 @@ new AppRegistration('orders-api', {
     },
   ],
 });
+```
+
+**Output** (each app's `getOutputs()`, keyed by its name):
+
+```json
+{
+  "orders-web": {
+    "tenantId": "<tenant id>",
+    "clientId": "<client id>",
+    "servicePrincipalId": "<service principal id>",
+    "vaultSecrets": {},
+    "applicationId": "<application id>",
+    "roleGroups": {}
+  },
+  "orders-api": {
+    "tenantId": "<tenant id>",
+    "clientId": "<client id>",
+    "servicePrincipalId": "<service principal id>",
+    "vaultSecrets": {},
+    "applicationId": "<application id>",
+    "roleGroups": {}
+  }
+}
 ```
 
 **What you get:**
@@ -467,5 +730,5 @@ Setting `groupMembershipClaims` without `optionalClaims.enableGroup` adds no `gr
 ## 🔗 Reference
 
 - Source: `src/azAd/AppRegistration.ts`
-- Related: [AzRole](AzRole.md), [RoleAssignment](RoleAssignment.md), [EntraIDResources](../EntraIDResources.md), [InfraPulumiDeployer](InfraPulumiDeployer.md)
+- Related: [AzRole](AzRole.md), [RoleAssignment](RoleAssignment.md), [EntraIDResources](../EntraIDResources.md), [InfraPulumiDeployer](InfraPulumiDeployer.md), [ReadOnlyAgentApp](ReadOnlyAgentApp.md)
 - All groups and roles: [Access and permissions reference](../access-and-permissions.md)

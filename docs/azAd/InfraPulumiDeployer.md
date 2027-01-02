@@ -29,6 +29,18 @@ const deployer = new InfraPulumiDeployer('pulumi-deployer', {
 export const outputs = deployer.getOutputs();
 ```
 
+**Output:**
+
+```json
+{
+  "tenantId": "<tenant id>",
+  "clientId": "<client id>",
+  "applicationId": "<application id>",
+  "servicePrincipalId": "<service principal id>",
+  "vaultSecrets": {}
+}
+```
+
 ## 🏭 Production example
 
 The component has no prd-only checks. This example covers Azure, Entra and Intune (Entra follows Azure), a second subscription, break-glass owners, and the ids written to a vault.
@@ -51,6 +63,29 @@ new InfraPulumiDeployer('pulumi-deployer', {
 });
 ```
 
+**Output:**
+
+```json
+{
+  "tenantId": "<tenant id>",
+  "clientId": "<client id>",
+  "applicationId": "<application id>",
+  "servicePrincipalId": "<service principal id>",
+  "vaultSecrets": {
+    "client-id": {
+      "id": "<secret id>",
+      "vaultUrl": "<vault url>",
+      "version": "<secret version>"
+    },
+    "principal-id": {
+      "id": "<secret id>",
+      "vaultUrl": "<vault url>",
+      "version": "<secret version>"
+    }
+  }
+}
+```
+
 ## 🧩 Through AppResources / ResourceBuilder
 
 [EntraIDResources](../EntraIDResources.md) creates one deployer per `pulumiDeployers` key, with the key as its name. Each deployer gets the component's `vaultInfo` unless it sets its own.
@@ -64,6 +99,33 @@ new EntraIDResources('my-stack', {
     deployer: { enableIntuneDeployment: true /* same inputs as above */ },
   },
 });
+```
+
+**Output** (the deployer's entry of the `EntraIDResources` outputs):
+
+```json
+{
+  "pulumiDeployers": {
+    "deployer": {
+      "tenantId": "<tenant id>",
+      "clientId": "<client id>",
+      "applicationId": "<application id>",
+      "servicePrincipalId": "<service principal id>",
+      "vaultSecrets": {
+        "client-id": {
+          "id": "<secret id>",
+          "vaultUrl": "<vault url>",
+          "version": "<secret version>"
+        },
+        "principal-id": {
+          "id": "<secret id>",
+          "vaultUrl": "<vault url>",
+          "version": "<secret version>"
+        }
+      }
+    }
+  }
+}
 ```
 
 ## ⚙️ Inputs

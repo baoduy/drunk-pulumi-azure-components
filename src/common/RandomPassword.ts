@@ -24,11 +24,8 @@ export interface RandomPasswordArgs extends types.WithVaultInfo {
 export class RandomPassword extends BaseComponent<RandomPasswordArgs> {
   public readonly value: pulumi.Output<string>;
 
-  constructor(
-    name: string,
-    args: RandomPasswordArgs = { length: 50, policy: 'yearly' },
-    opts?: pulumi.ComponentResourceOptions,
-  ) {
+  constructor(name: string, args?: RandomPasswordArgs, opts?: pulumi.ComponentResourceOptions) {
+    args ??= { length: 50, policy: 'yearly' };
     super(getComponentResourceType('RandomPassword'), name, args, opts);
     const { vaultInfo } = args;
     const keepKey = this.generateKeepKey();
@@ -73,16 +70,13 @@ export class RandomPassword extends BaseComponent<RandomPasswordArgs> {
     };
   }
   private generateKeepKey() {
-    return this.args.policy === 'monthly'
-      ? `${new Date().getMonth()}.${new Date().getFullYear()}`
-      : this.args.policy === 'yearly'
-        ? `${new Date().getFullYear()}`
-        : // A keeper that differs on every run, so each deployment replaces the value.
-          // shortcut: a standalone `preview` prints a different value than the `up` that
-          // follows it, because each is its own process. Harmless - only `up` applies -
-          // but swap this for a CI run id if a preview ever has to match its apply.
-          this.args.policy === true
-          ? `${Date.now()}`
-          : this.name;
+    if (this.args.policy === 'monthly') return `${new Date().getMonth()}.${new Date().getFullYear()}`;
+    if (this.args.policy === 'yearly') return `${new Date().getFullYear()}`;
+    // A keeper that differs on every run, so each deployment replaces the value.
+    // shortcut: a standalone `preview` prints a different value than the `up` that
+    // follows it, because each is its own process. Harmless - only `up` applies -
+    // but swap this for a CI run id if a preview ever has to match its apply.
+    if (this.args.policy === true) return `${Date.now()}`;
+    return this.name;
   }
 }

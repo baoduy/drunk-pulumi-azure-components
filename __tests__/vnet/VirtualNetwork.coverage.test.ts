@@ -178,6 +178,40 @@ describe('Vnet — optional child resources (coverage)', () => {
     expect(ips[0].inputs.sku).toEqual({ name: 'Standard', tier: 'Regional' });
   });
 
+  // DRK-3118: the subnet loop lost its `.sort().map()` chain and its nested ternaries; results and order are kept.
+  test("subnets keep their service endpoints and opt-outs, and the caller's subnet array is sorted in place", async () => {
+    const subnets = [
+      {
+        subnetName: 'web',
+        addressPrefix: '10.0.2.0/24',
+        disableSecurityGroup: true,
+        disableNatGateway: true,
+        disableRouteTable: true,
+      },
+      { ...APP_SUBNET, serviceEndpoints: ['Microsoft.Storage'] },
+    ];
+    const { subnet } = await deploy('spoke', {
+      securityGroupCreate: { securityRules: [] },
+      natGatewayCreate: { sku: 'Standard' },
+      vnet: { subnets },
+    });
+
+    expect(subnets.map((s) => s.subnetName)).toEqual(['app', 'web']);
+    expect(subnet('app')).toMatchObject({
+      serviceEndpoints: [{ service: 'Microsoft.Storage' }],
+      routeTable: { id: 'spoke-tb_id' },
+      networkSecurityGroup: { id: 'spoke-nsg_id' },
+      natGateway: { id: 'spoke-ngw_id' },
+    });
+    const web = subnet('web');
+    expect([web.serviceEndpoints, web.routeTable, web.networkSecurityGroup, web.natGateway]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
   test('a NAT gateway without any public IP throws', () => {
     const { Vnet } = withStack('dev', () => ({ Vnet: require('../../src/vnet/VirtualNetwork').Vnet }));
 

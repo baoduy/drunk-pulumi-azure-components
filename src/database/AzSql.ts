@@ -126,7 +126,19 @@ const isHyperscale = (sku?: AzSqlSkuType) => plain(sku?.tier) === 'HYPERSCALE' |
 const isServerless = (sku?: AzSqlSkuType) => plain(sku?.name).includes('_S_');
 
 /** Serverless never pauses in PRD and pauses after 60 minutes elsewhere; provisioned SKUs get no default. */
-const defaultAutoPauseDelay = (sku?: AzSqlSkuType) => (isServerless(sku) ? (azureEnv.isPrd ? -1 : 60) : undefined);
+const defaultAutoPauseDelay = (sku?: AzSqlSkuType) => {
+  if (!isServerless(sku)) return undefined;
+  return azureEnv.isPrd ? -1 : 60;
+};
+
+/** Zone redundancy defaults on in PRD for SKUs that support it; other SKUs get no default. */
+const defaultZoneRedundant = (sku?: AzSqlSkuType) => (supportsZoneRedundancy(sku) ? azureEnv.isPrd : undefined);
+
+/** PRD keeps backups zone-redundant inside the region; Hyperscale gets no default. */
+const defaultBackupStorageRedundancy = (sku?: AzSqlSkuType) => {
+  if (isHyperscale(sku)) return undefined;
+  return azureEnv.isPrd ? 'Zone' : 'Local';
+};
 
 export class AzSql extends BaseResourceComponent<AzSqlArgs> {
   public readonly id: pulumi.Output<string>;
@@ -210,18 +222,7 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
         version: this.args.version ?? '12.0',
         minimalTlsVersion: '1.2',
 
-        identity:
-          // A CMK key without the shared default identity is unwrapped by the resource's own identity.
-          enableResourceIdentity || encryptionKey || defaultUAssignedId
-            ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? sql.IdentityType.SystemAssigned_UserAssigned
-                    : sql.IdentityType.UserAssigned
-                  : sql.IdentityType.SystemAssigned,
-                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-              }
-            : undefined,
+        identity: this.getIdentity(encryptionKey),
 
         primaryUserAssignedIdentityId: defaultUAssignedId?.id,
         administratorLogin: adminLogin,
@@ -242,9 +243,8 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
             }
           : undefined,
 
-        publicNetworkAccess: network?.publicNetworkAccess
-          ? sql.ServerNetworkAccessFlag.Enabled
-          : network?.privateLink
+        publicNetworkAccess:
+          network?.privateLink && !network.publicNetworkAccess
             ? sql.ServerNetworkAccessFlag.Disabled
             : sql.ServerNetworkAccessFlag.Enabled,
       },
@@ -263,6 +263,18 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
       );
 
     return { server, password, adminLogin };
+  }
+
+  private getIdentity(encryptionKey: vault.EncryptionKey | undefined) {
+    const { enableResourceIdentity, defaultUAssignedId } = this.args;
+    // A CMK key without the shared default identity is unwrapped by the resource's own identity.
+    if (!enableResourceIdentity && !encryptionKey && !defaultUAssignedId) return undefined;
+
+    let type: sql.IdentityType = sql.IdentityType.SystemAssigned;
+    if (defaultUAssignedId)
+      type = enableResourceIdentity ? sql.IdentityType.SystemAssigned_UserAssigned : sql.IdentityType.UserAssigned;
+
+    return { type, userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined };
   }
 
   private createNetwork(server: sql.Server) {
@@ -343,9 +355,7 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
       {
         ...elasticPoolCreate,
         ...rsGroup,
-        zoneRedundant:
-          elasticPoolCreate.zoneRedundant ??
-          (supportsZoneRedundancy(elasticPoolCreate.sku) ? azureEnv.isPrd : undefined),
+        zoneRedundant: elasticPoolCreate.zoneRedundant ?? defaultZoneRedundant(elasticPoolCreate.sku),
         autoPauseDelay: elasticPoolCreate.autoPauseDelay ?? defaultAutoPauseDelay(elasticPoolCreate.sku),
         preferredEnclaveType: sql.AlwaysEncryptedEnclaveType.VBS,
 
@@ -492,13 +502,10 @@ export class AzSql extends BaseResourceComponent<AzSqlArgs> {
           ...props,
           ...rsGroup,
           //A pooled database inherits zone redundancy from its pool.
-          zoneRedundant: elasticPool
-            ? props.zoneRedundant
-            : (props.zoneRedundant ?? (supportsZoneRedundancy(sku) ? azureEnv.isPrd : undefined)),
+          zoneRedundant: elasticPool ? props.zoneRedundant : (props.zoneRedundant ?? defaultZoneRedundant(sku)),
           //PRD keeps backups zone-redundant inside the region; Hyperscale gets no default.
           requestedBackupStorageRedundancy:
-            props.requestedBackupStorageRedundancy ??
-            (isHyperscale(sku) ? undefined : azureEnv.isPrd ? 'Zone' : 'Local'),
+            props.requestedBackupStorageRedundancy ?? defaultBackupStorageRedundancy(sku),
           autoPauseDelay: props.autoPauseDelay ?? defaultAutoPauseDelay(sku),
           preferredEnclaveType: sql.AlwaysEncryptedEnclaveType.VBS,
 

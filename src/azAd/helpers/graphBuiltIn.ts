@@ -5673,7 +5673,7 @@ export function getGraphPermissions(...roleNames: RoleProps[]): PermissionProps 
         ? found.oauth2Permissions.find((a) => a.value.toLowerCase() === n.name.toLowerCase())
         : found.appRoles.find((r) => r.value.toLowerCase() === n.name.toLowerCase());
 
-    if (!role) throw `${n.name}-${n.type} is not found.`;
+    if (!role) throw new Error(`${n.name}-${n.type} is not found.`);
     rs.resourceAccesses.push({ id: role.id, type: n.type });
   });
 

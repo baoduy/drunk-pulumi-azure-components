@@ -38,6 +38,12 @@ export interface KeyVaultArgs
   groupMembers?: types.GroupMembersArgs;
 }
 
+/** Public access is off only for a vault reached through a private link that did not ask for public access. */
+function getPublicNetworkAccess(network: types.NetworkArgs | undefined) {
+  if (network?.publicNetworkAccess) return keyvault.PublicNetworkAccess.Enabled;
+  return network?.privateLink ? keyvault.PublicNetworkAccess.Disabled : keyvault.PublicNetworkAccess.Enabled;
+}
+
 export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
   public readonly resourceName: pulumi.Output<string>;
   public readonly id: pulumi.Output<string>;
@@ -67,11 +73,7 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
             name: args.sku ?? 'standard',
           },
 
-          publicNetworkAccess: args.network?.publicNetworkAccess
-            ? keyvault.PublicNetworkAccess.Enabled
-            : args.network?.privateLink
-              ? keyvault.PublicNetworkAccess.Disabled
-              : keyvault.PublicNetworkAccess.Enabled,
+          publicNetworkAccess: getPublicNetworkAccess(args.network),
 
           networkAcls: {
             bypass: args.network?.bypass,

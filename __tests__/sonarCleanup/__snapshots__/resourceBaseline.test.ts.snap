@@ -1,0 +1,1083 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Scenario Outline: Each component creates the same resources as today the "API management" registers the same resources as today 1`] = `
+[
+  {
+    "dependsOn": [],
+    "inputs": {
+      "apiVersionConstraint": {
+        "minApiVersion": "2019-12-01",
+      },
+      "certificates": [],
+      "customProperties": {
+        "Microsoft.WindowsAzure.ApiManagement.Gateway.Protocols.Server.Http2": "true",
+        "Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Backend.Protocols.Ssl30": "false",
+        "Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Backend.Protocols.Tls10": "false",
+        "Microsoft.WindowsAzure.ApiManagement.Gateway.Security.Backend.Protocols.Tls11": "false",
+      },
+      "developerPortalStatus": "Enabled",
+      "disableGateway": false,
+      "enableClientCertificate": false,
+      "hostnameConfigurations": [],
+      "legacyPortalStatus": "Enabled",
+      "location": "eastus",
+      "natGatewayState": "Disabled",
+      "notificationSenderEmail": "apimgmt-noreply@mail.windowsazure.com",
+      "publicNetworkAccess": "Enabled",
+      "publisherEmail": "apimgmt-noreply@mail.windowsazure.com",
+      "publisherName": "drunkcoding",
+      "resourceGroupName": "rg",
+      "restore": false,
+      "sku": {
+        "capacity": 1,
+        "name": "Developer",
+      },
+      "virtualNetworkType": "None",
+    },
+    "name": "apim-hub",
+    "parent": "drunk:azure:Apim::apim-hub",
+    "type": "azure-native:apimanagement:ApiManagementService",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "disableSignIn": true,
+      "publisherName": "drunkcoding",
+      "rsGroup": {
+        "location": "eastus",
+        "resourceGroupName": "rg",
+      },
+      "sku": {
+        "capacity": 1,
+        "name": "Developer",
+      },
+    },
+    "name": "apim-hub",
+    "parent": undefined,
+    "type": "drunk:azure:Apim",
+  },
+]
+`;
+
+exports[`Scenario Outline: Each component creates the same resources as today the "Kubernetes cluster" registers the same resources as today 1`] = `
+[
+  {
+    "dependsOn": [
+      "azure-native:containerservice:ManagedCluster::aks-hub",
+    ],
+    "inputs": {
+      "principalType": "Group",
+      "roleDefinitionId": "/subscriptions/c893dbca-4bd6-4c22-ba8e-a0ecaa6b2f13/providers/Microsoft.Authorization/roleDefinitions/4abbcc35-e782-43d8-92c5-2d3f1bd2253f",
+      "scope": "aks-hub_id",
+    },
+    "name": "aks-hub-contributor-azure-kubernetes-service-cluster-user-role",
+    "parent": "drunk:azure:RoleAssignment::aks-hub-contributor-azure-kubernetes-service-cluster-user-role",
+    "type": "azure-native:authorization:RoleAssignment",
+  },
+  {
+    "dependsOn": [
+      "azure-native:containerservice:ManagedCluster::aks-hub",
+    ],
+    "inputs": {
+      "principalType": "Group",
+      "roleDefinitionId": "/subscriptions/c893dbca-4bd6-4c22-ba8e-a0ecaa6b2f13/providers/Microsoft.Authorization/roleDefinitions/a7ffa36f-339b-4b5c-8bdf-e2c188b2c0eb",
+      "scope": "aks-hub_id",
+    },
+    "name": "aks-hub-contributor-azure-kubernetes-service-rbac-writer",
+    "parent": "drunk:azure:RoleAssignment::aks-hub-contributor-azure-kubernetes-service-rbac-writer",
+    "type": "azure-native:authorization:RoleAssignment",
+  },
+  {
+    "dependsOn": [
+      "azuread:index/servicePrincipal:ServicePrincipal::aks-hub-identity-sp",
+    ],
+    "inputs": {
+      "description": "Allows AKS have read access to the resource group",
+      "principalType": "ServicePrincipal",
+      "roleDefinitionId": "/subscriptions/c893dbca-4bd6-4c22-ba8e-a0ecaa6b2f13/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7",
+      "scope": "/subscriptions//resourceGroups/rg",
+    },
+    "name": "aks-hub-identity-Reader",
+    "parent": "drunk:azure:RoleAssignment::aks-hub-identity-Reader",
+    "type": "azure-native:authorization:RoleAssignment",
+  },
+  {
+    "dependsOn": [
+      "azure-native:containerservice:ManagedCluster::aks-hub",
+    ],
+    "inputs": {
+      "principalType": "Group",
+      "roleDefinitionId": "/subscriptions/c893dbca-4bd6-4c22-ba8e-a0ecaa6b2f13/providers/Microsoft.Authorization/roleDefinitions/4abbcc35-e782-43d8-92c5-2d3f1bd2253f",
+      "scope": "aks-hub_id",
+    },
+    "name": "aks-hub-readonly-azure-kubernetes-service-cluster-user-role",
+    "parent": "drunk:azure:RoleAssignment::aks-hub-readonly-azure-kubernetes-service-cluster-user-role",
+    "type": "azure-native:authorization:RoleAssignment",
+  },
+  {
+    "dependsOn": [
+      "azure-native:containerservice:ManagedCluster::aks-hub",
+    ],
+    "inputs": {
+      "principalType": "Group",
+      "roleDefinitionId": "/subscriptions/c893dbca-4bd6-4c22-ba8e-a0ecaa6b2f13/providers/Microsoft.Authorization/roleDefinitions/7f6c6a51-bcf8-42ba-9220-52d62157d7db",
+      "scope": "aks-hub_id",
+    },
+    "name": "aks-hub-readonly-azure-kubernetes-service-rbac-reader",
+    "parent": "drunk:azure:RoleAssignment::aks-hub-readonly-azure-kubernetes-service-rbac-reader",
+    "type": "azure-native:authorization:RoleAssignment",
+  },
+  {
+    "dependsOn": [
+      "azure-native:containerservice:ManagedCluster::aks-hub",
+    ],
+    "inputs": {
+      "configName": "aksManagedAutoUpgradeSchedule",
+      "maintenanceWindow": {
+        "durationHours": 4,
+        "schedule": {
+          "weekly": {
+            "dayOfWeek": "Sunday",
+            "intervalWeeks": 1,
+          },
+        },
+        "startDate": "2027-01-03",
+        "startTime": "00:00",
+        "utcOffset": "+08:00",
+      },
+      "resourceGroupName": "rg",
+      "resourceName": "aks-hub",
+    },
+    "name": "aks-hub-AutoUpgradeSchedule",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "azure-native:containerservice:MaintenanceConfiguration",
+  },
+  {
+    "dependsOn": [
+      "azure-native:containerservice:ManagedCluster::aks-hub",
+    ],
+    "inputs": {
+      "configName": "default",
+      "resourceGroupName": "rg",
+      "resourceName": "aks-hub",
+      "timeInWeek": [
+        {
+          "day": "Sunday",
+          "hourSlots": [
+            0,
+            23,
+          ],
+        },
+      ],
+    },
+    "name": "aks-hub-MaintenanceConfiguration",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "azure-native:containerservice:MaintenanceConfiguration",
+  },
+  {
+    "dependsOn": [
+      "azure-native:containerservice:ManagedCluster::aks-hub",
+    ],
+    "inputs": {
+      "configName": "aksManagedNodeOSUpgradeSchedule",
+      "maintenanceWindow": {
+        "durationHours": 4,
+        "schedule": {
+          "weekly": {
+            "dayOfWeek": "Sunday",
+            "intervalWeeks": 1,
+          },
+        },
+        "startDate": "2027-01-03",
+        "startTime": "00:00",
+        "utcOffset": "+08:00",
+      },
+      "resourceGroupName": "rg",
+      "resourceName": "aks-hub",
+    },
+    "name": "aks-hub-NodeOSUpgradeSchedule",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "azure-native:containerservice:MaintenanceConfiguration",
+  },
+  {
+    "dependsOn": [
+      "drunk:azure:AppRegistration::aks-hub-identity",
+    ],
+    "inputs": {
+      "addonProfiles": {
+        "aciConnectorLinux": {
+          "enabled": false,
+        },
+        "azureKeyvaultSecretsProvider": {
+          "enabled": false,
+        },
+        "azurePolicy": {
+          "enabled": false,
+        },
+        "httpApplicationRouting": {
+          "enabled": false,
+        },
+        "kubeDashboard": {
+          "enabled": false,
+        },
+        "omsAgent": {
+          "enabled": false,
+        },
+      },
+      "agentPoolProfiles": [
+        {
+          "enableEncryptionAtHost": false,
+          "name": "system",
+          "osDiskSizeGB": 128,
+          "securityProfile": {
+            "enableSecureBoot": true,
+            "enableVTPM": true,
+          },
+          "vmSize": "Standard_D4ps_v6",
+          "vnetSubnetID": "subnet_id",
+        },
+      ],
+      "apiServerAccessProfile": {
+        "authorizedIPRanges": [],
+        "disableRunCommand": true,
+        "enablePrivateCluster": false,
+        "enablePrivateClusterPublicFQDN": true,
+      },
+      "autoUpgradeProfile": {
+        "nodeOSUpgradeChannel": "NodeImage",
+        "upgradeChannel": "stable",
+      },
+      "disableLocalAccounts": true,
+      "dnsPrefix": "dev-aks-hub",
+      "enableRBAC": true,
+      "linuxProfile": {
+        "adminUsername": "aks-hub-admin-undefined",
+        "ssh": {
+          "publicKeys": [
+            {},
+          ],
+        },
+      },
+      "location": "eastus",
+      "networkProfile": {
+        "dnsServiceIP": "10.0.0.10",
+        "loadBalancerSku": "standard",
+        "networkDataplane": "cilium",
+        "networkPlugin": "azure",
+        "networkPluginMode": "overlay",
+        "networkPolicy": "cilium",
+        "outboundType": "userDefinedRouting",
+        "podCidr": "10.244.0.0/16",
+        "serviceCidr": "10.0.0.0/16",
+      },
+      "nodeProvisioningProfile": {
+        "defaultNodePools": "None",
+        "mode": "Auto",
+      },
+      "nodeResourceGroup": "rg-nodes",
+      "oidcIssuerProfile": {
+        "enabled": false,
+      },
+      "resourceGroupName": "rg",
+      "securityProfile": {
+        "imageCleaner": {
+          "enabled": true,
+          "intervalHours": 24,
+        },
+        "workloadIdentity": {
+          "enabled": false,
+        },
+      },
+      "servicePrincipalProfile": {},
+      "sku": {
+        "name": "Base",
+        "tier": "Free",
+      },
+      "workloadAutoScalerProfile": {
+        "keda": {
+          "enabled": false,
+        },
+        "verticalPodAutoscaler": {
+          "enabled": false,
+        },
+      },
+    },
+    "name": "aks-hub",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "azure-native:containerservice:ManagedCluster",
+  },
+  {
+    "dependsOn": [],
+    "inputs": {
+      "description": "dev-aks-hub-identity",
+      "displayName": "dev-aks-hub-identity",
+      "optionalClaims": {
+        "accessTokens": [],
+        "idTokens": [],
+        "saml2Tokens": [],
+      },
+      "preventDuplicateNames": true,
+      "signInAudience": "AzureADMyOrg",
+      "web": {},
+    },
+    "name": "dev-aks-hub-identity",
+    "parent": "drunk:azure:AppRegistration::aks-hub-identity",
+    "type": "azuread:index/application:Application",
+  },
+  {
+    "dependsOn": [
+      "azuread:index/application:Application::dev-aks-hub-identity",
+    ],
+    "inputs": {
+      "applicationId": "dev-aks-hub-identity_id",
+      "displayName": "aks-hub-identity",
+    },
+    "name": "aks-hub-identity-client-secret",
+    "parent": "drunk:azure:AppRegistration::aks-hub-identity",
+    "type": "azuread:index/applicationPassword:ApplicationPassword",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "assignableToRole": false,
+      "description": "The Admin Group for AKS Cluster aks-hub",
+      "displayName": "ROL DEV AKS-HUB-ADMIN",
+      "mailEnabled": false,
+      "preventDuplicateNames": true,
+      "securityEnabled": true,
+    },
+    "name": "rol-aks-hub-admin",
+    "parent": "drunk:azure:AzRole::rol-aks-hub-admin",
+    "type": "azuread:index/group:Group",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "assignableToRole": false,
+      "description": "Write access to cluster aks-hub: changes core Kubernetes objects and secrets. Member of the cluster readOnly group.",
+      "displayName": "ROL DEV AKS-HUB CONTRIBUTOR",
+      "mailEnabled": false,
+      "preventDuplicateNames": true,
+      "securityEnabled": true,
+    },
+    "name": "rol-aks-hub-contributor",
+    "parent": "drunk:azure:AzRole::rol-aks-hub-contributor",
+    "type": "azuread:index/group:Group",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "assignableToRole": false,
+      "description": "Read-only access to cluster aks-hub: views Kubernetes objects.",
+      "displayName": "ROL DEV AKS-HUB READONLY",
+      "mailEnabled": false,
+      "preventDuplicateNames": true,
+      "securityEnabled": true,
+    },
+    "name": "rol-aks-hub-readonly",
+    "parent": "drunk:azure:AzRole::rol-aks-hub-readonly",
+    "type": "azuread:index/group:Group",
+  },
+  {
+    "dependsOn": [
+      "drunk:azure:AzRole::rol-aks-hub-admin",
+    ],
+    "inputs": {},
+    "name": "aks-hub-admin2contributor",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "azuread:index/groupMember:GroupMember",
+  },
+  {
+    "dependsOn": [
+      "drunk:azure:AzRole::rol-aks-hub-contributor",
+    ],
+    "inputs": {},
+    "name": "aks-hub-contributor2readOnly",
+    "parent": "drunk:azure:GroupRole::aks-hub",
+    "type": "azuread:index/groupMember:GroupMember",
+  },
+  {
+    "dependsOn": [
+      "azuread:index/application:Application::dev-aks-hub-identity",
+    ],
+    "inputs": {
+      "appRoleAssignmentRequired": true,
+      "description": "aks-hub-identity",
+    },
+    "name": "aks-hub-identity-sp",
+    "parent": "drunk:azure:AppRegistration::aks-hub-identity",
+    "type": "azuread:index/servicePrincipal:ServicePrincipal",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "enableClientSecret": true,
+      "roleAssignments": [
+        {
+          "description": "Allows AKS have read access to the resource group",
+          "roleName": "Reader",
+          "scope": "/subscriptions//resourceGroups/rg",
+        },
+      ],
+      "servicePrincipal": {
+        "appRoleAssignmentRequired": true,
+        "enable": true,
+      },
+      "web": {},
+    },
+    "name": "aks-hub-identity",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "drunk:azure:AppRegistration",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "agentPoolProfiles": [
+        {
+          "enableEncryptionAtHost": false,
+          "name": "system",
+          "osDiskSizeGB": 128,
+          "vnetSubnetID": "subnet_id",
+        },
+      ],
+      "features": {
+        "enablePrivateCluster": false,
+      },
+      "rsGroup": {
+        "location": "eastus",
+        "resourceGroupName": "rg",
+      },
+      "sku": {
+        "name": "Base",
+      },
+    },
+    "name": "aks-hub",
+    "parent": undefined,
+    "type": "drunk:azure:AzKubernetes",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "description": "The Admin Group for AKS Cluster aks-hub",
+      "preventDuplicateNames": true,
+    },
+    "name": "rol-aks-hub-admin",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "drunk:azure:AzRole",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "description": "Write access to cluster aks-hub: changes core Kubernetes objects and secrets. Member of the cluster readOnly group.",
+      "preventDuplicateNames": true,
+    },
+    "name": "rol-aks-hub-contributor",
+    "parent": "drunk:azure:GroupRole::aks-hub",
+    "type": "drunk:azure:AzRole",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "description": "Read-only access to cluster aks-hub: views Kubernetes objects.",
+      "preventDuplicateNames": true,
+    },
+    "name": "rol-aks-hub-readonly",
+    "parent": "drunk:azure:GroupRole::aks-hub",
+    "type": "drunk:azure:AzRole",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "contributor": {
+        "description": "Write access to cluster aks-hub: changes core Kubernetes objects and secrets. Member of the cluster readOnly group.",
+      },
+      "preventDuplicateNames": true,
+      "readOnly": {
+        "description": "Read-only access to cluster aks-hub: views Kubernetes objects.",
+      },
+    },
+    "name": "aks-hub",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "drunk:azure:GroupRole",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "length": 50,
+    },
+    "name": "aks-hub",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "drunk:azure:RandomPassword",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "length": 8,
+      "type": "string",
+    },
+    "name": "aks-hub",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "drunk:azure:RandomString",
+  },
+  {
+    "dependsOn": [
+      "azure-native:containerservice:ManagedCluster::aks-hub",
+    ],
+    "inputs": {
+      "principalType": "Group",
+      "roleName": "Azure Kubernetes Service Cluster User Role",
+      "scope": "aks-hub_id",
+    },
+    "name": "aks-hub-contributor-azure-kubernetes-service-cluster-user-role",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "drunk:azure:RoleAssignment",
+  },
+  {
+    "dependsOn": [
+      "azure-native:containerservice:ManagedCluster::aks-hub",
+    ],
+    "inputs": {
+      "principalType": "Group",
+      "roleName": "Azure Kubernetes Service RBAC Writer",
+      "scope": "aks-hub_id",
+    },
+    "name": "aks-hub-contributor-azure-kubernetes-service-rbac-writer",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "drunk:azure:RoleAssignment",
+  },
+  {
+    "dependsOn": [
+      "azuread:index/servicePrincipal:ServicePrincipal::aks-hub-identity-sp",
+    ],
+    "inputs": {
+      "description": "Allows AKS have read access to the resource group",
+      "principalType": "ServicePrincipal",
+      "roleName": "Reader",
+      "scope": "/subscriptions//resourceGroups/rg",
+    },
+    "name": "aks-hub-identity-Reader",
+    "parent": "drunk:azure:AppRegistration::aks-hub-identity",
+    "type": "drunk:azure:RoleAssignment",
+  },
+  {
+    "dependsOn": [
+      "azure-native:containerservice:ManagedCluster::aks-hub",
+    ],
+    "inputs": {
+      "principalType": "Group",
+      "roleName": "Azure Kubernetes Service Cluster User Role",
+      "scope": "aks-hub_id",
+    },
+    "name": "aks-hub-readonly-azure-kubernetes-service-cluster-user-role",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "drunk:azure:RoleAssignment",
+  },
+  {
+    "dependsOn": [
+      "azure-native:containerservice:ManagedCluster::aks-hub",
+    ],
+    "inputs": {
+      "principalType": "Group",
+      "roleName": "Azure Kubernetes Service RBAC Reader",
+      "scope": "aks-hub_id",
+    },
+    "name": "aks-hub-readonly-azure-kubernetes-service-rbac-reader",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "drunk:azure:RoleAssignment",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {},
+    "name": "aks-hub-ssh",
+    "parent": "drunk:azure:AzKubernetes::aks-hub",
+    "type": "drunk:azure:SshGenerator",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "__provider": "exports.handler = __f0;
+
+var __provider_proto = {};
+Object.defineProperty(__f1, "prototype", { value: __provider_proto });
+Object.defineProperty(__provider_proto, "constructor", { configurable: true, writable: true, value: __f1 });
+Object.defineProperty(__provider_proto, "create", { configurable: true, writable: true, value: __f2 });
+Object.defineProperty(__provider_proto, "diff", { configurable: true, writable: true, value: __f3 });
+var __provider = Object.create(__provider_proto);
+__provider.name = "aks-hub-ssh";
+
+function __f1(__0) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return function /*constructor*/(name) {
+        this.name = name;
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+const __pulumi_closure_import_exports = require("@drunk-pulumi/azure-providers/SshKeyGenerator.js");
+
+function __f2(__0) {
+  return (function() {
+    with({ exports: __pulumi_closure_import_exports, this: undefined, arguments: undefined }) {
+
+return async function /*create*/(inputs) {
+        const { publicKey, privateKey } = await (0, exports.generateSshKeys)(inputs.password);
+        return {
+            id: this.name,
+            outs: { password: inputs.password, publicKey, privateKey },
+        };
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+const Helpers_1 = require("@drunk-pulumi/azure-providers/AzBase/Helpers.js");
+
+function __f3(__0, __1, __2) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return async function /*diff*/(_id, olds, news) {
+        return (0, Helpers_1.diffProps)(olds, news, {
+            replaceKeys: ['password'],
+            outputKeys: ['publicKey', 'privateKey'],
+        });
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+
+function __f0() {
+  return (function() {
+    with({ provider: __provider, this: undefined, arguments: undefined }) {
+
+return () => provider;
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+",
+      "password": {
+        "4dabf18193072939515e22adb298388d": "1b47061264138c4ac30d75fd1eb44270",
+        "value": null,
+      },
+    },
+    "name": "csp:SshGenerator:aks-hub-ssh",
+    "parent": "drunk:azure:SshGenerator::aks-hub-ssh",
+    "type": "pulumi-nodejs:dynamic:Resource",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "keepers": {
+        "keepKey": "aks-hub",
+      },
+      "length": 50,
+      "lower": true,
+      "minLower": 2,
+      "minNumeric": 2,
+      "minSpecial": 2,
+      "minUpper": 2,
+      "numeric": true,
+      "overrideSpecial": "#%&*+-/:<>?^_|~",
+      "special": true,
+      "upper": true,
+    },
+    "name": "aks-hub",
+    "parent": "drunk:azure:RandomPassword::aks-hub",
+    "type": "random:index/randomPassword:RandomPassword",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "length": 8,
+      "lower": true,
+      "minLower": 2,
+      "minNumeric": 2,
+      "minSpecial": 0,
+      "minUpper": 2,
+      "numeric": true,
+      "special": false,
+      "upper": true,
+    },
+    "name": "aks-hub",
+    "parent": "drunk:azure:RandomString::aks-hub",
+    "type": "random:index/randomString:RandomString",
+  },
+]
+`;
+
+exports[`Scenario Outline: Each component creates the same resources as today the "container registry" registers the same resources as today 1`] = `
+[
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "adminUserEnabled": false,
+      "anonymousPullEnabled": false,
+      "location": "eastus",
+      "networkRuleBypassOptions": "AzureServices",
+      "policies": {
+        "exportPolicy": {
+          "status": "disabled",
+        },
+        "quarantinePolicy": {
+          "status": "enabled",
+        },
+        "retentionPolicy": {
+          "days": 90,
+          "status": "enabled",
+        },
+        "trustPolicy": {
+          "status": "disabled",
+          "type": "Notary",
+        },
+      },
+      "publicNetworkAccess": "Enabled",
+      "resourceGroupName": "rg",
+      "sku": {
+        "name": "Premium",
+      },
+      "zoneRedundancy": "Disabled",
+    },
+    "name": "acrhub",
+    "parent": "drunk:azure:ContainerRegistry::acr-hub",
+    "type": "azure-native:containerregistry:Registry",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "rsGroup": {
+        "location": "eastus",
+        "resourceGroupName": "rg",
+      },
+      "sku": "Premium",
+    },
+    "name": "acr-hub",
+    "parent": undefined,
+    "type": "drunk:azure:ContainerRegistry",
+  },
+]
+`;
+
+exports[`Scenario Outline: Each component creates the same resources as today the "firewall" registers the same resources as today 1`] = `
+[
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "additionalProperties": {},
+      "firewallPolicy": {
+        "id": "fw-hub_id",
+      },
+      "location": "eastus",
+      "resourceGroupName": "rg",
+      "sku": {
+        "name": "AZFW_VNet",
+        "tier": "Standard",
+      },
+      "threatIntelMode": "Deny",
+    },
+    "name": "fw-hub",
+    "parent": "drunk:azure:Firewall::fw-hub",
+    "type": "azure-native:network:AzureFirewall",
+  },
+  {
+    "dependsOn": [],
+    "inputs": {
+      "dnsSettings": {
+        "enableProxy": true,
+      },
+      "location": "eastus",
+      "resourceGroupName": "rg",
+      "sku": {
+        "name": "AZFW_VNet",
+        "tier": "Standard",
+      },
+      "snat": {
+        "autoLearnPrivateRanges": "Enabled",
+        "privateRanges": [
+          "IANAPrivateRanges",
+        ],
+      },
+      "threatIntelMode": "Deny",
+      "threatIntelWhitelist": {
+        "fqdns": [
+          "*.microsoft.com",
+        ],
+        "ipAddresses": [
+          "20.3.4.5",
+        ],
+      },
+    },
+    "name": "fw-hub",
+    "parent": "drunk:azure:Firewall::fw-hub",
+    "type": "azure-native:network:FirewallPolicy",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "policy": {},
+      "rsGroup": {
+        "location": "eastus",
+        "resourceGroupName": "rg",
+      },
+      "sku": {
+        "name": "AZFW_VNet",
+        "tier": "Standard",
+      },
+    },
+    "name": "fw-hub",
+    "parent": undefined,
+    "type": "drunk:azure:Firewall",
+  },
+]
+`;
+
+exports[`Scenario Outline: Each component creates the same resources as today the "storage account" registers the same resources as today 1`] = `
+[
+  {
+    "dependsOn": [
+      "azure-native:storage:StorageAccount::stghub",
+    ],
+    "inputs": {
+      "accountName": "stghub",
+      "blobServicesName": "default",
+      "containerDeleteRetentionPolicy": {
+        "days": 7,
+        "enabled": false,
+      },
+      "deleteRetentionPolicy": {
+        "days": 7,
+        "enabled": false,
+      },
+      "isVersioningEnabled": false,
+      "resourceGroupName": "rg",
+    },
+    "name": "stghub-blob-properties",
+    "parent": "drunk:azure:StorageAccount::stghub",
+    "type": "azure-native:storage:BlobServiceProperties",
+  },
+  {
+    "dependsOn": [],
+    "inputs": {
+      "allowCrossTenantReplication": false,
+      "allowSharedKeyAccess": false,
+      "allowedCopyScope": "AAD",
+      "defaultToOAuthAuthentication": true,
+      "enableHttpsTrafficOnly": true,
+      "encryption": {
+        "keySource": "Microsoft.Storage",
+        "requireInfrastructureEncryption": true,
+      },
+      "keyPolicy": {
+        "keyExpirationPeriodInDays": 365,
+      },
+      "kind": "StorageV2",
+      "location": "eastus",
+      "minimumTlsVersion": "TLS1_2",
+      "networkRuleSet": {
+        "bypass": "None",
+        "defaultAction": "Allow",
+      },
+      "publicNetworkAccess": "Enabled",
+      "resourceGroupName": "rg",
+      "sku": {
+        "name": "Standard_LRS",
+      },
+    },
+    "name": "stghub",
+    "parent": "drunk:azure:StorageAccount::stghub",
+    "type": "azure-native:storage:StorageAccount",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "rsGroup": {
+        "location": "eastus",
+        "resourceGroupName": "rg",
+      },
+    },
+    "name": "stghub",
+    "parent": undefined,
+    "type": "drunk:azure:StorageAccount",
+  },
+]
+`;
+
+exports[`Scenario Outline: Each component creates the same resources as today the "virtual network" registers the same resources as today 1`] = `
+[
+  {
+    "dependsOn": [
+      "drunk:azure:IpAddresses::vnet-hub-ip",
+    ],
+    "inputs": {
+      "location": "eastus",
+      "publicIpAddresses": [
+        {
+          "id": "vnet-hub-ip-default-ip_id",
+          "resourceGroupName": "rg",
+          "resourceName": "vnet-hub-ip-default-ip",
+        },
+      ],
+      "resourceGroupName": "rg",
+      "sku": {
+        "name": "Standard",
+      },
+    },
+    "name": "vnet-hub-ngw",
+    "parent": "drunk:azure:Vnet::vnet-hub",
+    "type": "azure-native:network:NatGateway",
+  },
+  {
+    "dependsOn": [],
+    "inputs": {
+      "location": "eastus",
+      "resourceGroupName": "rg",
+      "securityRules": [],
+    },
+    "name": "vnet-hub-nsg",
+    "parent": "drunk:azure:Vnet::vnet-hub",
+    "type": "azure-native:network:NetworkSecurityGroup",
+  },
+  {
+    "dependsOn": [],
+    "inputs": {
+      "location": "eastus",
+      "publicIPAllocationMethod": "Static",
+      "resourceGroupName": "rg",
+      "sku": {
+        "name": "Standard",
+        "tier": "Regional",
+      },
+    },
+    "name": "vnet-hub-ip-default-ip",
+    "parent": "drunk:azure:IpAddresses::vnet-hub-ip",
+    "type": "azure-native:network:PublicIPAddress",
+  },
+  {
+    "dependsOn": [],
+    "inputs": {
+      "location": "eastus",
+      "resourceGroupName": "rg",
+    },
+    "name": "vnet-hub-tb",
+    "parent": "drunk:azure:RouteTable::vnet-hub-tb",
+    "type": "azure-native:network:RouteTable",
+  },
+  {
+    "dependsOn": [
+      "azure-native:network:VirtualNetwork::vnet-hub-vnet",
+    ],
+    "inputs": {
+      "addressPrefix": "10.0.1.0/24",
+      "defaultOutboundAccess": false,
+      "natGateway": {
+        "id": "vnet-hub-ngw_id",
+      },
+      "networkSecurityGroup": {
+        "id": "vnet-hub-nsg_id",
+      },
+      "privateEndpointNetworkPolicies": "Disabled",
+      "privateLinkServiceNetworkPolicies": "Enabled",
+      "resourceGroupName": "rg",
+      "routeTable": {
+        "id": "vnet-hub-tb_id",
+      },
+      "subnetName": "app",
+      "virtualNetworkName": "vnet-hub-vnet",
+    },
+    "name": "vnet-hub-app",
+    "parent": "drunk:azure:Vnet::vnet-hub",
+    "type": "azure-native:network:Subnet",
+  },
+  {
+    "dependsOn": [
+      "azure-native:network:NatGateway::vnet-hub-ngw",
+      "drunk:azure:RouteTable::vnet-hub-tb",
+      "azure-native:network:NetworkSecurityGroup::vnet-hub-nsg",
+    ],
+    "inputs": {
+      "addressSpace": {
+        "addressPrefixes": [
+          "10.0.1.0/24",
+        ],
+      },
+      "enableDdosProtection": false,
+      "enableVmProtection": true,
+      "encryption": {
+        "enabled": true,
+        "enforcement": "AllowUnencrypted",
+      },
+      "location": "eastus",
+      "resourceGroupName": "rg",
+      "subnets": [],
+      "virtualNetworkPeerings": [],
+    },
+    "name": "vnet-hub-vnet",
+    "parent": "drunk:azure:Vnet::vnet-hub",
+    "type": "azure-native:network:VirtualNetwork",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "ipAddresses": [
+        {
+          "name": "default-ip",
+        },
+      ],
+      "rsGroup": {
+        "location": "eastus",
+        "resourceGroupName": "rg",
+      },
+      "sku": {
+        "name": "Standard",
+        "tier": "Regional",
+      },
+    },
+    "name": "vnet-hub-ip",
+    "parent": "drunk:azure:Vnet::vnet-hub",
+    "type": "drunk:azure:IpAddresses",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "routes": [],
+      "rsGroup": {
+        "location": "eastus",
+        "resourceGroupName": "rg",
+      },
+    },
+    "name": "vnet-hub-tb",
+    "parent": "drunk:azure:Vnet::vnet-hub",
+    "type": "drunk:azure:RouteTable",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "natGatewayCreate": {
+        "sku": "Standard",
+      },
+      "rsGroup": {
+        "location": "eastus",
+        "resourceGroupName": "rg",
+      },
+      "securityGroupCreate": {
+        "securityRules": [],
+      },
+      "vnet": {
+        "subnets": [
+          {
+            "addressPrefix": "10.0.1.0/24",
+            "subnetName": "app",
+          },
+        ],
+      },
+    },
+    "name": "vnet-hub",
+    "parent": undefined,
+    "type": "drunk:azure:Vnet",
+  },
+]
+`;

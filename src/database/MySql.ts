@@ -123,21 +123,11 @@ export class MySql extends BaseResourceComponent<MySqlArgs> {
           backupRetentionDays: azureEnv.isPrd ? 30 : 7,
         },
 
-        highAvailability:
-          this.args.sku.tier !== 'Burstable'
-            ? (this.args.highAvailability ??
-              (azureEnv.isPrd
-                ? {
-                    mode: 'ZoneRedundant',
-                    // The standby must sit in a different zone from the primary.
-                    standbyAvailabilityZone: pulumi.output(availabilityZone).apply((z) => (z === '1' ? '2' : '1')),
-                  }
-                : undefined))
-            : undefined,
+        highAvailability: this.getHighAvailability(availabilityZone),
         availabilityZone,
 
         network: {
-          publicNetworkAccess: network?.publicNetworkAccess ? 'Enabled' : network?.privateLink ? 'Disabled' : 'Enabled',
+          publicNetworkAccess: network?.privateLink && !network.publicNetworkAccess ? 'Disabled' : 'Enabled',
         },
       },
       {
@@ -284,6 +274,23 @@ export class MySql extends BaseResourceComponent<MySqlArgs> {
 
       return db;
     });
+  }
+
+  /** PRD makes non-Burstable servers zone-redundant unless the caller sets `highAvailability`. */
+  private getHighAvailability(
+    availabilityZone: pulumi.Input<string | undefined>,
+  ): mysql.ServerArgs['highAvailability'] {
+    if (this.args.sku.tier === 'Burstable') return undefined;
+    return (
+      this.args.highAvailability ??
+      (azureEnv.isPrd
+        ? {
+            mode: 'ZoneRedundant',
+            // The standby must sit in a different zone from the primary.
+            standbyAvailabilityZone: pulumi.output(availabilityZone).apply((z) => (z === '1' ? '2' : '1')),
+          }
+        : undefined)
+    );
   }
 
   private getUAssignedId() {

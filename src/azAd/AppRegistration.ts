@@ -448,7 +448,7 @@ export class AppRegistration extends BaseComponent<AppRegistrationArgs> {
 
   private addMemberOf(sv: azAd.ServicePrincipal) {
     if (!this.args.memberof) return;
-    this.args.memberof.map((group) =>
+    this.args.memberof.forEach((group) =>
       pulumi.output(group).apply(
         (id) =>
           new azAd.GroupMember(

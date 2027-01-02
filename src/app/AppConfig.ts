@@ -53,20 +53,15 @@ export class AppConfig extends BaseResourceComponent<AppConfigArgs> {
         ...props,
         sku: { name: sku ?? 'Standard' },
 
-        publicNetworkAccess: network?.publicNetworkAccess
-          ? appConfig.PublicNetworkAccess.Enabled
-          : network?.privateLink
+        publicNetworkAccess:
+          !network?.publicNetworkAccess && network?.privateLink
             ? appConfig.PublicNetworkAccess.Disabled
             : appConfig.PublicNetworkAccess.Enabled,
 
         identity:
           enableResourceIdentity || defaultUAssignedId
             ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? appConfig.IdentityType.SystemAssigned_UserAssigned
-                    : appConfig.IdentityType.UserAssigned
-                  : appConfig.IdentityType.SystemAssigned,
+                type: identityType(enableResourceIdentity, Boolean(defaultUAssignedId)),
                 userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
               }
             : undefined,
@@ -177,4 +172,12 @@ export class AppConfig extends BaseResourceComponent<AppConfigArgs> {
       }
     });
   }
+}
+
+/** The identity type: both identities, the user-assigned one only, or the system-assigned one only. */
+function identityType(enableResourceIdentity: boolean | undefined, userAssigned: boolean) {
+  if (!userAssigned) return appConfig.IdentityType.SystemAssigned;
+  return enableResourceIdentity
+    ? appConfig.IdentityType.SystemAssigned_UserAssigned
+    : appConfig.IdentityType.UserAssigned;
 }

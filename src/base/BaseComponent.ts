@@ -1,6 +1,6 @@
 import * as pulumi from '@pulumi/pulumi';
 import { getComponentResourceType } from './helpers';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 
 /**
  * BaseComponent serves as an abstract foundation class for Pulumi resource components.

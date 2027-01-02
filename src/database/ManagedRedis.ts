@@ -76,11 +76,11 @@ export class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
 
   private createCluster() {
     const { rsGroup, enableResourceIdentity, defaultUAssignedId, network, sku, highAvailability } = this.args;
-    const identityType = defaultUAssignedId
-      ? enableResourceIdentity
+    let identityType: redis.ManagedServiceIdentityType = redis.ManagedServiceIdentityType.SystemAssigned;
+    if (defaultUAssignedId)
+      identityType = enableResourceIdentity
         ? redis.ManagedServiceIdentityType.SystemAssigned_UserAssigned
-        : redis.ManagedServiceIdentityType.UserAssigned
-      : redis.ManagedServiceIdentityType.SystemAssigned;
+        : redis.ManagedServiceIdentityType.UserAssigned;
 
     return new redis.RedisEnterprise(
       this.name,
@@ -91,9 +91,8 @@ export class ManagedRedis extends BaseResourceComponent<ManagedRedisArgs> {
           ? redis.HighAvailability.Enabled
           : redis.HighAvailability.Disabled,
         minimumTlsVersion: redis.TlsVersion.TlsVersion_1_2,
-        publicNetworkAccess: network?.publicNetworkAccess
-          ? redis.PublicNetworkAccess.Enabled
-          : network?.privateLink
+        publicNetworkAccess:
+          network?.privateLink && !network.publicNetworkAccess
             ? redis.PublicNetworkAccess.Disabled
             : redis.PublicNetworkAccess.Enabled,
         identity:

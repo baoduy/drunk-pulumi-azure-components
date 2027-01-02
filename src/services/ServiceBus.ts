@@ -86,7 +86,7 @@ export interface ServiceBusArgs
 
 /** `Disabled` when private link is set and public access is not requested; shared by the namespace and its rule set. */
 const getPublicNetworkAccess = (network?: types.NetworkArgs) =>
-  network?.publicNetworkAccess ? 'Enabled' : network?.privateLink ? 'Disabled' : 'Enabled';
+  network?.privateLink && !network.publicNetworkAccess ? 'Disabled' : 'Enabled';
 
 export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
   public readonly id: pulumi.Output<string>;
@@ -186,20 +186,9 @@ export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
         ...rsGroup,
         minimumTlsVersion: '1.2',
         disableLocalAuth,
-        zoneRedundant: props.zoneRedundant ?? (zoneHelper.getDefaultZones(undefined) ? true : undefined),
+        zoneRedundant: props.zoneRedundant ?? (zoneHelper.getDefaultZones() ? true : undefined),
 
-        identity:
-          enableResourceIdentity || defaultUAssignedId
-            ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? bus.ManagedServiceIdentityType.SystemAssigned_UserAssigned
-                    : bus.ManagedServiceIdentityType.UserAssigned
-                  : bus.ManagedServiceIdentityType.SystemAssigned,
-                //all uuid must assign here before use
-                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-              }
-            : undefined,
+        identity: this.getIdentity(),
 
         encryption: encryptionKey
           ? {
@@ -239,6 +228,23 @@ export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
     }
 
     return service;
+  }
+
+  private getIdentity() {
+    const { enableResourceIdentity, defaultUAssignedId } = this.args;
+    if (!enableResourceIdentity && !defaultUAssignedId) return undefined;
+
+    let type: bus.ManagedServiceIdentityType = bus.ManagedServiceIdentityType.SystemAssigned;
+    if (defaultUAssignedId)
+      type = enableResourceIdentity
+        ? bus.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+        : bus.ManagedServiceIdentityType.UserAssigned;
+
+    return {
+      type,
+      //all uuid must assign here before use
+      userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+    };
   }
 
   private createNetwork(service: bus.Namespace) {
@@ -352,7 +358,7 @@ export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
     const { queues, rsGroup } = this.args;
     if (!queues) return;
 
-    Object.keys(queues).map((k) => {
+    Object.keys(queues).forEach((k) => {
       const queueOps = queues[k];
       return new bus.Queue(
         `${this.name}-${k}`,
@@ -372,7 +378,7 @@ export class ServiceBus extends BaseResourceComponent<ServiceBusArgs> {
     const { topics, rsGroup } = this.args;
     if (!topics) return;
 
-    Object.keys(topics).map((k) => {
+    Object.keys(topics).forEach((k) => {
       const topicOps = topics[k];
       const topic = new bus.Topic(
         `${this.name}-${k}`,

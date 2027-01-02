@@ -128,168 +128,30 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
     } = args;
 
     this.vaultInfo = this.createVault();
-    this.apim = apim
-      ? new Apim(
-          apim.name ?? name,
-          { ...others, ...apim, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.storage = storageAccount
-      ? new StorageAccount(
-          storageAccount.name ?? name,
-          { ...others, ...storageAccount, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.serviceBus = serviceBus
-      ? new ServiceBus(
-          serviceBus.name ?? name,
-          { ...others, ...serviceBus, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.automation = automation
-      ? new Automation(
-          automation.name ?? name,
-          { ...others, ...automation, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.azSearch = azSearch
-      ? new AzSearch(
-          azSearch.name ?? name,
-          { ...others, ...azSearch, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.appCert = appCert
-      ? new AppCert(
-          appCert.name ?? name,
-          { ...others, ...appCert, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.appConfig = appConfig
-      ? new AppConfig(
-          appConfig.name ?? name,
-          { ...others, ...appConfig, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.appContainerEnv = appContainerEnv
-      ? new AppContainerEnv(
-          appContainerEnv.name ?? name,
-          { ...others, ...appContainerEnv, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
+    this.apim = this.createChild(apim, others, Apim);
+    this.storage = this.createChild(storageAccount, others, StorageAccount);
+    this.serviceBus = this.createChild(serviceBus, others, ServiceBus);
+    this.automation = this.createChild(automation, others, Automation);
+    this.azSearch = this.createChild(azSearch, others, AzSearch);
+    this.appCert = this.createChild(appCert, others, AppCert);
+    this.appConfig = this.createChild(appConfig, others, AppConfig);
+    this.appContainerEnv = this.createChild(appContainerEnv, others, AppContainerEnv);
 
     // AKS and VM define `network` differently; AppService also spreads its args into the plan resource.
     const { network: _network, ...noNetworkArgs } = others;
     const { enableEncryption: _enc, diskEncryptionSet: _des, ...baseArgs } = noNetworkArgs;
-    this.appService = appService
-      ? new AppService(
-          appService.name ?? name,
-          { ...baseArgs, ...appService, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.containerRegistry = containerRegistry
-      ? new ContainerRegistry(
-          containerRegistry.name ?? name,
-          { ...others, ...containerRegistry, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.aks = aks
-      ? new AzKubernetes(
-          aks.name ?? name,
-          { ...noNetworkArgs, ...aks, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.virtualMachine = virtualMachine
-      ? new VirtualMachine(
-          virtualMachine.name ?? name,
-          { ...noNetworkArgs, ...virtualMachine, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.iotHub = iotHub
-      ? new IoTHub(
-          iotHub.name ?? name,
-          { ...others, ...iotHub, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.logicApp = logicApp
-      ? new LogicApp(
-          logicApp.name ?? name,
-          { ...others, ...logicApp, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.signalR = signalR
-      ? new SignalR(
-          signalR.name ?? name,
-          { ...others, ...signalR, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.azSql = azSql
-      ? new AzSql(
-          azSql.name ?? name,
-          { ...others, ...azSql, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.mySql = mySql
-      ? new MySql(
-          mySql.name ?? name,
-          { ...others, ...mySql, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.postgres = postgres
-      ? new Postgres(
-          postgres.name ?? name,
-          { ...others, ...postgres, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.redis = redis
-      ? new Redis(
-          redis.name ?? name,
-          { ...others, ...redis, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
-
-    this.managedRedis = managedRedis
-      ? new ManagedRedis(
-          managedRedis.name ?? name,
-          { ...others, ...managedRedis, vaultInfo: this.vaultInfo },
-          { ...this.childOpts, parent: this },
-        )
-      : undefined;
+    this.appService = this.createChild(appService, baseArgs, AppService);
+    this.containerRegistry = this.createChild(containerRegistry, others, ContainerRegistry);
+    this.aks = this.createChild(aks, noNetworkArgs, AzKubernetes);
+    this.virtualMachine = this.createChild(virtualMachine, noNetworkArgs, VirtualMachine);
+    this.iotHub = this.createChild(iotHub, others, IoTHub);
+    this.logicApp = this.createChild(logicApp, others, LogicApp);
+    this.signalR = this.createChild(signalR, others, SignalR);
+    this.azSql = this.createChild(azSql, others, AzSql);
+    this.mySql = this.createChild(mySql, others, MySql);
+    this.postgres = this.createChild(postgres, others, Postgres);
+    this.redis = this.createChild(redis, others, Redis);
+    this.managedRedis = this.createChild(managedRedis, others, ManagedRedis);
 
     this.registerOutputs();
   }
@@ -318,6 +180,24 @@ export class AppResources extends BaseComponent<AppResourcesArgs> {
       redis: this.redis?.getOutputs(),
       managedRedis: this.managedRedis?.getOutputs(),
     };
+  }
+
+  /** The child component `args` configures, named `args.name` or this component's name; `undefined` without `args`. */
+  private createChild<C extends types.WithName, B, R>(
+    args: C | undefined,
+    base: B,
+    Component: new (
+      name: string,
+      args: B & C & { vaultInfo?: types.VaultInfoOutputs },
+      opts: pulumi.ComponentResourceOptions,
+    ) => R,
+  ): R | undefined {
+    if (!args) return undefined;
+    return new Component(
+      args.name ?? this.name,
+      { ...base, ...args, vaultInfo: this.vaultInfo },
+      { ...this.childOpts, parent: this },
+    );
   }
 
   private createVault(): types.VaultInfoOutputs | undefined {

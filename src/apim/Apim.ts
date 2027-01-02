@@ -51,7 +51,7 @@ export interface ApimArgs
     /** A vault cert binds by reference; a file or encoded PFX is uploaded to the service. */
     cert: ApimCertType;
   }>;
-  additionalLocations?: inputs.apimanagement.AdditionalLocationArgs[] | undefined;
+  additionalLocations?: inputs.apimanagement.AdditionalLocationArgs[];
   certificates?: {
     caCerts?: Array<ApimCertType>;
     rootCerts?: Array<ApimCertType>;

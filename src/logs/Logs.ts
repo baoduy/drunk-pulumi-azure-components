@@ -65,13 +65,13 @@ export interface LogsArgs extends BaseArgs, types.WithResourceGroupInputs {
      */
     allowSharedKeyAccess?: pulumi.Input<boolean>;
     /** Microsoft Defender for Storage on the log-archive account. Off by default; a prd stack without it warns. */
-    defender?: StorageAccountArgs['defender'];
+    defender?: NonNullable<StorageAccountArgs['defender']>;
     /**
      * Firewall for the log-archive account. Omit to leave it open to any network.
      * A writer that reaches the account as a trusted Azure service rather than from an IP
      * (Network Watcher's flow logs, for one) needs `bypass: 'AzureServices'` here.
      */
-    network?: StorageAccountArgs['network'];
+    network?: NonNullable<StorageAccountArgs['network']>;
     /**
      * Days the archived blobs are kept before the lifecycle rule deletes them.
      * Defaults to the component's `retentionInDays`, so the archive can outlive the

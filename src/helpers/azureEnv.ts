@@ -61,7 +61,7 @@ export const subscriptionId = azEnv['azure-native:config:subscriptionId'] ?? con
  */
 export const currentPrincipal: pulumi.Output<string> = config.objectId;
 
-function getCurrentPrincipalType(): pulumi.Output<string> {
+function resolveCurrentPrincipalType(): pulumi.Output<string> {
   const configured: string | undefined = azEnv['azure-native:config:principalType'];
   if (configured) return pulumi.output(configured);
   if (isTesting) return pulumi.output('User');
@@ -70,15 +70,23 @@ function getCurrentPrincipalType(): pulumi.Output<string> {
     .servicePrincipals.apply((found) => (found.length > 0 ? 'ServicePrincipal' : 'User'));
 }
 
+let currentPrincipalType: pulumi.Output<string> | undefined;
+
 /**
- * @constant {Output<string>} currentPrincipalType
- * @description Principal type of the identity running `pulumi up`: `ServicePrincipal` or `User`.
+ * @function getCurrentPrincipalType
+ * @description Principal type of the identity running `pulumi up`: `ServicePrincipal`, `User`, or the configured
+ * `azure-native:principalType` value. Resolved on the first call (never at module load, so a stack that never asks
+ * makes no Entra ID call) and the same Output is returned on every later call.
  * Taken from the stack config `azure-native:principalType` when set (no lookup); `User` under unit tests;
  * otherwise found by looking up `currentPrincipal` as a service principal in Entra ID. The lookup needs the
- * deployer to be allowed to read service principals in Entra ID (Microsoft Graph `Application.Read.All` or `Directory.Read.All`);
- * without it the deploy fails, and setting `azure-native:principalType` skips the lookup.
+ * deployer to be allowed to read service principals in Entra ID (Microsoft Graph `Application.Read.All` or
+ * `Directory.Read.All`); without it the deploy fails, and setting `azure-native:principalType` skips the lookup.
+ * @returns {Output<string>} The deployer's principal type
  */
-export const currentPrincipalType = getCurrentPrincipalType();
+export function getCurrentPrincipalType(): pulumi.Output<string> {
+  currentPrincipalType ??= resolveCurrentPrincipalType();
+  return currentPrincipalType;
+}
 
 /**
  * @constant {string} currentRegionName

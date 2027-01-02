@@ -200,7 +200,7 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
       `${this.name}-deployer-key-vault-crypto-officer`,
       {
         principalId: azureEnv.currentPrincipal,
-        principalType: azureEnv.currentPrincipalType,
+        principalType: azureEnv.getCurrentPrincipalType(),
         roleName: 'Key Vault Crypto Officer',
         scope: vault.id,
       },

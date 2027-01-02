@@ -2284,6 +2284,7 @@ Prd = "prd"
 export declare const tenantId: any;
 export declare const subscriptionId: any;
 export declare const currentPrincipal: pulumi.Output<string>;
+export declare const currentPrincipalType: pulumi.Output<string>;
 export declare const currentRegionName: string;
 export declare const currentRegionCode: string;
 export declare const currentCountryCode: string;

@@ -4,6 +4,7 @@
  */
 
 import { authorization } from '@pulumi/azure-native';
+import * as azAd from '@pulumi/azuread';
 import * as pulumi from '@pulumi/pulumi';
 import { getCountryCode, getRegionCode } from './Location';
 import { stack, isTesting } from './stackEnv';
@@ -59,6 +60,25 @@ export const subscriptionId = azEnv['azure-native:config:subscriptionId'] ?? con
  * @description Current Azure principal object ID
  */
 export const currentPrincipal: pulumi.Output<string> = config.objectId;
+
+function getCurrentPrincipalType(): pulumi.Output<string> {
+  const configured: string | undefined = azEnv['azure-native:config:principalType'];
+  if (configured) return pulumi.output(configured);
+  if (isTesting) return pulumi.output('User');
+  return azAd
+    .getServicePrincipalsOutput({ objectIds: [currentPrincipal], ignoreMissing: true })
+    .servicePrincipals.apply((found) => (found.length > 0 ? 'ServicePrincipal' : 'User'));
+}
+
+/**
+ * @constant {Output<string>} currentPrincipalType
+ * @description Principal type of the identity running `pulumi up`: `ServicePrincipal` or `User`.
+ * Taken from the stack config `azure-native:principalType` when set (no lookup); `User` under unit tests;
+ * otherwise found by looking up `currentPrincipal` as a service principal in Entra ID. The lookup needs the
+ * deployer to be allowed to read service principals in Entra ID (Microsoft Graph `Application.Read.All` or `Directory.Read.All`);
+ * without it the deploy fails, and setting `azure-native:principalType` skips the lookup.
+ */
+export const currentPrincipalType = getCurrentPrincipalType();
 
 /**
  * @constant {string} currentRegionName

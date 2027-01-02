@@ -130,22 +130,12 @@ export class Postgres extends BaseResourceComponent<PostgresArgs> {
           backupRetentionDays: azureEnv.isPrd ? 30 : 7,
         },
 
-        highAvailability:
-          this.args.sku?.tier !== 'Burstable'
-            ? (this.args.highAvailability ??
-              (azureEnv.isPrd
-                ? {
-                    mode: 'ZoneRedundant',
-                    // The standby must sit in a different zone from the primary.
-                    standbyAvailabilityZone: pulumi.output(availabilityZone).apply((z) => (z === '1' ? '2' : '1')),
-                  }
-                : undefined))
-            : undefined,
+        highAvailability: this.getHighAvailability(availabilityZone),
 
         availabilityZone,
 
         network: {
-          publicNetworkAccess: network?.publicNetworkAccess ? 'Enabled' : network?.privateLink ? 'Disabled' : 'Enabled',
+          publicNetworkAccess: network?.privateLink && !network.publicNetworkAccess ? 'Disabled' : 'Enabled',
         },
       },
       {
@@ -270,34 +260,53 @@ export class Postgres extends BaseResourceComponent<PostgresArgs> {
       );
 
       // Password auth off means every string below is unusable, so none of them reaches the vault.
-      if (!this.args.enablePasswordAuth) return db;
-
-      // Create connection strings in multiple formats for different platforms
-      const connStrings: { [key: string]: pulumi.Input<string> } = {};
-
-      // .NET / ADO.NET format
-      connStrings[`${this.name}-${d.name}-postgres-conn-dotnet`] =
-        pulumi.interpolate`Host=${cred.host};Database=${d.name};Username=${cred.username};Password=${cred.password};SslMode=Require;Ssl=true;TrustServerCertificate=true`;
-
-      // Node.js / JavaScript URI format
-      connStrings[`${this.name}-${d.name}-postgres-conn-nodejs`] =
-        pulumi.interpolate`postgresql://${cred.username}:${cred.password}@${cred.host}:${cred.port}/${d.name}?sslmode=require`;
-
-      // Python / psycopg2 format
-      //connStrings[`${this.name}-${d.name}-postgres-conn-python`] = pulumi.interpolate`postgresql://${cred.username}:${cred.password}@${cred.host}:${cred.port}/${d.name}`;
-
-      // JDBC / Java format
-      //connStrings[`${this.name}-${d.name}-postgres-conn-jdbc`] = pulumi.interpolate`jdbc:postgresql://${cred.host}:${cred.port}/${d.name}?user=${cred.username}&password=${cred.password}&sslmode=require`;
-
-      // Generic/standard format
-      connStrings[`${this.name}-${d.name}-postgres-conn`] =
-        pulumi.interpolate`Host=${cred.host};Database=${d.name};Username=${cred.username};Password=${cred.password};SslMode=Require;Ssl=true;TrustServerCertificate=true`;
-
-      // Add all connection strings at once
-      this.addSecrets(connStrings);
+      if (this.args.enablePasswordAuth) this.addConnectionStrings(d.name, cred);
 
       return db;
     });
+  }
+
+  private addConnectionStrings(dbName: string, cred: types.DbCredentialsType) {
+    // Create connection strings in multiple formats for different platforms
+    const connStrings: { [key: string]: pulumi.Input<string> } = {};
+
+    // .NET / ADO.NET format
+    connStrings[`${this.name}-${dbName}-postgres-conn-dotnet`] =
+      pulumi.interpolate`Host=${cred.host};Database=${dbName};Username=${cred.username};Password=${cred.password};SslMode=Require;Ssl=true;TrustServerCertificate=true`;
+
+    // Node.js / JavaScript URI format
+    connStrings[`${this.name}-${dbName}-postgres-conn-nodejs`] =
+      pulumi.interpolate`postgresql://${cred.username}:${cred.password}@${cred.host}:${cred.port}/${dbName}?sslmode=require`;
+
+    // Python / psycopg2 format
+    //connStrings[`${this.name}-${dbName}-postgres-conn-python`] = pulumi.interpolate`postgresql://${cred.username}:${cred.password}@${cred.host}:${cred.port}/${dbName}`;
+
+    // JDBC / Java format
+    //connStrings[`${this.name}-${dbName}-postgres-conn-jdbc`] = pulumi.interpolate`jdbc:postgresql://${cred.host}:${cred.port}/${dbName}?user=${cred.username}&password=${cred.password}&sslmode=require`;
+
+    // Generic/standard format
+    connStrings[`${this.name}-${dbName}-postgres-conn`] =
+      pulumi.interpolate`Host=${cred.host};Database=${dbName};Username=${cred.username};Password=${cred.password};SslMode=Require;Ssl=true;TrustServerCertificate=true`;
+
+    // Add all connection strings at once
+    this.addSecrets(connStrings);
+  }
+
+  /** PRD makes non-Burstable servers zone-redundant unless the caller sets `highAvailability`. */
+  private getHighAvailability(
+    availabilityZone: pulumi.Input<string | undefined>,
+  ): postgresql.ServerArgs['highAvailability'] {
+    if (this.args.sku?.tier === 'Burstable') return undefined;
+    return (
+      this.args.highAvailability ??
+      (azureEnv.isPrd
+        ? {
+            mode: 'ZoneRedundant',
+            // The standby must sit in a different zone from the primary.
+            standbyAvailabilityZone: pulumi.output(availabilityZone).apply((z) => (z === '1' ? '2' : '1')),
+          }
+        : undefined)
+    );
   }
 
   private getUAssignedId() {

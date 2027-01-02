@@ -138,4 +138,27 @@ describe('ServiceBus — namespace, queues, topics and auth rules', () => {
     expect(inputs.encryption.requireInfrastructureEncryption).toBe(true);
     expect(inputs.encryption.keyVaultProperties[0].identity).toBeUndefined();
   });
+
+  // DRK-3119 D3: with neither identity flag the namespace carries no identity.
+  test('no identity flag sends no identity', async () => {
+    const inputs = await namespaceInputs({});
+    expect(inputs.identity).toBeUndefined();
+  });
+
+  // DRK-3119 D2: zoneRedundant follows the caller, else the stack's default zones (prd only).
+  test.each([
+    ['prd', true, true],
+    ['prd', false, false],
+    ['prd', undefined, true],
+    ['dev', true, true],
+    ['dev', false, false],
+    ['dev', undefined, undefined],
+  ])('on a %s stack, zoneRedundant %s gives %s', async (stack, zoneRedundant, expected) => {
+    const captured = await createServiceBus(
+      { zoneRedundant, network: { defaultAction: 'Deny', ipRules: ['10.0.0.1'] } },
+      stack,
+    );
+    const ns = captured.find((c) => c.type === 'azure-native:servicebus:Namespace')!;
+    expect(ns.inputs.zoneRedundant).toBe(expected);
+  });
 });

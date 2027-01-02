@@ -93,6 +93,11 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
     const { rsGroup, enableResourceIdentity, network, defaultUAssignedId, ...props } = this.args;
 
     const sku = props.sku ?? { name: 'Basic', family: 'C', capacity: 0 };
+    let identityType: redis.ManagedServiceIdentityType = redis.ManagedServiceIdentityType.SystemAssigned;
+    if (defaultUAssignedId)
+      identityType = enableResourceIdentity
+        ? redis.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+        : redis.ManagedServiceIdentityType.UserAssigned;
 
     return new redis.Redis(
       this.name,
@@ -106,7 +111,7 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
 
         subnetId: network?.subnetId,
         staticIP: network?.staticIP,
-        publicNetworkAccess: network?.publicNetworkAccess ? 'Enabled' : network?.privateLink ? 'Disabled' : 'Enabled',
+        publicNetworkAccess: network?.privateLink && !network.publicNetworkAccess ? 'Disabled' : 'Enabled',
 
         updateChannel: redis.UpdateChannel.Stable,
         zones: sku.name === 'Premium' ? zoneHelper.getDefaultZones(props.zones) : undefined,
@@ -114,11 +119,7 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
         identity:
           enableResourceIdentity || defaultUAssignedId
             ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? redis.ManagedServiceIdentityType.SystemAssigned_UserAssigned
-                    : redis.ManagedServiceIdentityType.UserAssigned
-                  : redis.ManagedServiceIdentityType.SystemAssigned,
+                type: identityType,
                 userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
               }
             : undefined,
@@ -151,7 +152,7 @@ export class Redis extends BaseResourceComponent<RedisArgs> {
       );
 
     if (additionalUserAssignedIds) {
-      additionalUserAssignedIds.map((u) => {
+      additionalUserAssignedIds.forEach((u) => {
         return new redis.AccessPolicyAssignment(
           `${this.name}-${u.name}-${u.accessPolicy}`,
           {

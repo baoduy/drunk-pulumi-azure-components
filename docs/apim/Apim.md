@@ -27,6 +27,19 @@ const apim = new Apim('apim', {
 export const outputs = apim.getOutputs();
 ```
 
+**Output:**
+
+```json
+{
+  "id": "<resource id>",
+  "resourceName": "<service name>",
+  "resourceGroupName": "<resource group name>",
+  "outboundPublicIPAddresses": [
+    "<outbound public IP address>"
+  ]
+}
+```
+
 ## 🏭 Production example
 
 `Apim` has no prd check that throws or warns. On a prd stack the only difference is the default zones (see dev vs prd below). The comments mark the settings you usually want there.
@@ -54,6 +67,19 @@ const apim = new Apim('apim', {
 });
 ```
 
+**Output** of `apim.getOutputs()`:
+
+```json
+{
+  "id": "<resource id>",
+  "resourceName": "<service name>",
+  "resourceGroupName": "<resource group name>",
+  "outboundPublicIPAddresses": [
+    "<outbound public IP address>"
+  ]
+}
+```
+
 ## 🧩 Through AppResources / ResourceBuilder
 
 `AppResources` creates the service when you set `apim`. `sku` and `disableSignIn` are required there; the rest of `AppResources`' own inputs (`rsGroup`, `groupRoles`, the shared `network`…) flow in, and its vault is passed as `vaultInfo`. The service is named `apim.name`, or the `AppResources` name when it is omitted.
@@ -63,6 +89,21 @@ new AppResources('my-stack', {
   ...rs.getOutputs(),
   apim: { sku: { name: 'Developer', capacity: 1 }, disableSignIn: true },
 });
+```
+
+**Output** (the service's entry of the `AppResources` outputs):
+
+```json
+{
+  "apim": {
+    "id": "<resource id>",
+    "resourceName": "<service name>",
+    "resourceGroupName": "<resource group name>",
+    "outboundPublicIPAddresses": [
+      "<outbound public IP address>"
+    ]
+  }
+}
 ```
 
 ## ⚙️ Inputs

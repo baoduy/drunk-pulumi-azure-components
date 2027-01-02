@@ -31,6 +31,61 @@ const aks = new AzKubernetes('my-aks', {
 export const outputs = aks.getOutputs();
 ```
 
+**Output** (stack `dev`):
+
+```json
+{
+  "id": "<resource id>",
+  "resourceName": "<cluster name>",
+  "resourceGroupName": "<resource group name>",
+  "namespaces": {},
+  "azAppIdentity": {
+    "tenantId": "<tenant id>",
+    "clientId": "<client id>",
+    "servicePrincipalId": "<service principal id>",
+    "vaultSecrets": {
+      "client-id": {
+        "id": "<secret id>",
+        "vaultUrl": "<vault url>",
+        "version": "<secret version>"
+      },
+      "client-secret": {
+        "id": "<secret id>",
+        "vaultUrl": "<vault url>",
+        "version": "<secret version>"
+      },
+      "principal-id": {
+        "id": "<secret id>",
+        "vaultUrl": "<vault url>",
+        "version": "<secret version>"
+      }
+    },
+    "applicationId": "<application id>",
+    "roleGroups": {}
+  },
+  "kubeletIdentity": {
+    "id": "<identity resource id>",
+    "clientId": "<client id>",
+    "objectId": "<object id>"
+  },
+  "systemIdentityId": "<principal id>",
+  "groups": {
+    "contributor": {
+      "objectId": "<group object id>",
+      "displayName": "ROL DEV MY-AKS CONTRIBUTOR"
+    },
+    "readOnly": {
+      "objectId": "<group object id>",
+      "displayName": "ROL DEV MY-AKS READONLY"
+    }
+  },
+  "adminGroup": {
+    "objectId": "<group object id>",
+    "displayName": "ROL DEV MY-AKS-ADMIN"
+  }
+}
+```
+
 ## 🏭 Production example
 
 In a prd stack, leaving `sku.name` out gives an `Automatic` cluster, which needs three subnets in one VNet and takes no node pool.
@@ -56,6 +111,73 @@ const aks = new AzKubernetes('my-aks', {
 });
 ```
 
+**Output** (stack `prd`):
+
+```json
+{
+  "id": "<resource id>",
+  "resourceName": "<cluster name>",
+  "resourceGroupName": "<resource group name>",
+  "namespaces": {},
+  "privateDnsZone": {
+    "id": "<private DNS zone id>",
+    "resourceName": "<private DNS zone name>",
+    "resourceGroupName": "<resource group name>"
+  },
+  "privateIpAddress": "<private IP address>",
+  "azAppIdentity": {
+    "tenantId": "<tenant id>",
+    "clientId": "<client id>",
+    "servicePrincipalId": "<service principal id>",
+    "vaultSecrets": {
+      "client-id": {
+        "id": "<secret id>",
+        "vaultUrl": "<vault url>",
+        "version": "<secret version>"
+      },
+      "client-secret": {
+        "id": "<secret id>",
+        "vaultUrl": "<vault url>",
+        "version": "<secret version>"
+      },
+      "principal-id": {
+        "id": "<secret id>",
+        "vaultUrl": "<vault url>",
+        "version": "<secret version>"
+      }
+    },
+    "applicationId": "<application id>",
+    "roleGroups": {}
+  },
+  "keyVaultSecretProviderIdentity": {
+    "id": "<identity resource id>",
+    "clientId": "<client id>",
+    "objectId": "<object id>"
+  },
+  "kubeletIdentity": {
+    "id": "<identity resource id>",
+    "clientId": "<client id>",
+    "objectId": "<object id>"
+  },
+  "systemIdentityId": "<principal id>",
+  "oidcIssuerUrl": "<OIDC issuer URL>",
+  "groups": {
+    "contributor": {
+      "objectId": "<group object id>",
+      "displayName": "ROL PRD MY-AKS CONTRIBUTOR"
+    },
+    "readOnly": {
+      "objectId": "<group object id>",
+      "displayName": "ROL PRD MY-AKS READONLY"
+    }
+  },
+  "adminGroup": {
+    "objectId": "<group object id>",
+    "displayName": "ROL PRD MY-AKS-ADMIN"
+  }
+}
+```
+
 `acr` is a [ContainerRegistry](ContainerRegistry.md).
 
 ## 🧩 Through AppResources / ResourceBuilder
@@ -75,6 +197,69 @@ new AppResources('my-stack', {
     ],
   },
 });
+```
+
+**Output** (stack `dev`; the cluster's entry of the `AppResources` outputs):
+
+```json
+{
+  "aks": {
+    "id": "<resource id>",
+    "resourceName": "<cluster name>",
+    "resourceGroupName": "<resource group name>",
+    "namespaces": {},
+    "privateDnsZone": {
+      "id": "<private DNS zone id>",
+      "resourceName": "<private DNS zone name>",
+      "resourceGroupName": "<resource group name>"
+    },
+    "privateIpAddress": "<private IP address>",
+    "azAppIdentity": {
+      "tenantId": "<tenant id>",
+      "clientId": "<client id>",
+      "servicePrincipalId": "<service principal id>",
+      "vaultSecrets": {
+        "client-id": {
+          "id": "<secret id>",
+          "vaultUrl": "<vault url>",
+          "version": "<secret version>"
+        },
+        "client-secret": {
+          "id": "<secret id>",
+          "vaultUrl": "<vault url>",
+          "version": "<secret version>"
+        },
+        "principal-id": {
+          "id": "<secret id>",
+          "vaultUrl": "<vault url>",
+          "version": "<secret version>"
+        }
+      },
+      "applicationId": "<application id>",
+      "roleGroups": {}
+    },
+    "kubeletIdentity": {
+      "id": "<identity resource id>",
+      "clientId": "<client id>",
+      "objectId": "<object id>"
+    },
+    "systemIdentityId": "<principal id>",
+    "groups": {
+      "contributor": {
+        "objectId": "<group object id>",
+        "displayName": "ROL DEV MY-STACK-AKS CONTRIBUTOR"
+      },
+      "readOnly": {
+        "objectId": "<group object id>",
+        "displayName": "ROL DEV MY-STACK-AKS READONLY"
+      }
+    },
+    "adminGroup": {
+      "objectId": "<group object id>",
+      "displayName": "ROL DEV MY-STACK-AKS-ADMIN"
+    }
+  }
+}
 ```
 
 ## ⚙️ Inputs

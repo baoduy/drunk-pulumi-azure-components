@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { entraIdCalls, setIsTesting } from './entraIdMocks';
+import { entraIdCalls, Invoke, setIsTesting } from './entraIdMocks';
 import { aksState, Captured, mockAksFetch, settle, withStack } from './pulumiMocks';
 
 /**
@@ -50,13 +50,14 @@ const sandboxState = (args: { type: string; name: string; inputs: any }) => ({
 
 const AZURE_ENV = path.resolve(__dirname, '../../src/helpers/azureEnv');
 
-export type SandboxDeploy = { component: any; captured: Captured[]; pulumi: any; azureEnv: any };
+export type SandboxDeploy = { component: any; captured: Captured[]; pulumi: any; azureEnv: any; invokes: Invoke[] };
 
 /**
  * DRK-3159: deploy as a real `pulumi up` run by "deploy-sandbox" instead of in unit-test mode. `servicePrincipal`
- * says whether Entra ID finds that identity as a service principal (a CI pipeline) or not (a person).
+ * says whether Entra ID finds that identity as a service principal (a CI pipeline) or not (a person);
+ * `lookupError` makes that lookup fail instead.
  */
-export type DeployAs = { servicePrincipal: boolean };
+export type DeployAs = { servicePrincipal: boolean; lookupError?: Error };
 
 /**
  * Loads `modulePath` (relative to `src/`) fresh under stack "sandbox", constructs its `exportName` export as
@@ -69,7 +70,19 @@ export async function deploySandbox(
   args: object,
   as?: DeployAs,
 ): Promise<SandboxDeploy> {
+  const { components, ...deploy } = await deploySandboxAll(modulePath, exportName, [[name, args]], as);
+  return { component: components[0], ...deploy };
+}
+
+/** `deploySandbox` for several components of the same export in one stack, constructed in order. */
+export async function deploySandboxAll(
+  modulePath: string,
+  exportName: string,
+  components: [name: string, args: object][],
+  as?: DeployAs,
+): Promise<Omit<SandboxDeploy, 'component'> & { components: any[] }> {
   const restoreFetch = mockAksFetch();
+  const invokes: Invoke[] = [];
   try {
     const { pulumi, Component, azureEnv, captured } = withStack(
       STACK,
@@ -83,15 +96,21 @@ export async function deploySandbox(
         };
       },
       sandboxState,
-      as && entraIdCalls(DEPLOYER, as.servicePrincipal ? [DEPLOYER] : [], []),
+      as && entraIdCalls(DEPLOYER, as.servicePrincipal ? [DEPLOYER] : [], invokes, as.lookupError),
     );
-    const component = new Component(name, args);
-    await settle(pulumi, component.id ?? component.readOnly?.objectId ?? pulumi.output(''));
-    for (const out of [component.kubeletIdentity, component.systemIdentityId, component.keyVaultSecretProviderIdentity])
-      if (out) await pulumi.output(out).promise();
+    const built = components.map(([name, args]) => new Component(name, args));
+    for (const component of built) {
+      await settle(pulumi, component.id ?? component.readOnly?.objectId ?? pulumi.output(''));
+      for (const out of [
+        component.kubeletIdentity,
+        component.systemIdentityId,
+        component.keyVaultSecretProviderIdentity,
+      ])
+        if (out) await pulumi.output(out).promise();
+    }
     // Fire-and-forget children (group members, grants) resolve after the outputs above.
     await new Promise((resolve) => setTimeout(resolve, 100));
-    return { component, captured, pulumi, azureEnv };
+    return { components: built, captured, pulumi, azureEnv, invokes };
   } finally {
     restoreFetch();
   }

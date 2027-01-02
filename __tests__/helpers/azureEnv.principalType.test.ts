@@ -4,7 +4,7 @@ import { dropExitListenerHooks, quietStackHooks, withStack } from '../testUtils/
 import { DEPLOYER, STACK } from '../testUtils/vaultAccess';
 
 /**
- * DRK-3159 §6 rules R1–R3, input domain D1–D3, D6 and D7 — `azureEnv.currentPrincipalType`, the principal type of the
+ * DRK-3159 §6 rules R1–R3, input domain D1–D3 and D6–D9 — `azureEnv.getCurrentPrincipalType()`, the principal type of the
  * identity running `pulumi up` ("deploy-sandbox"). Every expected value is a literal from the spec.
  */
 
@@ -21,8 +21,11 @@ type Load = {
   lookupError?: Error;
 };
 
-/** Loads `azureEnv` fresh as `load` describes; returns its `currentPrincipalType` as a promise and every invoke made. */
-function loadAzureEnv(load: Load) {
+/**
+ * Loads `azureEnv` fresh as `load` describes and returns the module with every invoke made. Nothing is resolved: the
+ * deployer's type is looked up only when something calls `getCurrentPrincipalType()` (DRK-3173 finding 1).
+ */
+function loadAzureEnvModule(load: Load) {
   process.env.PULUMI_CONFIG = JSON.stringify(
     load.principalTypeConfig === undefined ? {} : { 'azure-native:config:principalType': load.principalTypeConfig },
   );
@@ -36,14 +39,20 @@ function loadAzureEnv(load: Load) {
     undefined,
     entraIdCalls(DEPLOYER, load.servicePrincipal ? [DEPLOYER] : [], invokes, load.lookupError),
   );
-  const output = pulumi.output(azureEnv.currentPrincipalType) as any;
+  return { pulumi, azureEnv, invokes };
+}
+
+/** Loads `azureEnv` like `loadAzureEnvModule`, then calls `getCurrentPrincipalType()` once and returns it as a promise. */
+function loadAzureEnv(load: Load) {
+  const { pulumi, azureEnv, invokes } = loadAzureEnvModule(load);
+  const output = pulumi.output(azureEnv.getCurrentPrincipalType()) as any;
   // A failed lookup (D6) also rejects the output's known/secret/resources promises, which nothing else awaits: a real
   // `pulumi up` fails the deploy on them, jest would fail the case as unhandled, so they are observed here.
   for (const facet of [output.isKnown, output.isSecret, output.allResources?.()]) facet?.catch(() => undefined);
   return { principalType: output.promise() as Promise<string>, invokes };
 }
 
-describe('azureEnv.currentPrincipalType — the principal type of the identity running pulumi up', () => {
+describe('azureEnv.getCurrentPrincipalType() — the principal type of the identity running pulumi up', () => {
   quietStackHooks();
   dropExitListenerHooks();
 
@@ -76,7 +85,7 @@ describe('azureEnv.currentPrincipalType — the principal type of the identity r
   });
 
   // @new — S4, rule R2, input domain D7.
-  test('Under unit tests currentPrincipalType is User and no Entra ID invoke is made', async () => {
+  test('Under unit tests getCurrentPrincipalType() is User and no Entra ID invoke is made', async () => {
     const { principalType, invokes } = loadAzureEnv({ realDeploy: false, servicePrincipal: true });
 
     expect(await principalType).toBe('User');
@@ -123,5 +132,25 @@ describe('azureEnv.currentPrincipalType — the principal type of the identity r
     await expect(principalType).rejects.toThrow(
       'Authorization_RequestDenied: Insufficient privileges to complete the operation.',
     );
+  });
+
+  // @new — S5, input domain D8 (DRK-3173 finding 1): loading azureEnv looks nothing up, even where the lookup is denied.
+  test('Loading azureEnv in real-deploy mode makes no Entra ID invoke', async () => {
+    const denied = new Error('Authorization_RequestDenied: Insufficient privileges to complete the operation.');
+    const { azureEnv, invokes } = loadAzureEnvModule({ realDeploy: true, lookupError: denied });
+    await azureEnv.currentPrincipal.promise();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(entraIdInvokes(invokes)).toEqual([]);
+  });
+
+  // @new — input domain D9: memoized, so every caller shares one Output and one lookup.
+  test('getCurrentPrincipalType() returns the same Output on every call and looks up once', async () => {
+    const { pulumi, azureEnv, invokes } = loadAzureEnvModule({ realDeploy: true, servicePrincipal: true });
+    const first = azureEnv.getCurrentPrincipalType();
+
+    expect(azureEnv.getCurrentPrincipalType()).toBe(first);
+    expect(await pulumi.output(first).promise()).toBe('ServicePrincipal');
+    expect(entraIdInvokes(invokes)).toHaveLength(1);
   });
 });

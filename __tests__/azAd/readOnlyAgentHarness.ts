@@ -5,7 +5,7 @@
  * `<resource name>_client` and the id `<resource name>_id`. Microsoft Graph's own service principal is read through
  * the `getServicePrincipal` data source, answered here with the object id `graph-sp_oid`.
  */
-import { Captured, dropExitListenerHooks, restoreStack, withStack } from '../testUtils/pulumiMocks';
+import { asSecret, Captured, dropExitListenerHooks, restoreStack, withStack } from '../testUtils/pulumiMocks';
 import { drain, ofType } from '../testUtils/roleHarness';
 
 export { ofType };
@@ -183,8 +183,19 @@ export const azureRolesOf = (captured: Captured[], key: string) =>
     .map((c) => [c.name, String(c.inputs.roleDefinitionId).split('/').pop(), c.inputs.scope])
     .sort(([a], [b]) => String(a).localeCompare(String(b)));
 
-/** Each vault secret as `[name, vault name]`, sorted by name. */
+/** Each vault secret as `[name, vault name, value]`, sorted by name. */
 export const vaultSecretsOf = (captured: Captured[]) =>
   ofType(captured, VAULT_SECRET)
-    .map((s) => [s.name, s.inputs.vaultInfo.resourceName])
+    .map((s) => [s.name, s.inputs.vaultInfo.resourceName, s.inputs.value])
     .sort(([a], [b]) => a.localeCompare(b));
+
+/**
+ * Spec §5 / brief D4: the 4 ids of agent `key` saved in the vault `vaultName`, as `vaultSecretsOf` lists them —
+ * tenant id, client id, application id and service principal id.
+ */
+export const idSecrets = (key: string, vaultName: string) => [
+  [`${key}-application-id`, vaultName, asSecret(`dev-${key}_id`)],
+  [`${key}-client-id`, vaultName, asSecret(`dev-${key}_client`)],
+  [`${key}-principal-id`, vaultName, asSecret(`${key}-sp_id`)],
+  [`${key}-tenant-id`, vaultName, asSecret(TENANT)],
+];

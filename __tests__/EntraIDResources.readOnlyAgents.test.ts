@@ -10,6 +10,7 @@ import {
   deployed,
   expectedGrants,
   graphGrantsOf,
+  idSecrets,
   idsOf,
   ofType,
   readOnlyAgentHooks,
@@ -45,10 +46,7 @@ describe('EntraIDResources — read-only agent apps (DRK-3045)', () => {
     // Its ids are reported under "monitor" and saved in "kv-drunk-prod".
     const outputs = await pulumi.output(result.getOutputs()).promise();
     expect(outputs.readOnlyAgents).toEqual({ monitor: idsOf('monitor') });
-    expect(vaultSecretsOf(captured)).toEqual([
-      ['monitor-client-id', 'kv-drunk-prod'],
-      ['monitor-principal-id', 'kv-drunk-prod'],
-    ]);
+    expect(vaultSecretsOf(captured)).toEqual(idSecrets('monitor', 'kv-drunk-prod'));
   });
 
   // @new
@@ -58,10 +56,7 @@ describe('EntraIDResources — read-only agent apps (DRK-3045)', () => {
       readOnlyAgents: { monitor: { vaultInfo: KV_MONITOR } },
     });
 
-    expect(vaultSecretsOf(captured)).toEqual([
-      ['monitor-client-id', 'kv-monitor'],
-      ['monitor-principal-id', 'kv-monitor'],
-    ]);
+    expect(vaultSecretsOf(captured)).toEqual(idSecrets('monitor', 'kv-monitor'));
   });
 
   // @new — Scenario: The permission set cannot be widened, through the entry component (brief §3 row 8, §6a D5)

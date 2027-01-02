@@ -26,13 +26,18 @@ const ignoredTags = [
  *
  * This function creates a Pulumi stack transformation that adds specified tags to
  * supported Azure resources. It excludes certain resource types defined in the
- * ignoredTags list and handles resource groups differently.
+ * ignoredTags list and handles resource groups differently. Component resources are never
+ * tagged: they have no Azure tags, and their props are the caller's args object.
  *
  * @param autoTags - An object containing key-value pairs of tags to be applied
  * @returns void - The function registers a stack transformation with Pulumi runtime
  */
 export const registerAutoTags = (autoTags: Record<string, string>) =>
   pulumi.runtime.registerStackTransformation((resource) => {
+    // `ComponentResource.isInstance` reads a marker set only after transformations run, so check the prototype.
+    // shortcut: a component built on another loaded copy of @pulumi/pulumi is not detected; walk the prototype chain if that ever ships.
+    if (resource.resource instanceof pulumi.ComponentResource) return undefined;
+
     //Check and ignore tag
     if (
       !resource.type.toLowerCase().includes('resourcegroup') &&

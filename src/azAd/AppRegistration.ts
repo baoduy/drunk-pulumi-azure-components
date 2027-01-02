@@ -162,6 +162,8 @@ export class AppRegistration extends BaseComponent<AppRegistrationArgs> {
   public readonly clientId: pulumi.Output<string>;
   public readonly clientSecret?: pulumi.Output<string>;
   public readonly servicePrincipalId?: pulumi.Output<string>;
+  /** The service principal's object id, the principal of grants made to it; not part of `getOutputs()`. */
+  public readonly servicePrincipalObjectId?: pulumi.Output<string>;
   public readonly servicePrincipalPassword?: pulumi.Output<string>;
   public readonly applicationId: pulumi.Output<string>;
   /** The `AzRole` group assigned to each app role, keyed by the role's `value`. */
@@ -178,6 +180,7 @@ export class AppRegistration extends BaseComponent<AppRegistrationArgs> {
     const sp = this.createServicePrincipal(app);
 
     this.servicePrincipalId = sp?.servicePrincipalId;
+    this.servicePrincipalObjectId = sp?.servicePrincipalObjectId;
     this.servicePrincipalPassword = sp?.servicePrincipalPassword;
     this.clientId = app.clientId;
     this.clientSecret = clientSecret;
@@ -421,6 +424,7 @@ export class AppRegistration extends BaseComponent<AppRegistrationArgs> {
 
     return {
       servicePrincipalId: sp.id,
+      servicePrincipalObjectId: sp.objectId,
       servicePrincipalPassword: spPass?.value,
     };
   }

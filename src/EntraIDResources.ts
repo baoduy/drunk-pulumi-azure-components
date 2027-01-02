@@ -13,7 +13,10 @@ import {
   InfraPulumiDeployerArgs,
   InfraRoles,
   InfraRolesArgs,
+  ReadOnlyAgentApp,
+  ReadOnlyAgentAppArgs,
   assertInfraPulumiDeployerArgs,
+  assertReadOnlyAgentAppArgs,
   resolveInfraRolesArgs,
 } from './azAd';
 
@@ -46,6 +49,8 @@ export interface EntraIDResourcesArgs extends types.WithVaultInfo {
    * identity holds.
    */
   pulumiDeployers?: Record<string, InfraPulumiDeployerArgs>;
+  /** Read-only agent apps (`ReadOnlyAgentApp`), keyed by name. `vaultInfo` defaults to the component's. */
+  readOnlyAgents?: Record<string, ReadOnlyAgentAppArgs>;
 }
 
 export class EntraIDResources extends BaseComponent<EntraIDResourcesArgs> {
@@ -56,16 +61,28 @@ export class EntraIDResources extends BaseComponent<EntraIDResourcesArgs> {
   public readonly infraRoles?: ReturnType<InfraRoles['getOutputs']>;
   /** Each deployer's ids, keyed as in `pulumiDeployers`. */
   public readonly pulumiDeployers: Record<string, ReturnType<InfraPulumiDeployer['getOutputs']>>;
+  /** Each read-only agent app's ids, keyed as in `readOnlyAgents`; `{}` when none. */
+  public readonly readOnlyAgents: Record<string, ReturnType<ReadOnlyAgentApp['getOutputs']>>;
 
   constructor(name: string, args: EntraIDResourcesArgs, opts?: pulumi.ComponentResourceOptions) {
     super(getComponentResourceType('EntraIDResources'), name, args, opts);
-    const { groups = {}, groupRoles = {}, appRegistrations = {}, infraRoles, pulumiDeployers = {}, vaultInfo } = args;
+    const {
+      groups = {},
+      groupRoles = {},
+      appRegistrations = {},
+      infraRoles,
+      pulumiDeployers = {},
+      readOnlyAgents = {},
+      vaultInfo,
+    } = args;
     const childOpts = { ...this.childOpts, parent: this };
     const deployers = mapValues(pulumiDeployers, (_key, d) => ({ vaultInfo, ...d }));
+    const agents = mapValues(readOnlyAgents, (_key, a) => ({ vaultInfo, ...a }));
 
-    // Refuse bad infra roles or deployers before any child of this component registers.
+    // Refuse bad infra roles, deployers or read-only agents before any child of this component registers.
     if (infraRoles) resolveInfraRolesArgs(infraRoles);
     for (const [key, d] of Object.entries(deployers)) assertInfraPulumiDeployerArgs(key, d);
+    for (const [key, a] of Object.entries(agents)) assertReadOnlyAgentAppArgs(key, a);
 
     this.groups = mapValues(groups, (key, g) => new AzRole(key, g, childOpts).getOutputs());
     this.groupRoles = mapValues(groupRoles, (key, g) => new GroupRole(key, g, childOpts).getOutputs());
@@ -97,6 +114,7 @@ export class EntraIDResources extends BaseComponent<EntraIDResourcesArgs> {
 
     this.infraRoles = infraRoles && new InfraRoles(name, infraRoles, childOpts).getOutputs();
     this.pulumiDeployers = mapValues(deployers, (key, d) => new InfraPulumiDeployer(key, d, childOpts).getOutputs());
+    this.readOnlyAgents = mapValues(agents, (key, a) => new ReadOnlyAgentApp(key, a, childOpts).getOutputs());
 
     this.registerOutputs();
   }
@@ -108,6 +126,7 @@ export class EntraIDResources extends BaseComponent<EntraIDResourcesArgs> {
       appRegistrations: this.appRegistrations,
       infraRoles: this.infraRoles,
       pulumiDeployers: this.pulumiDeployers,
+      readOnlyAgents: this.readOnlyAgents,
     };
   }
 }

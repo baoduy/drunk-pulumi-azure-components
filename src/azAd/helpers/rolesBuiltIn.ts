@@ -2073,6 +2073,30 @@ const roleInfo = {
     },
     {
       properties: {
+        roleName: 'Log Analytics Data Reader',
+        type: 'BuiltInRole',
+        description:
+          'Log Analytics Data Reader can query and search the logs it is allowed to view over Log Analytics workspaces and tables',
+        assignableScopes: ['/'],
+        permissions: [
+          {
+            actions: ['Microsoft.OperationalInsights/workspaces/query/read', 'Microsoft.OperationalInsights/workspaces/read'],
+            notActions: [],
+            dataActions: ['Microsoft.OperationalInsights/workspaces/tables/data/read'],
+            notDataActions: [],
+          },
+        ],
+        createdOn: null,
+        updatedOn: null,
+        createdBy: null,
+        updatedBy: null,
+      },
+      id: '/subscriptions/c893dbca-4bd6-4c22-ba8e-a0ecaa6b2f13/providers/Microsoft.Authorization/roleDefinitions/3b03c2da-16b3-4a49-8834-0f8130efdd3b',
+      type: 'Microsoft.Authorization/roleDefinitions',
+      name: '3b03c2da-16b3-4a49-8834-0f8130efdd3b',
+    },
+    {
+      properties: {
         roleName: 'Log Analytics Contributor',
         type: 'BuiltInRole',
         description:

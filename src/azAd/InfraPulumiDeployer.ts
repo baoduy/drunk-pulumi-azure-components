@@ -55,6 +55,8 @@ export interface InfraPulumiDeployerArgs extends Pick<
    * The MDM roles and Infra roles components need this option as well as the Entra one.
    */
   enableIntuneDeployment?: boolean;
+  /** Declares the Graph permission `AccessReview.ReadWrite.All` the access review component needs. Defaults to `false`. */
+  enableAccessReviewDeployment?: boolean;
   /** Extra subscriptions granted `Owner`, after the stack's own. Ignored when the Azure option is off. */
   subscriptionIds?: pulumi.Input<string>[];
   /**

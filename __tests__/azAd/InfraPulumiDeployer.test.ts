@@ -626,4 +626,60 @@ describe('InfraPulumiDeployer — Pulumi deployer identity (DRK-2854)', () => {
       expect(declaredGraphPermissions(captured)).toEqual({ resourceAppId: GRAPH, ids: [...ENTRA_IDS].sort() });
     });
   });
+
+  /** DRK-2985 §5 (spec revision 13) — the deployer's access review option. One test per scenario, named after it. */
+  describe('Access review option (DRK-2985)', () => {
+    // Spec §3: the Graph application permission `AccessReview.ReadWrite.All`, id checked against
+    // learn.microsoft.com/graph/permissions-reference (Application).
+    const ACCESS_REVIEW_ID = 'ef5f7d5c-338f-44b0-86c3-351f46c8bb5f';
+
+    // @new
+    test("Scenario: The deployer's access review option declares the permission", async () => {
+      const { captured } = await deploy('dev-deployer', { enableAccessReviewDeployment: true });
+
+      // The default Entra option stays on: its 8 permissions plus "AccessReview.ReadWrite.All", in one Graph entry (D8).
+      expect(declaredGraphPermissions(captured)).toEqual({
+        resourceAppId: GRAPH,
+        ids: [...ENTRA_IDS, ACCESS_REVIEW_ID].sort(),
+      });
+    });
+
+    // @existing
+    test('Scenario: A deployer without the option asks for no new permission', async () => {
+      const { captured } = await deploy('dev-deployer', { enableEntraDeployment: true });
+
+      // Exactly the 8 Entra Graph permissions it declares today (R4).
+      expect(declaredGraphPermissions(captured)).toEqual({ resourceAppId: GRAPH, ids: [...ENTRA_IDS].sort() });
+    });
+
+    // @new
+    test('Scenario: A deployer with only the access review option builds', async () => {
+      const { error, captured } = await build('review-deployer', {
+        enableAzureDeployment: false,
+        enableEntraDeployment: false,
+        enableIntuneDeployment: false,
+        enableAccessReviewDeployment: true,
+      });
+
+      // The preview passes, and its app declares only "AccessReview.ReadWrite.All".
+      expect(error).toBeUndefined();
+      expect(declaredGraphPermissions(captured)).toEqual({ resourceAppId: GRAPH, ids: [ACCESS_REVIEW_ID] });
+      // No Owner assignment: the Azure option is off.
+      expect(ofType(captured, AZ_ROLE_ASSIGNMENT)).toEqual([]);
+    });
+
+    // @existing
+    test('Scenario: A deployer with every option off is still refused', async () => {
+      const { error, captured } = await build('empty-deployer', {
+        enableAzureDeployment: false,
+        enableEntraDeployment: false,
+        enableIntuneDeployment: false,
+        enableAccessReviewDeployment: false,
+      });
+
+      // The preview fails as it does today: the same message (brief Q1 default), nothing but the component created.
+      expect(error?.message).toBe(ALL_OFF_REFUSAL);
+      expect(captured.map((c) => c.type)).toEqual([DEPLOYER]);
+    });
+  });
 });

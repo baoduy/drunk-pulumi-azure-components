@@ -514,4 +514,20 @@ describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () 
       expect(childrenOf(captured)).toEqual(childrenOf(alone.captured));
     });
   });
+
+  /** DRK-2985 §5 (spec revision 13) — the deployer's access review option on the component. */
+  describe('Access review option on the deployers (DRK-2985)', () => {
+    // Spec §3: the Graph application permission `AccessReview.ReadWrite.All` (Application id).
+    const ACCESS_REVIEW_ID = 'ef5f7d5c-338f-44b0-86c3-351f46c8bb5f';
+
+    // @new
+    test('Scenario: The Entra ID resources component passes the option on', async () => {
+      const { captured } = await deployed('identity', {
+        pulumiDeployers: { 'dev-deployer': { enableAccessReviewDeployment: true } },
+      });
+
+      // "dev-deployer" declares "AccessReview.ReadWrite.All", next to the 8 permissions of its default Entra option.
+      expect(graphPermissionsOf(captured, 'dev-deployer')).toEqual(roles(...ENTRA_IDS, ACCESS_REVIEW_ID));
+    });
+  });
 });

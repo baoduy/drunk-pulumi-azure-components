@@ -232,11 +232,12 @@ export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
 
     const name = `${this.name}-${key}`;
     const scopes = nonProd.map((sub) => `/subscriptions/${sub.id}`);
-    // custom role names are tenant-unique, so one definition is shared by every non-prod subscription
+    // custom role names are tenant-unique, so one definition is shared by every non-prod subscription; the name carries
+    // its scope subscription, so the replacement a scope change forces (created before the old one is deleted) gets a new one
     const role = new auth.RoleDefinition(
       `${name}-key-read`,
       {
-        roleName: 'Infra As Code Key Reader',
+        roleName: `Infra As Code Key Reader (${nonProd[0].id})`,
         description: 'Lists the access keys pulumi preview reads; cannot create, change or delete any resource.',
         scope: scopes[0],
         assignableScopes: scopes,

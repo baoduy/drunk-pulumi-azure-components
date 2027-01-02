@@ -1,6 +1,6 @@
 import { dropExitListenerHooks, quietStackHooks } from '../testUtils/pulumiMocks';
 import { captureResourceParents, RegisteredResource } from '../testUtils/pulumiParentSpy';
-import { AZURE_ASSIGNMENT, deployWith, groupOf, ROLE_DEFINITION } from './infraRolesHarness';
+import { AZURE_ASSIGNMENT, deploy, deployWith, groupOf, keyReadRoleOf, ROLE_DEFINITION } from './infraRolesHarness';
 
 /**
  * DRK-3008 Build — what the ATs do not pin of the developer group: resource names (a rename replaces live
@@ -37,7 +37,7 @@ describe('AzSRERoles — developer group resources (DRK-3008)', () => {
 
     const [role] = spy!.captured.filter((r) => r.type === ROLE_DEFINITION);
     expect(role.name).toBe(`${PREFIX}-key-read`);
-    expect(role.props.roleName).toBe('Infra As Code Key Reader');
+    expect(role.props.roleName).toBe('Infra As Code Key Reader (sub-dev)');
     expect(role.props.description).toBe(
       'Lists the access keys pulumi preview reads; cannot create, change or delete any resource.',
     );
@@ -51,6 +51,29 @@ describe('AzSRERoles — developer group resources (DRK-3008)', () => {
       const dependsOn = r.opts.dependsOn as unknown[];
       expect(dependsOn).toHaveLength(1);
       expect(dependsOn[0]).toBe(role.res);
+    });
+  });
+
+  // B1 (DRK-3009): a scope change replaces the definition, and Pulumi creates the new one before deleting the old one;
+  // a fixed name would hit Azure's tenant-unique role name rule (409 RoleDefinitionWithSameNameExists).
+  test('role name follows its scope subscription, so a replacement never reuses the old name', async () => {
+    const sre = (subscriptions: object[]) => ({ subscriptions, infraAsCodeDeveloper: { members: ['iac-dev-1'] } });
+    const first = await deploy(
+      'AzSRERoles',
+      sre([
+        { id: 'sub-dev', isPrd: false },
+        { id: 'sub-test', isPrd: false },
+      ]),
+    );
+    const again = await deploy('AzSRERoles', sre([{ id: 'sub-test', isPrd: false }]));
+
+    expect(keyReadRoleOf(first.captured).inputs).toMatchObject({
+      scope: '/subscriptions/sub-dev',
+      roleName: 'Infra As Code Key Reader (sub-dev)',
+    });
+    expect(keyReadRoleOf(again.captured).inputs).toMatchObject({
+      scope: '/subscriptions/sub-test',
+      roleName: 'Infra As Code Key Reader (sub-test)',
     });
   });
 });

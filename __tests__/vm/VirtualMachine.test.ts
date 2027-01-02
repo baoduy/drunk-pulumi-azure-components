@@ -400,6 +400,25 @@ describe('VirtualMachine — identity, extensions, maintenance window and disk s
     expect(config.inputs.duration).toBe(duration);
   });
 
+  test('a machine with encryption and no encryption set gets disk encryption from its disk and key-encryption keys', async () => {
+    const vm = await createVm({
+      enableEncryption: true,
+      vaultInfo: { id: 'vault_id', resourceName: 'vault', resourceGroupName: 'rg' },
+    });
+    // This file's mocks give the keys no vaultUrl or version, so those parts of the URLs read "undefined".
+    expect(vm.inputs.storageProfile.osDisk.encryptionSettings).toEqual({
+      diskEncryptionKey: {
+        secretUrl: 'undefined/secrets/csp:VaultKeys:vm1-disk-encryptKey/undefined',
+        sourceVault: { id: 'vault_id' },
+      },
+      keyEncryptionKey: {
+        keyUrl: 'undefined/keys/csp:VaultKeys:vm1-key-encryptKey/undefined',
+        sourceVault: { id: 'vault_id' },
+      },
+      enabled: true,
+    });
+  });
+
   test('a confidential machine with an encryption set links it in the security profile of every disk', async () => {
     const vm = await createVm({
       enableEncryption: true,

@@ -1,5 +1,5 @@
 import { dropExitListenerHooks, quietStackHooks } from '../testUtils/pulumiMocks';
-import { deploySandbox, ofType, onlyOf, rsGroup, uidSandbox } from '../testUtils/vaultAccess';
+import { deploySandbox, kvSandbox, ofType, onlyOf, rsGroup, uidSandbox } from '../testUtils/vaultAccess';
 
 /**
  * DRK-3118: the CDN profile keeps its identity type after the nested ternary was split out, and every custom
@@ -16,6 +16,11 @@ describe('AzCdn', () => {
   test('a profile with no identity asked for has no identity', async () => {
     const { captured } = await deployCdn({});
     expect(onlyOf(captured, 'azure-native:cdn:Profile').inputs.identity).toBeUndefined();
+  });
+
+  test('a profile with only its own identity is SystemAssigned with no user identities', async () => {
+    const { captured } = await deployCdn({ vaultInfo: kvSandbox, enableResourceIdentity: true });
+    expect(onlyOf(captured, 'azure-native:cdn:Profile').inputs.identity).toEqual({ type: 'SystemAssigned' });
   });
 
   test('a profile with only the shared identity is UserAssigned and lists that identity', async () => {

@@ -35,10 +35,11 @@ export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve
  */
 export function removeDashes(s: string) {
   // Index scan, not /^-+|-+$/: that pattern backtracks and is quadratic on a long run of dashes.
+  // No bounds checks needed: an index outside the string reads undefined, which stops the scan.
   let start = 0;
   let end = s.length;
-  while (start < end && s[start] === '-') start++;
-  while (end > start && s[end - 1] === '-') end--;
+  while (s[start] === '-') start++;
+  while (s[end - 1] === '-') end--;
   return s.slice(start, end).replace(/-{2,}/g, '-');
 }
 

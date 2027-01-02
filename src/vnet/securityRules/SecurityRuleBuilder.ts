@@ -18,7 +18,7 @@ type RuleItemArgs = Partial<
 >;
 
 export class SecurityRuleBuilder {
-  private _rules: inputs.network.SecurityRuleArgs[] = [];
+  private readonly _rules: inputs.network.SecurityRuleArgs[] = [];
 
   private addRule(
     name: string,

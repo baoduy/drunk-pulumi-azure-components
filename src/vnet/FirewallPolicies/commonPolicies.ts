@@ -162,7 +162,7 @@ export function allowsAksPolicies({
 
   if (!privateCluster) targetFqdns.push(`*.hcp.${azureEnv.currentRegionCode}.azmk8s.io`);
   if (allowsAcrs) {
-    allowsAcrs.map((acr) => targetFqdns.push(pulumi.interpolate`${acr}.azurecr.io`));
+    allowsAcrs.forEach((acr) => targetFqdns.push(pulumi.interpolate`${acr}.azurecr.io`));
   }
   if (allowsStorageAccounts) {
     allowsStorageAccounts.forEach((stg) => targetFqdns.push(pulumi.interpolate`${stg}.blob.core.windows.net`));

@@ -23,6 +23,20 @@ export interface ContainerRegistryArgs
   network?: Omit<types.NetworkArgs, 'vnetRules'>;
 }
 
+/** The identity type for a resource with a user-assigned identity and/or its own system-assigned one. */
+function getIdentityType(userAssigned: boolean, systemAssigned: boolean) {
+  if (!userAssigned) return registry.ResourceIdentityType.SystemAssigned;
+  return systemAssigned
+    ? registry.ResourceIdentityType.SystemAssigned_UserAssigned
+    : registry.ResourceIdentityType.UserAssigned;
+}
+
+/** Public access is off only for a registry reached through a private link that did not ask for public access. */
+function getPublicNetworkAccess(network: ContainerRegistryArgs['network']) {
+  if (network?.publicNetworkAccess) return registry.PublicNetworkAccess.Enabled;
+  return network?.privateLink ? registry.PublicNetworkAccess.Disabled : registry.PublicNetworkAccess.Enabled;
+}
+
 export class ContainerRegistry extends BaseResourceComponent<ContainerRegistryArgs> {
   public readonly id: pulumi.Output<string>;
   public readonly resourceName: pulumi.Output<string>;
@@ -73,20 +87,7 @@ export class ContainerRegistry extends BaseResourceComponent<ContainerRegistryAr
         anonymousPullEnabled: false,
         zoneRedundancy: sku != 'Basic' && props.zoneRedundancy ? 'Enabled' : 'Disabled',
 
-        identity:
-          enableResourceIdentity || defaultUAssignedId
-            ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? registry.ResourceIdentityType.SystemAssigned_UserAssigned
-                    : registry.ResourceIdentityType.UserAssigned
-                  : registry.ResourceIdentityType.SystemAssigned,
-
-                userAssignedIdentities: defaultUAssignedId
-                  ? pulumi.output(defaultUAssignedId).apply((id) => ({ [id.id]: {} }))
-                  : undefined,
-              }
-            : undefined,
+        identity: this.getIdentity(),
 
         encryption:
           encryptionKey && defaultUAssignedId
@@ -116,11 +117,7 @@ export class ContainerRegistry extends BaseResourceComponent<ContainerRegistryAr
               }
             : undefined,
 
-        publicNetworkAccess: network?.publicNetworkAccess
-          ? registry.PublicNetworkAccess.Enabled
-          : network?.privateLink
-            ? registry.PublicNetworkAccess.Disabled
-            : registry.PublicNetworkAccess.Enabled,
+        publicNetworkAccess: getPublicNetworkAccess(network),
 
         networkRuleBypassOptions: network?.bypass,
 
@@ -140,6 +137,18 @@ export class ContainerRegistry extends BaseResourceComponent<ContainerRegistryAr
       },
       { ...this.opts, parent: this },
     );
+  }
+
+  private getIdentity() {
+    const { enableResourceIdentity, defaultUAssignedId } = this.args;
+    if (!enableResourceIdentity && !defaultUAssignedId) return undefined;
+    return {
+      type: getIdentityType(Boolean(defaultUAssignedId), Boolean(enableResourceIdentity)),
+
+      userAssignedIdentities: defaultUAssignedId
+        ? pulumi.output(defaultUAssignedId).apply((id) => ({ [id.id]: {} }))
+        : undefined,
+    };
   }
 
   private createPrivateLink(acr: registry.Registry) {

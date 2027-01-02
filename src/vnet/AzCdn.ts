@@ -9,6 +9,14 @@ import * as types from '../types';
 type ProfileResourceType = { resourceName: pulumi.Input<string> };
 type ResourceType = { resourceName: string; id: string };
 
+/** The identity type for a resource with a user-assigned identity and/or its own system-assigned one. */
+function getIdentityType(userAssigned: boolean, systemAssigned: boolean) {
+  if (!userAssigned) return cdn.ManagedServiceIdentityType.SystemAssigned;
+  return systemAssigned
+    ? cdn.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+    : cdn.ManagedServiceIdentityType.UserAssigned;
+}
+
 /**
  * @deprecated Azure CDN Standard from Microsoft (classic) retires on 30 Sep 2027.
  * Use `AzFrontDoor` / `AzFrontDoorArgs` (Azure Front Door Standard/Premium) instead.
@@ -104,7 +112,7 @@ export class AzCdn extends BaseResourceComponent<AzCdnArgs> {
   private createCertAndDomains(profile: ProfileResourceType, endpoint: cdn.Endpoint) {
     const { domainNames } = this.args.endpoint;
     if (!domainNames) return;
-    domainNames.map((d) => {
+    domainNames.forEach((d) => {
       const customDomain = new cdn.CustomDomain(
         `${this.name}-${d}`,
         {
@@ -143,11 +151,7 @@ export class AzCdn extends BaseResourceComponent<AzCdnArgs> {
         identity:
           enableResourceIdentity || defaultUAssignedId
             ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? cdn.ManagedServiceIdentityType.SystemAssigned_UserAssigned
-                    : cdn.ManagedServiceIdentityType.UserAssigned
-                  : cdn.ManagedServiceIdentityType.SystemAssigned,
+                type: getIdentityType(Boolean(defaultUAssignedId), Boolean(enableResourceIdentity)),
                 userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
               }
             : undefined,
@@ -294,7 +298,7 @@ export class AzCdn extends BaseResourceComponent<AzCdnArgs> {
     };
   }
 
-  private getResponseHeadersRule = (rules: Record<string, string>): inputs.cdn.DeliveryRuleArgs => {
+  private readonly getResponseHeadersRule = (rules: Record<string, string>): inputs.cdn.DeliveryRuleArgs => {
     return {
       name: 'defaultResponseHeaders',
       order: 3,

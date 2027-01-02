@@ -1,4 +1,4 @@
-import * as fs from 'fs/promises';
+import * as fs from 'node:fs/promises';
 import { ResourceType, ResourceInputs } from '../types';
 import { vaultHelpers } from '../vault';
 import * as pulumi from '@pulumi/pulumi';
@@ -66,5 +66,9 @@ export const getCerts = async (
   return results;
 };
 
-export const getCertsOutput = async (certs: Array<CertType | VaultCertType | CertFile>, vaultInfo: ResourceType) =>
-  pulumi.output(getCerts(certs, vaultInfo));
+// Not `async` (nothing to await), but still a Promise: the published signature returns one.
+export const getCertsOutput = (
+  certs: Array<CertType | VaultCertType | CertFile>,
+  vaultInfo: ResourceType,
+): Promise<pulumi.Output<pulumi.UnwrappedArray<CertType>>> =>
+  Promise.resolve(pulumi.output(getCerts(certs, vaultInfo)));

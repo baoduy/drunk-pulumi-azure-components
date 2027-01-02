@@ -334,6 +334,105 @@ describe('VirtualMachine — just-in-time access group', () => {
   });
 });
 
+// DRK-3118: the branches split out of createVM, createExtensions and createMaintenance keep their results.
+describe('VirtualMachine — identity, extensions, maintenance window and disk security', () => {
+  // Children that depend on the VM register after vm.id resolves: let the last test's ones land before resetting.
+  beforeEach(async () => {
+    await new Promise((r) => setTimeout(r, 50));
+    captured = [];
+  });
+
+  async function childrenOf(type: string, count: number) {
+    const deadline = Date.now() + 3000;
+    while (captured.filter((c) => c.type === type).length < count && Date.now() < deadline)
+      await new Promise((r) => setTimeout(r, 10));
+    return captured.filter((c) => c.type === type);
+  }
+
+  const uid = { id: 'uid_id', clientId: 'uid_client', principalId: 'uid_principal', resourceName: 'uid' };
+
+  test.each([
+    ['no identity asked for', {}, undefined],
+    ['only its own identity', { enableResourceIdentity: true }, { type: 'SystemAssigned' }],
+    [
+      'only the shared identity',
+      { defaultUAssignedId: uid },
+      { type: 'UserAssigned', userAssignedIdentities: ['uid_id'] },
+    ],
+    [
+      'both identities',
+      { enableResourceIdentity: true, defaultUAssignedId: uid },
+      { type: 'SystemAssigned, UserAssigned', userAssignedIdentities: ['uid_id'] },
+    ],
+  ])('a machine with %s gets the matching identity', async (_, props, expected) => {
+    const vm = await createVm(props);
+    expect(vm.inputs.identity).toEqual(expected);
+  });
+
+  test('each extension is installed on the machine, in the order given', async () => {
+    await createVm({
+      extensions: [
+        {
+          name: 'ama',
+          publisher: 'Microsoft.Azure.Monitor',
+          type: 'AzureMonitorLinuxAgent',
+          typeHandlerVersion: '1.0',
+        },
+        { name: 'dsc', publisher: 'Microsoft.Powershell', type: 'DSC', typeHandlerVersion: '2.77' },
+      ],
+    });
+    const extensions = await childrenOf('azure-native:compute:VirtualMachineExtension', 2);
+    expect(extensions.map((e) => [e.name, e.inputs.vmExtensionName, e.inputs.vmName])).toEqual([
+      ['vm1-ama', 'ama', 'vm1'],
+      ['vm1-dsc', 'dsc', 'vm1'],
+    ]);
+  });
+
+  test.each([
+    [undefined, '08:00'],
+    ['OSImage', '08:00'],
+    ['Resource', '05:00'],
+    ['InGuestPatch', '04:00'],
+    ['Extension', '04:00'],
+  ])('a maintenance scope of %s gets a %s window', async (maintenanceScope, duration) => {
+    await createVm({ maintenance: maintenanceScope ? { maintenanceScope } : undefined });
+    const [config] = await childrenOf('azure-native:maintenance:MaintenanceConfiguration', 1);
+    expect(config.inputs.duration).toBe(duration);
+  });
+
+  test('a confidential machine with an encryption set links it in the security profile of every disk', async () => {
+    const vm = await createVm({
+      enableEncryption: true,
+      diskEncryptionSet: { id: 'des_id' },
+      storageProfile: {
+        securityEncryptionType: 'DiskWithVMGuestState',
+        dataDisks: [{ lun: 0, createOption: 'Empty' }],
+      },
+    });
+    const securityProfile = { diskEncryptionSet: { id: 'des_id' }, securityEncryptionType: 'DiskWithVMGuestState' };
+    expect(vm.inputs.storageProfile.osDisk.managedDisk.securityProfile).toEqual(securityProfile);
+    expect(vm.inputs.storageProfile.dataDisks[0].managedDisk.securityProfile).toEqual(securityProfile);
+  });
+
+  test('a confidential machine without encryption keeps the security type and links no encryption set', async () => {
+    const vm = await createVm({
+      diskEncryptionSet: { id: 'des_id' },
+      storageProfile: {
+        securityEncryptionType: 'DiskWithVMGuestState',
+        dataDisks: [{ lun: 0, createOption: 'Empty' }],
+      },
+    });
+    expect(vm.inputs.storageProfile.osDisk.managedDisk).toEqual({
+      securityProfile: { securityEncryptionType: 'DiskWithVMGuestState' },
+      storageAccountType: 'StandardSSD_LRS',
+    });
+    expect(vm.inputs.storageProfile.dataDisks[0].managedDisk).toEqual({
+      securityProfile: { securityEncryptionType: 'DiskWithVMGuestState' },
+      storageAccountType: 'StandardSSD_LRS',
+    });
+  });
+});
+
 describe('VirtualMachine — availability zones', () => {
   const ORIGINAL_STACK = process.env.PULUMI_NODEJS_STACK;
   afterEach(() => restoreStack(ORIGINAL_STACK));

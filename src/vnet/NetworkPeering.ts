@@ -36,9 +36,9 @@ export interface NetworkPeeringArgs {
 
 export class NetworkPeering extends pulumi.ComponentResource<NetworkPeeringArgs> {
   constructor(
-    private name: string,
-    private args: NetworkPeeringArgs,
-    private opts?: pulumi.ComponentResourceOptions,
+    private readonly name: string,
+    private readonly args: NetworkPeeringArgs,
+    private readonly opts?: pulumi.ComponentResourceOptions,
   ) {
     super(getComponentResourceType('NetworkPeering'), name, args, opts);
 

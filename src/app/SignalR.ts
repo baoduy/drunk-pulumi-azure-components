@@ -74,32 +74,9 @@ export class SignalR extends BaseResourceComponent<SignalRArgs> {
               }
             : undefined),
 
-        publicNetworkAccess: network?.publicNetworkAccess ? 'Enabled' : network?.privateLink ? 'Disabled' : 'Enabled',
+        publicNetworkAccess: !network?.publicNetworkAccess && network?.privateLink ? 'Disabled' : 'Enabled',
 
-        networkACLs: isFreeTier
-          ? undefined
-          : network?.privateLink
-            ? {
-                defaultAction: ss.ACLAction.Allow,
-                publicNetwork: {
-                  allow: [ss.SignalRRequestType.ClientConnection],
-                  deny: [ss.SignalRRequestType.ServerConnection, ss.SignalRRequestType.RESTAPI],
-                },
-                privateEndpoints: [
-                  {
-                    name: '',
-                    allow: [ss.SignalRRequestType.ClientConnection, ss.SignalRRequestType.ServerConnection],
-                    deny: [ss.SignalRRequestType.RESTAPI],
-                  },
-                ],
-              }
-            : {
-                defaultAction: ss.ACLAction.Allow,
-                publicNetwork: {
-                  allow: [ss.SignalRRequestType.ClientConnection, ss.SignalRRequestType.ServerConnection],
-                  deny: [ss.SignalRRequestType.RESTAPI],
-                },
-              },
+        networkACLs: isFreeTier ? undefined : networkAcls(Boolean(network?.privateLink)),
       },
       { ...opts, parent: this },
     );
@@ -209,4 +186,30 @@ export class SignalR extends BaseResourceComponent<SignalRArgs> {
       );
     });
   }
+}
+
+/** The network ACLs of a paid tier; with a private link, server and REST calls are denied on the public network. */
+function networkAcls(privateLink: boolean) {
+  if (privateLink)
+    return {
+      defaultAction: ss.ACLAction.Allow,
+      publicNetwork: {
+        allow: [ss.SignalRRequestType.ClientConnection],
+        deny: [ss.SignalRRequestType.ServerConnection, ss.SignalRRequestType.RESTAPI],
+      },
+      privateEndpoints: [
+        {
+          name: '',
+          allow: [ss.SignalRRequestType.ClientConnection, ss.SignalRRequestType.ServerConnection],
+          deny: [ss.SignalRRequestType.RESTAPI],
+        },
+      ],
+    };
+  return {
+    defaultAction: ss.ACLAction.Allow,
+    publicNetwork: {
+      allow: [ss.SignalRRequestType.ClientConnection, ss.SignalRRequestType.ServerConnection],
+      deny: [ss.SignalRRequestType.RESTAPI],
+    },
+  };
 }

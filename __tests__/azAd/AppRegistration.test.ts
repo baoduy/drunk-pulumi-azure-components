@@ -324,4 +324,27 @@ describe('AppRegistration — Entra ID capabilities', () => {
       }),
     ).rejects.toThrow(/roleAssignments but servicePrincipal\.enable is false/);
   });
+
+  // DRK-3120: addMemberOf now loops with forEach (was map); each group still gets one membership, in order.
+  test('memberof adds the service principal to each group, in order', async () => {
+    const { captured } = await deploy({
+      memberof: [
+        { objectId: 'grp-a', displayName: 'A' },
+        { objectId: 'grp-b', displayName: 'B' },
+      ],
+    });
+
+    expect(captured.filter((c) => c.type === 'azuread:index/groupMember:GroupMember')).toEqual([
+      {
+        type: 'azuread:index/groupMember:GroupMember',
+        name: 'app1-grp-a',
+        inputs: { groupObjectId: 'grp-a', memberObjectId: 'app1-sp_oid' },
+      },
+      {
+        type: 'azuread:index/groupMember:GroupMember',
+        name: 'app1-grp-b',
+        inputs: { groupObjectId: 'grp-b', memberObjectId: 'app1-sp_oid' },
+      },
+    ]);
+  });
 });

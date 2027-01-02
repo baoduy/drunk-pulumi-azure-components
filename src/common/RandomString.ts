@@ -20,11 +20,8 @@ export interface RandomStringArgs extends types.WithVaultInfo {
 export class RandomString extends BaseComponent<RandomStringArgs> {
   public readonly value: pulumi.Output<string>;
 
-  constructor(
-    name: string,
-    args: RandomStringArgs = { length: 25, type: 'string' },
-    opts?: pulumi.ComponentResourceOptions,
-  ) {
+  constructor(name: string, args?: RandomStringArgs, opts?: pulumi.ComponentResourceOptions) {
+    args ??= { length: 25, type: 'string' };
     super(getComponentResourceType('RandomString'), name, args, opts);
 
     const options = args.options || {

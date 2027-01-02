@@ -34,11 +34,11 @@ export type ApimSetResponseBodyType = {
 };
 
 export class ApimPolicyBuilder {
-  private _inboundPolicies: pulumi.Input<string>[] = [];
-  private _outboundPolicies: pulumi.Input<string>[] = [];
+  private readonly _inboundPolicies: pulumi.Input<string>[] = [];
+  private readonly _outboundPolicies: pulumi.Input<string>[] = [];
   private _cors: ApimCorsType | undefined = undefined;
   private _mockResponse: boolean = false;
-  private _clientCertVerification?: ApimClientCertType | undefined;
+  private _clientCertVerification?: ApimClientCertType;
 
   public setBaseUrl(url: pulumi.Input<string>): ApimPolicyBuilder {
     this._inboundPolicies.push(pulumi.interpolate`<set-backend-service base-url="${url}" />`);

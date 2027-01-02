@@ -1,7 +1,7 @@
 import * as app from '@pulumi/azure-native/app';
 import * as inputs from '@pulumi/azure-native/types/input';
 import * as pulumi from '@pulumi/pulumi';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import * as types from '../types';
@@ -213,11 +213,7 @@ export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
         identity:
           enableResourceIdentity || defaultUAssignedId
             ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? app.ManagedServiceIdentityType.SystemAssigned_UserAssigned
-                    : app.ManagedServiceIdentityType.UserAssigned
-                  : app.ManagedServiceIdentityType.SystemAssigned,
+                type: identityType(enableResourceIdentity, Boolean(defaultUAssignedId)),
                 userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
               }
             : undefined,
@@ -322,4 +318,12 @@ export class AppContainer extends BaseResourceComponent<AppContainerArgs> {
       { dependsOn: containerApp, deletedWith: containerApp, parent: this },
     );
   }
+}
+
+/** The identity type: both identities, the user-assigned one only, or the system-assigned one only. */
+function identityType(enableResourceIdentity: boolean | undefined, userAssigned: boolean) {
+  if (!userAssigned) return app.ManagedServiceIdentityType.SystemAssigned;
+  return enableResourceIdentity
+    ? app.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+    : app.ManagedServiceIdentityType.UserAssigned;
 }

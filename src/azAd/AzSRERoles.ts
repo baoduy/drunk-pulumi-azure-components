@@ -228,9 +228,12 @@ export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
       nonProd,
       DEVELOPER_SET,
     );
-    if (nonProd.length === 0) return output;
+    if (nonProd.length > 0) this.grantKeyRead(`${this.name}-${key}`, output.objectId, nonProd);
+    return output;
+  }
 
-    const name = `${this.name}-${key}`;
+  /** The custom key-read role on each of `nonProd` (not empty), assigned to the group `principalId`. */
+  private grantKeyRead(name: string, principalId: pulumi.Input<string>, nonProd: SRESubscription[]) {
     const scopes = nonProd.map((sub) => `/subscriptions/${sub.id}`);
     // custom role names are tenant-unique, so one definition is shared by every non-prod subscription; the name carries
     // its scope subscription, so the replacement a scope change forces (created before the old one is deleted) gets a new one
@@ -249,11 +252,10 @@ export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
       (sub, i) =>
         new auth.RoleAssignment(
           `${name}-${sub.id}-key-read`,
-          { principalId: output.objectId, principalType: 'Group', roleDefinitionId: role.id, scope: scopes[i] },
+          { principalId, principalType: 'Group', roleDefinitionId: role.id, scope: scopes[i] },
           { dependsOn: role, parent: this },
         ),
     );
-    return output;
   }
 
   /** Creates the group and grants it each of `azureRoles` on each of `subscriptions`. */

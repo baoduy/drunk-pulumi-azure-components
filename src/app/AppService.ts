@@ -66,7 +66,7 @@ export enum AppKind {
 }
 
 /** Plan SKU tiers that accept `alwaysOn: true`. */
-const ALWAYS_ON_TIERS = [
+const ALWAYS_ON_TIERS = new Set([
   'Basic',
   'Standard',
   'Premium',
@@ -76,10 +76,17 @@ const ALWAYS_ON_TIERS = [
   'PremiumV4',
   'Isolated',
   'IsolatedV2',
-];
+]);
 
 /** Plan SKU tiers that support zone redundancy. */
-const ZONE_REDUNDANT_TIERS = ['PremiumV2', 'PremiumV3', 'PremiumMV3', 'PremiumV4', 'ElasticPremium', 'IsolatedV2'];
+const ZONE_REDUNDANT_TIERS = new Set([
+  'PremiumV2',
+  'PremiumV3',
+  'PremiumMV3',
+  'PremiumV4',
+  'ElasticPremium',
+  'IsolatedV2',
+]);
 
 /** Azure's minimum instance count for a zone-redundant plan. */
 const ZONE_REDUNDANT_MIN_CAPACITY = 2;
@@ -139,12 +146,12 @@ export class AppService extends BaseResourceComponent<AppServiceArgs> {
         ...args.rsGroup,
         zoneRedundant:
           props.zoneRedundant ??
-          (azureEnv.isPrd && ZONE_REDUNDANT_TIERS.includes(tier) && capacity >= ZONE_REDUNDANT_MIN_CAPACITY),
+          (azureEnv.isPrd && ZONE_REDUNDANT_TIERS.has(tier) && capacity >= ZONE_REDUNDANT_MIN_CAPACITY),
       },
       { dependsOn: opts?.dependsOn, parent: this },
     );
 
-    this.createWebApps(appPlan, azureEnv.isPrd && ALWAYS_ON_TIERS.includes(tier));
+    this.createWebApps(appPlan, azureEnv.isPrd && ALWAYS_ON_TIERS.has(tier));
 
     this.id = appPlan.id;
     this.resourceName = appPlan.name;
@@ -168,11 +175,7 @@ export class AppService extends BaseResourceComponent<AppServiceArgs> {
     const identity =
       enableResourceIdentity || defaultUAssignedId
         ? {
-            type: defaultUAssignedId
-              ? enableResourceIdentity
-                ? web.ManagedServiceIdentityType.SystemAssigned_UserAssigned
-                : web.ManagedServiceIdentityType.UserAssigned
-              : web.ManagedServiceIdentityType.SystemAssigned,
+            type: identityType(enableResourceIdentity, Boolean(defaultUAssignedId)),
             userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
           }
         : undefined;
@@ -208,4 +211,12 @@ export class AppService extends BaseResourceComponent<AppServiceArgs> {
       return app;
     });
   }
+}
+
+/** The identity type: both identities, the user-assigned one only, or the system-assigned one only. */
+function identityType(enableResourceIdentity: boolean | undefined, userAssigned: boolean) {
+  if (!userAssigned) return web.ManagedServiceIdentityType.SystemAssigned;
+  return enableResourceIdentity
+    ? web.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+    : web.ManagedServiceIdentityType.UserAssigned;
 }

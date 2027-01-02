@@ -207,7 +207,7 @@ export const createAzureDevOpsAgentJob = ({
         {
           name: 'organization-url',
           // The agent and the scaler both break on a trailing slash.
-          value: pulumi.output(configuration.organizationUrl).apply((u) => u.replace(/\/+$/, '')),
+          value: pulumi.output(configuration.organizationUrl).apply(trimTrailingSlashes),
         },
       ],
     },
@@ -223,3 +223,10 @@ export const createAzureDevOpsAgentJob = ({
     },
   };
 };
+
+/** `url` without its trailing `/` characters; a loop, not `/\/+$/`, so it runs in linear time. */
+function trimTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (url[end - 1] === '/') end--;
+  return url.slice(0, end);
+}

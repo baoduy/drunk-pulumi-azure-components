@@ -1,0 +1,212 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "How an app role gets its group",
+    "locale": "en",
+    "output": "app-role-groups.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/baoduy/drunk-pulumi-azure-components",
+      "provider": "github",
+      "revision": "10eef7e42dc386d99ddbc5dbd3523a564f1c0839"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "entry",
+      "label": "appRoles entry"
+    },
+    {
+      "id": "group",
+      "label": "Entra ID group"
+    },
+    {
+      "id": "sp",
+      "label": "Service principal"
+    },
+    {
+      "id": "ex",
+      "label": "No group",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "role",
+    "check",
+    "group",
+    "members",
+    "assign",
+    "claim"
+  ],
+  "nodes": [
+    {
+      "id": "role",
+      "lane": "entry",
+      "type": "frontend",
+      "label": "App role",
+      "sublabel": "value, allowedMemberTypes",
+      "sources": [
+        {
+          "path": "src/azAd/AppRegistration.ts",
+          "line": 42
+        },
+        {
+          "path": "src/azAd/AppRegistration.ts",
+          "line": 277
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "lane": "entry",
+      "type": "backend",
+      "label": "Enabled and allows User?",
+      "sublabel": "enabled defaults to true",
+      "sources": [
+        {
+          "path": "src/azAd/AppRegistration.ts",
+          "line": 410
+        }
+      ]
+    },
+    {
+      "id": "group",
+      "lane": "group",
+      "type": "security",
+      "label": "Role group",
+      "sublabel": "ROL <STACK> <NAME>-<VALUE>",
+      "detail": "An AzRole group: security-enabled, not role-assignable, no PIM. Returned in roleGroups keyed by the role value.",
+      "sources": [
+        {
+          "path": "src/azAd/AppRegistration.ts",
+          "line": 413
+        },
+        {
+          "path": "src/azAd/AzRole.ts",
+          "line": 37
+        },
+        {
+          "path": "src/azAd/AzRole.ts",
+          "line": 75
+        }
+      ]
+    },
+    {
+      "id": "members",
+      "lane": "group",
+      "type": "backend",
+      "label": "Members join",
+      "sublabel": "users or service principals",
+      "sources": [
+        {
+          "path": "src/azAd/AppRegistration.ts",
+          "line": 47
+        },
+        {
+          "path": "src/azAd/AzRole.ts",
+          "line": 88
+        }
+      ]
+    },
+    {
+      "id": "assign",
+      "lane": "sp",
+      "type": "security",
+      "label": "App role assignment",
+      "sublabel": "group gets the role",
+      "detail": "One AppRoleAssignment per group, on the app's service principal, for the role's id.",
+      "sources": [
+        {
+          "path": "src/azAd/AppRegistration.ts",
+          "line": 416
+        }
+      ]
+    },
+    {
+      "id": "claim",
+      "lane": "sp",
+      "type": "frontend",
+      "label": "roles claim",
+      "sublabel": "holds the role value",
+      "sources": [
+        {
+          "path": "src/azAd/AppRegistration.ts",
+          "line": 42
+        },
+        {
+          "path": "src/azAd/AppRegistration.ts",
+          "line": 416
+        }
+      ]
+    },
+    {
+      "id": "none",
+      "lane": "ex",
+      "type": "external",
+      "label": "No group, no assignment",
+      "sublabel": "Application-only or disabled",
+      "sources": [
+        {
+          "path": "src/azAd/AppRegistration.ts",
+          "line": 410
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "role",
+      "to": "check",
+      "role": "main"
+    },
+    {
+      "id": "e2",
+      "from": "check",
+      "to": "group",
+      "label": "yes",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e3",
+      "from": "group",
+      "to": "members",
+      "role": "main"
+    },
+    {
+      "id": "e4",
+      "from": "members",
+      "to": "assign",
+      "role": "main"
+    },
+    {
+      "id": "e5",
+      "from": "assign",
+      "to": "claim",
+      "label": "sign-in",
+      "role": "main"
+    },
+    {
+      "id": "e6",
+      "from": "check",
+      "to": "none",
+      "label": "no",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Also",
+      "items": [
+        "Any app role forces appRoleAssignmentRequired on the service principal.",
+        "The groups outlive the service principal."
+      ]
+    }
+  ]
+}

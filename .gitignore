@@ -1,5 +1,6 @@
 node_modules
 .devcontainer/.env
+.devcontainer/.features.temp.dockerfile
 bin
 .pnpm-store
 .idea

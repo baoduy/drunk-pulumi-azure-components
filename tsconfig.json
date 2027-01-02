@@ -54,6 +54,7 @@
     "src/app/SignalR.ts",
     "src/app/appContainerHelper.ts",
     "src/app/index.ts",
+    "src/azAd/AccessReview.ts",
     "src/azAd/AppRegistration.ts",
     "src/azAd/AzRole.ts",
     "src/azAd/AzSRERoles.ts",

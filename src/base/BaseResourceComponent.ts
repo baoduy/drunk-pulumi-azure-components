@@ -244,7 +244,7 @@ export abstract class BaseResourceComponent<TArgs extends BaseArgs> extends Base
    * Creates a new encryption key in the Azure Key Vault
    * @returns A new EncryptionKey instance if vaultInfo is provided, undefined otherwise
    */
-  protected getEncryptionKey({ name, keySize }: { name?: string; keySize?: 2048 | 3072 | 4096 } = { keySize: 4096 }) {
+  protected getEncryptionKey({ name, keySize }: { name?: string; keySize?: 2048 | 3072 | 4096 } = {}) {
     const vault = this.args.vaultInfo;
     if (!vault) {
       throw new Error(`The VaultInfo is required for encryption key creation in component "${this.type}:${this.name}"`);
@@ -252,7 +252,8 @@ export abstract class BaseResourceComponent<TArgs extends BaseArgs> extends Base
 
     return new EncryptionKey(
       name ? `${this.name}-${name}` : this.name,
-      { vaultInfo: vault, keySize },
+      // No argument at all keeps the 4096 default; a named key with no size leaves it to EncryptionKey, as before.
+      { vaultInfo: vault, keySize: keySize ?? (name ? undefined : 4096) },
       { ...this.childOpts, parent: this },
     );
   }

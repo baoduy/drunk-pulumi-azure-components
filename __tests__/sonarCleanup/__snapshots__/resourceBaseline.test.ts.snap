@@ -710,6 +710,120 @@ return () => provider;
 ]
 `;
 
+exports[`Scenario Outline: Each component creates the same resources as today the "app registration" registers the same resources as today 1`] = `
+[
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "appRoles": [
+        {
+          "allowedMemberTypes": [
+            "User",
+          ],
+          "description": "Payments reader",
+          "displayName": "Payments reader",
+          "id": "00000000-0000-0000-0000-000000000001",
+          "value": "payments.read",
+        },
+      ],
+      "description": "dev-app-payments",
+      "displayName": "dev-app-payments",
+      "optionalClaims": {
+        "accessTokens": [],
+        "idTokens": [],
+        "saml2Tokens": [],
+      },
+      "preventDuplicateNames": true,
+      "signInAudience": "AzureADMyOrg",
+    },
+    "name": "dev-app-payments",
+    "parent": "drunk:azure:AppRegistration::app-payments",
+    "type": "azuread:index/application:Application",
+  },
+  {
+    "dependsOn": [
+      "azuread:index/servicePrincipal:ServicePrincipal::app-payments-sp",
+      "drunk:azure:AzRole::rol-app-payments-payments.read",
+    ],
+    "inputs": {
+      "appRoleId": "00000000-0000-0000-0000-000000000001",
+    },
+    "name": "app-payments-sp-role-payments.read",
+    "parent": "drunk:azure:AppRegistration::app-payments",
+    "type": "azuread:index/appRoleAssignment:AppRoleAssignment",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "assignableToRole": false,
+      "description": "ROL DEV APP-PAYMENTS-PAYMENTS.READ",
+      "displayName": "ROL DEV APP-PAYMENTS-PAYMENTS.READ",
+      "mailEnabled": false,
+      "securityEnabled": true,
+    },
+    "name": "rol-app-payments-payments.read",
+    "parent": "drunk:azure:AzRole::rol-app-payments-payments.read",
+    "type": "azuread:index/group:Group",
+  },
+  {
+    "dependsOn": [
+      "azuread:index/group:Group::rol-app-payments-payments.read",
+    ],
+    "inputs": {
+      "memberObjectId": "member_oid",
+    },
+    "name": "rol-app-payments-payments.read-mb-member_oid",
+    "parent": "drunk:azure:AzRole::rol-app-payments-payments.read",
+    "type": "azuread:index/groupMember:GroupMember",
+  },
+  {
+    "dependsOn": [
+      "azuread:index/application:Application::dev-app-payments",
+    ],
+    "inputs": {
+      "appRoleAssignmentRequired": true,
+      "description": "app-payments",
+    },
+    "name": "app-payments-sp",
+    "parent": "drunk:azure:AppRegistration::app-payments",
+    "type": "azuread:index/servicePrincipal:ServicePrincipal",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "appRoles": [
+        {
+          "allowedMemberTypes": [
+            "User",
+          ],
+          "description": "Payments reader",
+          "displayName": "Payments reader",
+          "id": "00000000-0000-0000-0000-000000000001",
+          "members": [
+            "member_oid",
+          ],
+          "value": "payments.read",
+        },
+      ],
+    },
+    "name": "app-payments",
+    "parent": undefined,
+    "type": "drunk:azure:AppRegistration",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "members": [
+        "member_oid",
+      ],
+    },
+    "name": "rol-app-payments-payments.read",
+    "parent": "drunk:azure:AppRegistration::app-payments",
+    "type": "drunk:azure:AzRole",
+  },
+]
+`;
+
 exports[`Scenario Outline: Each component creates the same resources as today the "container registry" registers the same resources as today 1`] = `
 [
   {
@@ -835,6 +949,230 @@ exports[`Scenario Outline: Each component creates the same resources as today th
 ]
 `;
 
+exports[`Scenario Outline: Each component creates the same resources as today the "group role member" registers the same resources as today 1`] = `
+[
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "groupObjectId": "group_oid",
+      "memberObjectId": "member_oid",
+    },
+    "name": "grm-payments-group-oid-member-oid",
+    "parent": "drunk:azure:GroupRoleMember::grm-payments",
+    "type": "azuread:index/groupMember:GroupMember",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "identity": {
+        "principalId": "member_oid",
+      },
+      "role": {
+        "displayName": "ROL DEV PAYMENTS",
+        "objectId": "group_oid",
+      },
+    },
+    "name": "grm-payments",
+    "parent": undefined,
+    "type": "drunk:azure:GroupRoleMember",
+  },
+]
+`;
+
+exports[`Scenario Outline: Each component creates the same resources as today the "logs" registers the same resources as today 1`] = `
+[
+  {
+    "dependsOn": [
+      "azure-native:storage:StorageAccount::logs-hub",
+    ],
+    "inputs": {
+      "properties": {
+        "isEnabled": true,
+        "malwareScanning": {
+          "onUpload": {
+            "isEnabled": false,
+          },
+        },
+        "overrideSubscriptionLevelSettings": true,
+        "sensitiveDataDiscovery": {
+          "isEnabled": true,
+        },
+      },
+      "resourceId": "logs-hub_id",
+      "settingName": "current",
+    },
+    "name": "logs-hub-defender",
+    "parent": "drunk:azure:StorageAccount::logs-hub",
+    "type": "azure-native:security:DefenderForStorage",
+  },
+  {
+    "dependsOn": [
+      "azure-native:storage:StorageAccount::logs-hub",
+    ],
+    "inputs": {
+      "accountName": "logs-hub",
+      "blobServicesName": "default",
+      "containerDeleteRetentionPolicy": {
+        "days": 7,
+        "enabled": false,
+      },
+      "deleteRetentionPolicy": {
+        "days": 7,
+        "enabled": false,
+      },
+      "isVersioningEnabled": false,
+      "resourceGroupName": "rg",
+    },
+    "name": "logs-hub-blob-properties",
+    "parent": "drunk:azure:StorageAccount::logs-hub",
+    "type": "azure-native:storage:BlobServiceProperties",
+  },
+  {
+    "dependsOn": [
+      "azure-native:storage:StorageAccount::logs-hub",
+    ],
+    "inputs": {
+      "accountName": "logs-hub",
+      "managementPolicyName": "default",
+      "policy": {
+        "rules": [
+          {
+            "definition": {
+              "actions": {
+                "baseBlob": {
+                  "delete": {
+                    "daysAfterCreationGreaterThan": 30,
+                  },
+                },
+                "version": {
+                  "delete": {
+                    "daysAfterCreationGreaterThan": 30,
+                  },
+                },
+              },
+              "filters": {
+                "blobTypes": [
+                  "blockBlob",
+                ],
+              },
+            },
+            "enabled": true,
+            "name": "auto-delete-all-containers",
+            "type": "Lifecycle",
+          },
+        ],
+      },
+      "resourceGroupName": "rg",
+    },
+    "name": "logs-hub-lifecycle",
+    "parent": "drunk:azure:StorageAccount::logs-hub",
+    "type": "azure-native:storage:ManagementPolicy",
+  },
+  {
+    "dependsOn": [],
+    "inputs": {
+      "allowBlobPublicAccess": false,
+      "allowCrossTenantReplication": false,
+      "allowSharedKeyAccess": true,
+      "allowedCopyScope": "AAD",
+      "defaultToOAuthAuthentication": false,
+      "enableHttpsTrafficOnly": true,
+      "encryption": {
+        "keySource": "Microsoft.Storage",
+        "requireInfrastructureEncryption": true,
+      },
+      "keyPolicy": {
+        "keyExpirationPeriodInDays": 365,
+      },
+      "kind": "StorageV2",
+      "location": "eastus",
+      "minimumTlsVersion": "TLS1_2",
+      "networkRuleSet": {
+        "bypass": "AzureServices",
+        "defaultAction": "Allow",
+      },
+      "publicNetworkAccess": "Enabled",
+      "resourceGroupName": "rg",
+      "sku": {
+        "name": "Standard_LRS",
+      },
+    },
+    "name": "logs-hub",
+    "parent": "drunk:azure:StorageAccount::logs-hub",
+    "type": "azure-native:storage:StorageAccount",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "rsGroup": {
+        "location": "eastus",
+        "resourceGroupName": "rg",
+      },
+      "storage": {
+        "defender": {
+          "enabled": true,
+        },
+        "enabled": true,
+        "network": {
+          "bypass": "AzureServices",
+        },
+      },
+    },
+    "name": "logs-hub",
+    "parent": undefined,
+    "type": "drunk:azure:Logs",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "allowBlobPublicAccess": false,
+      "allowSharedKeyAccess": true,
+      "defender": {
+        "enabled": true,
+      },
+      "network": {
+        "bypass": "AzureServices",
+      },
+      "policies": {
+        "defaultManagementPolicyRules": [
+          {
+            "definition": {
+              "actions": {
+                "baseBlob": {
+                  "delete": {
+                    "daysAfterCreationGreaterThan": 30,
+                  },
+                },
+                "version": {
+                  "delete": {
+                    "daysAfterCreationGreaterThan": 30,
+                  },
+                },
+              },
+              "filters": {
+                "blobTypes": [
+                  "blockBlob",
+                ],
+              },
+            },
+            "enabled": true,
+            "name": "auto-delete-all-containers",
+            "type": "Lifecycle",
+          },
+        ],
+      },
+      "rsGroup": {
+        "location": "eastus",
+        "resourceGroupName": "rg",
+      },
+    },
+    "name": "logs-hub",
+    "parent": "drunk:azure:Logs::logs-hub",
+    "type": "drunk:azure:StorageAccount",
+  },
+]
+`;
+
 exports[`Scenario Outline: Each component creates the same resources as today the "storage account" registers the same resources as today 1`] = `
 [
   {
@@ -902,6 +1240,591 @@ exports[`Scenario Outline: Each component creates the same resources as today th
     "name": "stghub",
     "parent": undefined,
     "type": "drunk:azure:StorageAccount",
+  },
+]
+`;
+
+exports[`Scenario Outline: Each component creates the same resources as today the "virtual machine" registers the same resources as today 1`] = `
+[
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "hardwareProfile": {
+        "vmSize": "Standard_D4ps_v6",
+      },
+      "location": "eastus",
+      "networkProfile": {
+        "networkInterfaces": [
+          {
+            "id": "vm-hub_id",
+            "primary": true,
+          },
+        ],
+      },
+      "osProfile": {
+        "adminUsername": "vm-hub-admin-undefin",
+      },
+      "resourceGroupName": "rg",
+      "securityProfile": {
+        "encryptionAtHost": true,
+        "securityType": "TrustedLaunch",
+        "uefiSettings": {
+          "secureBootEnabled": true,
+          "vTpmEnabled": true,
+        },
+      },
+      "storageProfile": {
+        "dataDisks": [],
+        "imageReference": {
+          "offer": "ubuntu-24_04-lts",
+          "publisher": "canonical",
+          "sku": "server-arm64",
+          "version": "latest",
+        },
+        "osDisk": {
+          "createOption": "FromImage",
+          "encryptionSettings": {
+            "diskEncryptionKey": {
+              "secretUrl": "undefined/secrets/csp:VaultKeys:vm-hub-disk-encryptKey/undefined",
+              "sourceVault": {
+                "id": "vault_id",
+              },
+            },
+            "enabled": true,
+            "keyEncryptionKey": {
+              "keyUrl": "undefined/keys/csp:VaultKeys:vm-hub-key-encryptKey/undefined",
+              "sourceVault": {
+                "id": "vault_id",
+              },
+            },
+          },
+          "managedDisk": {
+            "storageAccountType": "StandardSSD_LRS",
+          },
+        },
+      },
+    },
+    "name": "vm-hub",
+    "parent": "drunk:azure:VirtualMachine::vm-hub",
+    "type": "azure-native:compute:VirtualMachine",
+  },
+  {
+    "dependsOn": [
+      "azure-native:compute:VirtualMachine::vm-hub",
+      "azure-native:maintenance:MaintenanceConfiguration::vm-hub-maintenance",
+    ],
+    "inputs": {
+      "location": "eastus",
+      "maintenanceConfigurationId": "vm-hub-maintenance_id",
+      "providerName": "Microsoft.Compute",
+      "resourceGroupName": "rg",
+      "resourceId": "vm-hub_id",
+      "resourceName": "vm-hub",
+      "resourceType": "virtualMachines",
+    },
+    "name": "vm-hub-maintenance-assignment",
+    "parent": "drunk:azure:VirtualMachine::vm-hub",
+    "type": "azure-native:maintenance:ConfigurationAssignment",
+  },
+  {
+    "dependsOn": [
+      "azure-native:compute:VirtualMachine::vm-hub",
+    ],
+    "inputs": {
+      "duration": "08:00",
+      "extensionProperties": {
+        "InGuestPatchMode": "User",
+      },
+      "location": "eastus",
+      "maintenanceScope": "OSImage",
+      "recurEvery": "1Week Saturday,Sunday",
+      "resourceGroupName": "rg",
+      "startDateTime": "2027-01-03 00:00",
+      "timeZone": "Singapore Standard Time",
+      "visibility": "Custom",
+    },
+    "name": "vm-hub-maintenance",
+    "parent": "drunk:azure:VirtualMachine::vm-hub",
+    "type": "azure-native:maintenance:MaintenanceConfiguration",
+  },
+  {
+    "dependsOn": [],
+    "inputs": {
+      "ipConfigurations": [
+        {
+          "name": "ipconfig",
+          "primary": true,
+          "subnet": {
+            "id": "subnet_id",
+          },
+        },
+      ],
+      "location": "eastus",
+      "nicType": "Standard",
+      "resourceGroupName": "rg",
+    },
+    "name": "vm-hub",
+    "parent": "drunk:azure:VirtualMachine::vm-hub",
+    "type": "azure-native:network:NetworkInterface",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "contentType": "VirtualMachine vm-hub",
+      "name": "vm-hub-login",
+      "value": {
+        "4dabf18193072939515e22adb298388d": "1b47061264138c4ac30d75fd1eb44270",
+        "value": "vm-hub-admin-undefin",
+      },
+      "vaultName": "vault",
+    },
+    "name": "vm-hub-login",
+    "parent": "drunk:azure:VaultSecret::vm-hub-login",
+    "type": "drunk-pulumi:vault:VaultSecretResourceMock",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "contentType": "VirtualMachine vm-hub",
+      "name": "vm-hub-pass",
+      "value": {
+        "4dabf18193072939515e22adb298388d": "1b47061264138c4ac30d75fd1eb44270",
+        "value": null,
+      },
+      "vaultName": "vault",
+    },
+    "name": "vm-hub-pass",
+    "parent": "drunk:azure:VaultSecret::vm-hub-pass",
+    "type": "drunk-pulumi:vault:VaultSecretResourceMock",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "vaultInfo": {
+        "id": "vault_id",
+        "resourceGroupName": "rg",
+        "resourceName": "vault",
+      },
+    },
+    "name": "vm-hub-disk",
+    "parent": "drunk:azure:VirtualMachine::vm-hub",
+    "type": "drunk:azure:EncryptionKey",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "vaultInfo": {
+        "id": "vault_id",
+        "resourceGroupName": "rg",
+        "resourceName": "vault",
+      },
+    },
+    "name": "vm-hub-key",
+    "parent": "drunk:azure:VirtualMachine::vm-hub",
+    "type": "drunk:azure:EncryptionKey",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "length": 20,
+      "options": {
+        "special": false,
+      },
+      "policy": "yearly",
+    },
+    "name": "vm-hub",
+    "parent": "drunk:azure:VirtualMachine::vm-hub",
+    "type": "drunk:azure:RandomPassword",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "length": 6,
+      "type": "string",
+    },
+    "name": "vm-hub",
+    "parent": "drunk:azure:VirtualMachine::vm-hub",
+    "type": "drunk:azure:RandomString",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "contentType": "VirtualMachine vm-hub",
+      "value": {
+        "4dabf18193072939515e22adb298388d": "1b47061264138c4ac30d75fd1eb44270",
+        "value": "vm-hub-admin-undefin",
+      },
+      "vaultInfo": {
+        "id": "vault_id",
+        "resourceGroupName": "rg",
+        "resourceName": "vault",
+      },
+    },
+    "name": "vm-hub-login",
+    "parent": "drunk:azure:VaultSecrets::vm-hub",
+    "type": "drunk:azure:VaultSecret",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "contentType": "VirtualMachine vm-hub",
+      "value": {
+        "4dabf18193072939515e22adb298388d": "1b47061264138c4ac30d75fd1eb44270",
+        "value": null,
+      },
+      "vaultInfo": {
+        "id": "vault_id",
+        "resourceGroupName": "rg",
+        "resourceName": "vault",
+      },
+    },
+    "name": "vm-hub-pass",
+    "parent": "drunk:azure:VaultSecrets::vm-hub",
+    "type": "drunk:azure:VaultSecret",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "secrets": {
+        "4dabf18193072939515e22adb298388d": "1b47061264138c4ac30d75fd1eb44270",
+        "value": {
+          "login": {
+            "contentType": "VirtualMachine vm-hub",
+            "value": "vm-hub-admin-undefin",
+          },
+          "pass": {
+            "contentType": "VirtualMachine vm-hub",
+            "value": null,
+          },
+        },
+      },
+      "vaultInfo": {
+        "id": "vault_id",
+        "resourceGroupName": "rg",
+        "resourceName": "vault",
+      },
+    },
+    "name": "vm-hub",
+    "parent": "drunk:azure:VirtualMachine::vm-hub",
+    "type": "drunk:azure:VaultSecrets",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "enableEncryption": true,
+      "network": {
+        "subnetId": "subnet_id",
+      },
+      "rsGroup": {
+        "location": "eastus",
+        "resourceGroupName": "rg",
+      },
+      "vaultInfo": {
+        "id": "vault_id",
+        "resourceGroupName": "rg",
+        "resourceName": "vault",
+      },
+    },
+    "name": "vm-hub",
+    "parent": undefined,
+    "type": "drunk:azure:VirtualMachine",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "__provider": "exports.handler = __f0;
+
+var __provider_proto = {};
+Object.defineProperty(__f1, "prototype", { value: __provider_proto });
+Object.defineProperty(__provider_proto, "constructor", { configurable: true, writable: true, value: __f1 });
+Object.defineProperty(__provider_proto, "create", { configurable: true, writable: true, value: __f2 });
+Object.defineProperty(__provider_proto, "diff", { configurable: true, writable: true, value: __f3 });
+Object.defineProperty(__provider_proto, "update", { configurable: true, writable: true, value: __f4 });
+Object.defineProperty(__provider_proto, "delete", { configurable: true, writable: true, value: __f5 });
+var __provider = Object.create(__provider_proto);
+__provider.name = "vm-hub-disk-encryptKey";
+
+function __f1(__0) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return function /*constructor*/(name) {
+        this.name = name;
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+const KeyVaultBase_1 = require("@drunk-pulumi/azure-providers/AzBase/KeyVaultBase.js");
+const Helpers_1 = require("@drunk-pulumi/azure-providers/AzBase/Helpers.js");
+
+function __f2(__0) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return async function /*create*/(props, forceUpdate = false) {
+        const client = (0, KeyVaultBase_1.default)(props.vaultName);
+        let key;
+        //Key is existed
+        if (!forceUpdate && (await client.checkKeyExist(props.name))) {
+            key = await client.getKey(props.name);
+        }
+        //Create/Update a the key
+        else
+            key = await client.createRsaKey(props.name, props.key);
+        //Await and re-load
+        if (!key) {
+            key = await (0, Helpers_1.waitAndRetry)(() => client.getKey(props.name));
+        }
+        return {
+            id: key.id ?? key.properties.id,
+            outs: {
+                key: props.key,
+                id: key.id ?? key.properties.id,
+                name: key.name,
+                vaultName: props.vaultName,
+                vaultUrl: key.properties.vaultUrl,
+                version: key.properties.version,
+            },
+        };
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+
+function __f3(__0, __1, __2) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return async function /*diff*/(_id, olds, news) {
+        return (0, Helpers_1.diffProps)(olds, news, {
+            replaceKeys: ['name', 'vaultName'],
+            outputKeys: ['id', 'version', 'vaultUrl'],
+        });
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+
+function __f4(__0, __1, __2) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return async function /*update*/(id, olds, news) {
+        const forceUpdate = olds.key?.keySize &&
+            news.key.keySize &&
+            olds.key.keySize !== news.key.keySize;
+        return await this.create(news, forceUpdate);
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+
+function __f5(__0, __1) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return async function /*delete*/(id, props) {
+        if (!props || !props.vaultName) {
+            console.error(\`\${this.name} - vaultName is undefined.\`);
+            return;
+        }
+        const client = (0, KeyVaultBase_1.default)(props.vaultName);
+        return client.deleteKey(props.name);
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+
+function __f0() {
+  return (function() {
+    with({ provider: __provider, this: undefined, arguments: undefined }) {
+
+return () => provider;
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+",
+      "key": {
+        "keySize": 4096,
+      },
+      "name": "vm-hub-disk-encryptKey",
+      "vaultName": "vault",
+    },
+    "name": "csp:VaultKeys:vm-hub-disk-encryptKey",
+    "parent": "drunk:azure:EncryptionKey::vm-hub-disk",
+    "type": "pulumi-nodejs:dynamic:Resource",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "__provider": "exports.handler = __f0;
+
+var __provider_proto = {};
+Object.defineProperty(__f1, "prototype", { value: __provider_proto });
+Object.defineProperty(__provider_proto, "constructor", { configurable: true, writable: true, value: __f1 });
+Object.defineProperty(__provider_proto, "create", { configurable: true, writable: true, value: __f2 });
+Object.defineProperty(__provider_proto, "diff", { configurable: true, writable: true, value: __f3 });
+Object.defineProperty(__provider_proto, "update", { configurable: true, writable: true, value: __f4 });
+Object.defineProperty(__provider_proto, "delete", { configurable: true, writable: true, value: __f5 });
+var __provider = Object.create(__provider_proto);
+__provider.name = "vm-hub-key-encryptKey";
+
+function __f1(__0) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return function /*constructor*/(name) {
+        this.name = name;
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+const KeyVaultBase_1 = require("@drunk-pulumi/azure-providers/AzBase/KeyVaultBase.js");
+const Helpers_1 = require("@drunk-pulumi/azure-providers/AzBase/Helpers.js");
+
+function __f2(__0) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return async function /*create*/(props, forceUpdate = false) {
+        const client = (0, KeyVaultBase_1.default)(props.vaultName);
+        let key;
+        //Key is existed
+        if (!forceUpdate && (await client.checkKeyExist(props.name))) {
+            key = await client.getKey(props.name);
+        }
+        //Create/Update a the key
+        else
+            key = await client.createRsaKey(props.name, props.key);
+        //Await and re-load
+        if (!key) {
+            key = await (0, Helpers_1.waitAndRetry)(() => client.getKey(props.name));
+        }
+        return {
+            id: key.id ?? key.properties.id,
+            outs: {
+                key: props.key,
+                id: key.id ?? key.properties.id,
+                name: key.name,
+                vaultName: props.vaultName,
+                vaultUrl: key.properties.vaultUrl,
+                version: key.properties.version,
+            },
+        };
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+
+function __f3(__0, __1, __2) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return async function /*diff*/(_id, olds, news) {
+        return (0, Helpers_1.diffProps)(olds, news, {
+            replaceKeys: ['name', 'vaultName'],
+            outputKeys: ['id', 'version', 'vaultUrl'],
+        });
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+
+function __f4(__0, __1, __2) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return async function /*update*/(id, olds, news) {
+        const forceUpdate = olds.key?.keySize &&
+            news.key.keySize &&
+            olds.key.keySize !== news.key.keySize;
+        return await this.create(news, forceUpdate);
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+
+function __f5(__0, __1) {
+  return (function() {
+    with({ this: undefined, arguments: undefined }) {
+
+return async function /*delete*/(id, props) {
+        if (!props || !props.vaultName) {
+            console.error(\`\${this.name} - vaultName is undefined.\`);
+            return;
+        }
+        const client = (0, KeyVaultBase_1.default)(props.vaultName);
+        return client.deleteKey(props.name);
+    };
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+
+function __f0() {
+  return (function() {
+    with({ provider: __provider, this: undefined, arguments: undefined }) {
+
+return () => provider;
+
+    }
+  }).apply(undefined, undefined).apply(this, arguments);
+}
+",
+      "key": {
+        "keySize": 4096,
+      },
+      "name": "vm-hub-key-encryptKey",
+      "vaultName": "vault",
+    },
+    "name": "csp:VaultKeys:vm-hub-key-encryptKey",
+    "parent": "drunk:azure:EncryptionKey::vm-hub-key",
+    "type": "pulumi-nodejs:dynamic:Resource",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "keepers": {
+        "keepKey": "2027",
+      },
+      "length": 20,
+      "minLower": 2,
+      "minNumeric": 2,
+      "minSpecial": 0,
+      "minUpper": 2,
+      "overrideSpecial": "",
+      "special": false,
+    },
+    "name": "vm-hub",
+    "parent": "drunk:azure:RandomPassword::vm-hub",
+    "type": "random:index/randomPassword:RandomPassword",
+  },
+  {
+    "dependsOn": undefined,
+    "inputs": {
+      "length": 6,
+      "lower": true,
+      "minLower": 2,
+      "minNumeric": 2,
+      "minSpecial": 0,
+      "minUpper": 2,
+      "numeric": true,
+      "special": false,
+      "upper": true,
+    },
+    "name": "vm-hub",
+    "parent": "drunk:azure:RandomString::vm-hub",
+    "type": "random:index/randomString:RandomString",
   },
 ]
 `;

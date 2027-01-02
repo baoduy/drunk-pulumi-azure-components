@@ -9,6 +9,15 @@ import { <ComponentName> } from '@drunk-pulumi/azure-components/<module>';
 > **Status:** stable | deprecated — use [<Replacement>](../<module>/<Replacement>.md) instead
 > **Also created by:** `AppResources.<key>` | `ResourceBuilder.<key>Create` | standalone only
 
+> **Output blocks.** Every sample that creates a component — the Quick start, the Production example, "Through AppResources / ResourceBuilder" and every scenario — is followed by an **Output** block: a `json` code block with what that sample's `getOutputs()` returns for that exact configuration, with the same property names and nesting as the code.
+>
+> - Ids are placeholders: `<client id>`, `<tenant id>`, `<group object id>`, `<resource id>`….
+> - Derived names show the real value the code produces for the sample: a group's `displayName` such as `ROL DEV BILLING-API-READER`, a `vaultSecrets` key such as `client-id`.
+> - Secret values are shown as `"[secret]"`.
+> - Properties that are `undefined` for that configuration are left out.
+> - When a component creates another component (an `AppRegistration`, a group), its block shows the component's own `getOutputs()`, including the part it exposes for the inner one, never the inner component's output on its own.
+> - When a sample creates the component through `AppResources`, show the component's entry of the `AppResources` outputs (for example `{ "<key>": { … } }`).
+
 ## 🚀 Quick start
 
 The smallest set of inputs that deploys in a dev stack.
@@ -27,6 +36,16 @@ const x = new <ComponentName>('<name>', {
 export const outputs = x.getOutputs();
 ```
 
+**Output:**
+
+```json
+{
+  "id": "<resource id>",
+  "resourceName": "<resource name>",
+  "resourceGroupName": "<resource group name>"
+}
+```
+
 ## 🏭 Production example
 
 A configuration that passes every prd check. Add a comment on each line that exists because of prd.
@@ -37,6 +56,16 @@ const x = new <ComponentName>('<name>', {
   enableEncryption: true,    // CMK key in the vault
   network: { privateLink: { subnetInfo: { subnetId: '<subnet id>' } } }, // prd: no public access
 });
+```
+
+**Output:**
+
+```json
+{
+  "id": "<resource id>",
+  "resourceName": "<resource name>",
+  "resourceGroupName": "<resource group name>"
+}
 ```
 
 ## 🧩 Through AppResources / ResourceBuilder
@@ -50,6 +79,18 @@ new AppResources('my-stack', {
 });
 ```
 
+**Output** (the component's entry of the `AppResources` outputs):
+
+```json
+{
+  "<key>": {
+    "id": "<resource id>",
+    "resourceName": "<resource name>",
+    "resourceGroupName": "<resource group name>"
+  }
+}
+```
+
 ## ⚙️ Inputs
 
 Only the inputs this component adds. Shared inputs (`rsGroup`, `groupRoles`, `vaultInfo`, `enableResourceIdentity`, `defaultUAssignedId`, `enableEncryption`) are on the [Common inputs](../types.md) page.
@@ -61,7 +102,7 @@ Only the inputs this component adds. Shared inputs (`rsGroup`, `groupRoles`, `va
 
 ## 📤 Outputs
 
-What `getOutputs()` returns, plus any other public properties.
+What `getOutputs()` returns, plus any other public properties. The Output blocks under the samples show the same properties with example values.
 
 | Property | Type | Notes |
 |---|---|---|

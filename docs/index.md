@@ -44,6 +44,7 @@ Documentation for the npm package `@drunk-pulumi/azure-components`: one page per
 - [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) — the identity a pipeline runs Pulumi deployments as.
 - [InfraRoles](azAd/InfraRoles.md) — the SRE and MDM groups from one set of inputs.
 - [MDMRoles](azAd/MDMRoles.md) — the MDM `ROL INFRA` groups and Intune roles.
+- [ReadOnlyAgentApp](azAd/ReadOnlyAgentApp.md) — a read-only Entra ID app for a monitoring agent, with a fixed set of Graph and Azure read grants.
 - [RoleAssignment](azAd/RoleAssignment.md) — one Azure role, by name, to one principal.
 - [UserAssignedIdentity](azAd/UserAssignedIdentity.md) — an Azure user-assigned managed identity, with optional federated credentials and group memberships.
 

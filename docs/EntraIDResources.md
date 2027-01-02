@@ -50,6 +50,63 @@ const apps = new EntraIDResources('my-stack-apps', {
 export const outputs = { entra: entra.getOutputs(), apps: apps.getOutputs() };
 ```
 
+**Output** (stack `dev`):
+
+```json
+{
+  "entra": {
+    "groups": {
+      "ops": {
+        "objectId": "<group object id>",
+        "displayName": "ROL DEV OPS"
+      }
+    },
+    "groupRoles": {
+      "env": {
+        "contributor": {
+          "objectId": "<group object id>",
+          "displayName": "ROL DEV ENV CONTRIBUTOR"
+        },
+        "readOnly": {
+          "objectId": "<group object id>",
+          "displayName": "ROL DEV ENV READONLY"
+        }
+      }
+    },
+    "appRegistrations": {},
+    "pulumiDeployers": {},
+    "readOnlyAgents": {}
+  },
+  "apps": {
+    "groups": {},
+    "groupRoles": {},
+    "appRegistrations": {
+      "api": {
+        "tenantId": "<tenant id>",
+        "clientId": "<client id>",
+        "servicePrincipalId": "<service principal id>",
+        "vaultSecrets": {
+          "client-id": {
+            "id": "<secret id>",
+            "vaultUrl": "<vault url>",
+            "version": "<secret version>"
+          },
+          "principal-id": {
+            "id": "<secret id>",
+            "vaultUrl": "<vault url>",
+            "version": "<secret version>"
+          }
+        },
+        "applicationId": "<application id>",
+        "roleGroups": {}
+      }
+    },
+    "pulumiDeployers": {},
+    "readOnlyAgents": {}
+  }
+}
+```
+
 ## 🏭 Production example
 
 `EntraIDResources` has no prd check of its own. The example adds the infra roles with PIM and a deployer that signs in from GitHub Actions.
@@ -89,6 +146,84 @@ const infra = new EntraIDResources('infra', {
 });
 ```
 
+**Output** of `infra.getOutputs()` (stack `dev`):
+
+```json
+{
+  "groups": {},
+  "groupRoles": {
+    "env": {
+      "contributor": {
+        "objectId": "<group object id>",
+        "displayName": "ROL DEV ENV CONTRIBUTOR"
+      },
+      "readOnly": {
+        "objectId": "<group object id>",
+        "displayName": "ROL DEV ENV READONLY"
+      }
+    }
+  },
+  "appRegistrations": {
+    "api": {
+      "tenantId": "<tenant id>",
+      "clientId": "<client id>",
+      "servicePrincipalId": "<service principal id>",
+      "vaultSecrets": {},
+      "applicationId": "<application id>",
+      "roleGroups": {}
+    }
+  },
+  "infraRoles": {
+    "sre": {
+      "reader": {
+        "objectId": "<group object id>",
+        "displayName": "ROL INFRA AZ-SRE-READER"
+      },
+      "nonProdOperator": {
+        "objectId": "<group object id>",
+        "displayName": "ROL INFRA AZ-SRE-NONPROD-OPERATOR"
+      },
+      "prodOperator": {
+        "objectId": "<group object id>",
+        "displayName": "ROL INFRA AZ-SRE-PROD-OPERATOR"
+      },
+      "platformAdmin": {
+        "objectId": "<group object id>",
+        "displayName": "ROL INFRA AZ-SRE-PLATFORM-ADMIN"
+      },
+      "auditReader": {
+        "objectId": "<group object id>",
+        "displayName": "ROL INFRA SEC-AUDIT-READER"
+      }
+    },
+    "mdm": {
+      "helpdesk": {
+        "objectId": "<group object id>",
+        "displayName": "ROL INFRA MDM-HELPDESK"
+      },
+      "engineer": {
+        "objectId": "<group object id>",
+        "displayName": "ROL INFRA MDM-ENGINEER"
+      },
+      "admin": {
+        "objectId": "<group object id>",
+        "displayName": "ROL INFRA MDM-ADMIN"
+      }
+    }
+  },
+  "pulumiDeployers": {
+    "deployer": {
+      "tenantId": "<tenant id>",
+      "clientId": "<client id>",
+      "applicationId": "<application id>",
+      "servicePrincipalId": "<service principal id>",
+      "vaultSecrets": {}
+    }
+  },
+  "readOnlyAgents": {}
+}
+```
+
 ## ⚙️ Inputs
 
 | Input | Type | Default | What it does |
@@ -99,11 +234,12 @@ const infra = new EntraIDResources('infra', {
 | `appRegistrations.<key>.memberOfGroups` | `string[]` | — | Groups of this component the app's service principal joins: a `groups` key (`'ops'`) or `<groupRoles key>.contributor` / `.readOnly` (`'env.readOnly'`). Added to the app's `memberof`. |
 | `infraRoles` | `InfraRolesArgs` | — | One [InfraRoles](azAd/InfraRoles.md): the SRE and/or MDM groups under their fixed, tenant-wide names. `sre` and `mdm` are each optional; give at least one. |
 | `pulumiDeployers` | `Record<string, InfraPulumiDeployerArgs>` | `{}` | One [InfraPulumiDeployer](azAd/InfraPulumiDeployer.md) per key, with every deployer option: `enableAzureDeployment`, `enableEntraDeployment`, `enableIntuneDeployment` and `enableAccessReviewDeployment` (declares `AccessReview.ReadWrite.All` for [AccessReview](azAd/AccessReview.md); default `false`). `vaultInfo` defaults to the component's. |
+| `readOnlyAgents` | `Record<string, ReadOnlyAgentAppArgs>` | `{}` | One [ReadOnlyAgentApp](azAd/ReadOnlyAgentApp.md) per key. `vaultInfo` defaults to the component's. |
 | `vaultInfo` | `VaultInfoInputs` | — | The vault given to every app registration and deployer that does not name its own. See [Common inputs](types.md). |
 
 ## 📤 Outputs
 
-`getOutputs()` returns the same five properties that are also public on the instance:
+`getOutputs()` returns the same six properties that are also public on the instance:
 
 | Property | Type | Notes |
 |---|---|---|
@@ -112,6 +248,7 @@ const infra = new EntraIDResources('infra', {
 | `appRegistrations` | `Record<string, AppRegistration outputs>` | one per `appRegistrations` key |
 | `infraRoles` | `InfraRoles` outputs \| `undefined` | `sre` / `mdm`, each `undefined` when not given; `undefined` when `infraRoles` is not given |
 | `pulumiDeployers` | `Record<string, InfraPulumiDeployer outputs>` | one per `pulumiDeployers` key |
+| `readOnlyAgents` | `Record<string, ReadOnlyAgentApp outputs>` | one per `readOnlyAgents` key; `{}` when none |
 
 ## 🧱 What it creates
 

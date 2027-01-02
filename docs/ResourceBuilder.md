@@ -46,6 +46,50 @@ const rs = new ResourceBuilder('my-stack', {
 export const outputs = rs.getOutputs();
 ```
 
+**Output** (stack `dev`):
+
+```json
+{
+  "groupRoles": {
+    "contributor": {
+      "objectId": "<group object id>",
+      "displayName": "ROL DEV ENV CONTRIBUTOR"
+    },
+    "readOnly": {
+      "objectId": "<group object id>",
+      "displayName": "ROL DEV ENV READONLY"
+    }
+  },
+  "rsGroup": {
+    "location": "<location>",
+    "resourceGroupName": "<resource group name>"
+  },
+  "vaultInfo": {
+    "resourceGroupName": "<resource group name>",
+    "resourceName": "<vault name>",
+    "id": "<vault id>",
+    "groupRoles": {
+      "contributor": {
+        "objectId": "<group object id>",
+        "displayName": "ROL DEV MY-STACK-KV CONTRIBUTOR"
+      },
+      "readOnly": {
+        "objectId": "<group object id>",
+        "displayName": "ROL DEV MY-STACK-KV READONLY"
+      }
+    }
+  },
+  "defaultUAssignedId": {
+    "id": "<identity id>",
+    "resourceName": "<identity name>",
+    "resourceGroupName": "<resource group name>",
+    "clientId": "<client id>",
+    "principalId": "<principal id>"
+  },
+  "logs": {}
+}
+```
+
 ## 🏭 Production example
 
 `ResourceBuilder` has no prd check of its own; the components it creates do. The Key Vault throws in a prd stack unless it is private-link-only or restricted by IP or VNet rules, and `ResourceBuilder` passes it no network of its own.
@@ -61,6 +105,55 @@ const rs = new ResourceBuilder('my-stack', {
   defaultUAssignedIdCreate: {},
   diskEncryptionCreate: { encryptionType: 'EncryptionAtRestWithPlatformAndCustomerKeys' },
 });
+```
+
+**Output** of `rs.getOutputs()` (stack `prd`):
+
+```json
+{
+  "groupRoles": {
+    "contributor": {
+      "objectId": "<group object id>",
+      "displayName": "ROL PRD ENV CONTRIBUTOR"
+    },
+    "readOnly": {
+      "objectId": "<group object id>",
+      "displayName": "ROL PRD ENV READONLY"
+    }
+  },
+  "rsGroup": {
+    "location": "<location>",
+    "resourceGroupName": "<resource group name>"
+  },
+  "vaultInfo": {
+    "resourceGroupName": "<resource group name>",
+    "resourceName": "<vault name>",
+    "id": "<vault id>",
+    "groupRoles": {
+      "contributor": {
+        "objectId": "<group object id>",
+        "displayName": "ROL PRD MY-STACK-KV CONTRIBUTOR"
+      },
+      "readOnly": {
+        "objectId": "<group object id>",
+        "displayName": "ROL PRD MY-STACK-KV READONLY"
+      }
+    }
+  },
+  "defaultUAssignedId": {
+    "id": "<identity id>",
+    "resourceName": "<identity name>",
+    "resourceGroupName": "<resource group name>",
+    "clientId": "<client id>",
+    "principalId": "<principal id>"
+  },
+  "logs": {},
+  "diskEncryptionSet": {
+    "id": "<disk encryption set id>",
+    "resourceName": "<disk encryption set name>",
+    "resourceGroupName": "<resource group name>"
+  }
+}
 ```
 
 ## ⚙️ Inputs

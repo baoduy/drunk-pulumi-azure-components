@@ -217,19 +217,19 @@ export class Firewall extends BaseResourceComponent<FirewallArgs> {
     const { policy, rsGroup } = this.args;
     if (!policy.rules) return;
 
-    policy.rules
-      .sort((a, b) => a.priority - b.priority)
-      .map(
-        (p) =>
-          new network.FirewallPolicyRuleCollectionGroup(
-            `${this.name}-${p.name}`,
-            {
-              ...rsGroup,
-              ...p,
-              firewallPolicyName: firewallPolicy.name,
-            },
-            { dependsOn: firewallPolicy, parent: this, deletedWith: firewallPolicy },
-          ),
-      );
+    // In place, as before: the caller's array is left sorted.
+    policy.rules.sort((a, b) => a.priority - b.priority);
+    policy.rules.forEach(
+      (p) =>
+        new network.FirewallPolicyRuleCollectionGroup(
+          `${this.name}-${p.name}`,
+          {
+            ...rsGroup,
+            ...p,
+            firewallPolicyName: firewallPolicy.name,
+          },
+          { dependsOn: firewallPolicy, parent: this, deletedWith: firewallPolicy },
+        ),
+    );
   }
 }

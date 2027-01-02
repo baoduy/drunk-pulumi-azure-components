@@ -26,11 +26,7 @@ export class IoTHub extends BaseResourceComponent<IoTHubArgs> {
         identity:
           enableResourceIdentity || defaultUAssignedId
             ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? devices.ResourceIdentityType.SystemAssigned_UserAssigned
-                    : devices.ResourceIdentityType.UserAssigned
-                  : devices.ResourceIdentityType.SystemAssigned,
+                type: identityType(enableResourceIdentity, Boolean(defaultUAssignedId)),
                 userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
               }
             : undefined,
@@ -67,4 +63,12 @@ export class IoTHub extends BaseResourceComponent<IoTHubArgs> {
       resourceGroupName: pulumi.output(this.args.rsGroup.resourceGroupName),
     };
   }
+}
+
+/** The identity type: both identities, the user-assigned one only, or the system-assigned one only. */
+function identityType(enableResourceIdentity: boolean | undefined, userAssigned: boolean) {
+  if (!userAssigned) return devices.ResourceIdentityType.SystemAssigned;
+  return enableResourceIdentity
+    ? devices.ResourceIdentityType.SystemAssigned_UserAssigned
+    : devices.ResourceIdentityType.UserAssigned;
 }

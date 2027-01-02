@@ -416,6 +416,45 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
     );
   }
 
+  // NAP defaults on (mode: 'Auto') only when the engineer set no preference, no declared pool
+  // (cluster-created or extra) autoscales (an autoscaling pool is an engineer-supplied value the
+  // default must not reshape — Azure rejects mode: 'Auto' next to an autoscaling agent pool), and
+  // no disk-encryption set is in play (Azure also rejects mode: 'Auto' alongside
+  // diskEncryptionSetID: azure/aks#5345). An explicit engineer preference is always honoured
+  // verbatim, either way. `enableAutoScaling` is pulumi.Input<boolean>, so a non-literal value
+  // (an Output) can't be compared `=== true`/`=== false` — treat anything but a known `false` as
+  // "can't tell it doesn't autoscale", which suppresses the default rather than misapply it.
+  private getNodeProvisioningProfile(hasDiskEncryptionSet: boolean) {
+    const { features, agentPoolProfiles, extraAgentPoolProfiles } = this.args;
+    if (features?.enableNodeAutoProvisioning === true)
+      return { defaultNodePools: 'Auto' as const, mode: 'Auto' as const };
+
+    const autoScales = (pool: AgentPoolProfile) =>
+      pool.enableAutoScaling !== undefined && pool.enableAutoScaling !== false;
+    const hasAutoScalingPool = [...(agentPoolProfiles ?? []), ...(extraAgentPoolProfiles ?? [])].some(autoScales);
+    if (features?.enableNodeAutoProvisioning === false || hasAutoScalingPool || hasDiskEncryptionSet) return undefined;
+    return { defaultNodePools: 'None' as const, mode: 'Auto' as const };
+  }
+
+  // An explicit tier always wins. Otherwise PRD and every Automatic cluster (Azure preconfigures
+  // Automatic to Standard) get the Standard (SLA-backed) tier, and everything else gets Free.
+  private getDefaultSkuTier() {
+    return azureEnv.isPrd || this.skuName === ccs.ManagedClusterSKUName.Automatic
+      ? ccs.ManagedClusterSKUTier.Standard
+      : ccs.ManagedClusterSKUTier.Free;
+  }
+
+  // platform limit: ccs.ResourceIdentityType has no SystemAssigned_UserAssigned, so with both set the
+  // system identity wins — systemIdentityId and the role grants in assignPermission() need its principalId.
+  private getIdentity() {
+    const { enableResourceIdentity, defaultUAssignedId } = this.args;
+    if (!enableResourceIdentity && !defaultUAssignedId) return undefined;
+    return {
+      type: enableResourceIdentity ? ccs.ResourceIdentityType.SystemAssigned : ccs.ResourceIdentityType.UserAssigned,
+      userAssignedIdentities: !enableResourceIdentity && defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+    };
+  }
+
   private createCluster(appID: AppRegistration, automatic?: ReturnType<typeof checkAutomaticArgs>): AksCluster {
     const {
       rsGroup,
@@ -452,31 +491,9 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
       availabilityZones: zoneHelper.getDefaultZones(pool.availabilityZones),
     }));
 
-    // NAP defaults on (mode: 'Auto') only when the engineer set no preference, no declared pool
-    // (cluster-created or extra) autoscales (an autoscaling pool is an engineer-supplied value the
-    // default must not reshape — Azure rejects mode: 'Auto' next to an autoscaling agent pool), and
-    // no disk-encryption set is in play (Azure also rejects mode: 'Auto' alongside
-    // diskEncryptionSetID: azure/aks#5345). An explicit engineer preference is always honoured
-    // verbatim, either way. `enableAutoScaling` is pulumi.Input<boolean>, so a non-literal value
-    // (an Output) can't be compared `=== true`/`=== false` — treat anything but a known `false` as
-    // "can't tell it doesn't autoscale", which suppresses the default rather than misapply it.
-    const autoScales = (pool: AgentPoolProfile) =>
-      pool.enableAutoScaling !== undefined && pool.enableAutoScaling !== false;
-    const hasAutoScalingPool = [...(agentPoolProfiles ?? []), ...(extraAgentPoolProfiles ?? [])].some(autoScales);
-    const nodeProvisioningProfile =
-      features?.enableNodeAutoProvisioning === true
-        ? { defaultNodePools: 'Auto' as const, mode: 'Auto' as const }
-        : features?.enableNodeAutoProvisioning === false || hasAutoScalingPool || diskEncryptionSet
-          ? undefined
-          : { defaultNodePools: 'None' as const, mode: 'Auto' as const };
+    const nodeProvisioningProfile = this.getNodeProvisioningProfile(Boolean(diskEncryptionSet));
 
-    // An explicit tier always wins. Otherwise PRD and every Automatic cluster (Azure preconfigures
-    // Automatic to Standard) get the Standard (SLA-backed) tier, and everything else gets Free.
-    const tier =
-      sku?.tier ??
-      (azureEnv.isPrd || this.skuName === ccs.ManagedClusterSKUName.Automatic
-        ? ccs.ManagedClusterSKUTier.Standard
-        : ccs.ManagedClusterSKUTier.Free);
+    const tier = sku?.tier ?? this.getDefaultSkuTier();
     const metricsProfile = this.getMetricsProfile(tier);
 
     // The three subnet IDs are Automatic-only inputs and never reach a Base `networkProfile`.
@@ -582,18 +599,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
       dnsPrefix: props.dnsPrefix ?? `${azureEnv.currentEnv}-${this.name}`,
       enableRBAC: true,
 
-      // platform limit: ccs.ResourceIdentityType has no SystemAssigned_UserAssigned, so with both set the
-      // system identity wins — systemIdentityId and the role grants in assignPermission() need its principalId.
-      identity:
-        enableResourceIdentity || defaultUAssignedId
-          ? {
-              type: enableResourceIdentity
-                ? ccs.ResourceIdentityType.SystemAssigned
-                : ccs.ResourceIdentityType.UserAssigned,
-              userAssignedIdentities:
-                !enableResourceIdentity && defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-            }
-          : undefined,
+      identity: this.getIdentity(),
 
       //identityProfile: {},
 
@@ -861,7 +867,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
 
       const issuer = aks.oidcIssuerProfile.apply((i) => i?.issuerURL!);
       //ArgoCD Service Accounts Federated Identity Credentials will be created into the AzureAD Identity
-      ['argocd-server'].map(
+      ['argocd-server'].forEach(
         (f) =>
           new azAd.ApplicationFederatedIdentityCredential(
             `${this.name}-federated-${f}`,
@@ -881,7 +887,7 @@ export class AzKubernetes extends BaseResourceComponent<AzKubernetesArgs> {
           ),
       );
       //Other ArgoCD Service Accounts Federated Identity Credentials will be created into the User Assigned Identity
-      ['argocd-repo-server', 'argocd-application-controller'].map(
+      ['argocd-repo-server', 'argocd-application-controller'].forEach(
         (f) =>
           new mid.FederatedIdentityCredential(
             `${this.name}-federated-${f}`,

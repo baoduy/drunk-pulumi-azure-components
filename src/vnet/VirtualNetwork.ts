@@ -138,6 +138,12 @@ export type VnetOutputs = {
   subnets: Record<string, types.ResourceOutputs>;
 };
 
+/** `{ id }` of the resource a subnet links to, unless the subnet opts out of it or there is none. */
+function getSubnetLink(optOut: boolean | undefined, linked: { id: pulumi.Output<string> } | undefined) {
+  if (optOut || !linked) return undefined;
+  return { id: linked.id };
+}
+
 export class Vnet extends BaseResourceComponent<VnetArgs> {
   public readonly basion?: types.ResourceOutputs;
   public readonly securityGroup?: types.ResourceOutputs;
@@ -303,15 +309,17 @@ export class Vnet extends BaseResourceComponent<VnetArgs> {
     const { firewallCreate, rsGroup } = this.args;
     if (firewallCreate?.managementPublicIpAddress) return firewallCreate.managementPublicIpAddress;
 
-    if (firewallCreate?.sku.tier == 'Basic')
-      return (this.ipAddressInstance = new IpAddresses(
+    if (firewallCreate?.sku.tier == 'Basic') {
+      this.ipAddressInstance = new IpAddresses(
         `${this.name}-mag-ip`,
         { sku: { name: 'Standard', tier: 'Regional' }, ipAddresses: [{ name: 'mag-ip' }], rsGroup },
         {
           ...this.childOpts,
           parent: this,
         },
-      )).ipAddresses['mag-ip'];
+      );
+      return this.ipAddressInstance.ipAddresses['mag-ip'];
+    }
   }
 
   private createNatGateway(ipAddresses: types.ResourceInputs[]) {
@@ -526,31 +534,26 @@ export class Vnet extends BaseResourceComponent<VnetArgs> {
     const { rsGroup } = this.args;
     const rs: Record<string, network.Subnet> = {};
 
-    subnets
-      .sort((a, b) => a.subnetName.localeCompare(b.subnetName))
-      .map(
-        (s) =>
-          (rs[s.subnetName] = new network.Subnet(
-            `${this.name}-${s.subnetName}`,
-            {
-              ...s,
-              ...rsGroup,
-              serviceEndpoints: s.serviceEndpoints ? s.serviceEndpoints.map((s) => ({ service: s })) : undefined,
-              virtualNetworkName: vnet.name,
+    // In place, as before: the caller's array is left sorted.
+    subnets.sort((a, b) => a.subnetName.localeCompare(b.subnetName));
+    subnets.forEach((s) => {
+      rs[s.subnetName] = new network.Subnet(
+        `${this.name}-${s.subnetName}`,
+        {
+          ...s,
+          ...rsGroup,
+          serviceEndpoints: s.serviceEndpoints ? s.serviceEndpoints.map((s) => ({ service: s })) : undefined,
+          virtualNetworkName: vnet.name,
 
-              //Not allows outbound by default and it will be controlling by NatGateway or Firewall
-              defaultOutboundAccess: s.defaultOutboundAccess ?? false,
-              routeTable: s.disableRouteTable ? undefined : routeTable ? { id: routeTable.id } : undefined,
-              networkSecurityGroup: s.disableSecurityGroup
-                ? undefined
-                : securityGroup
-                  ? { id: securityGroup.id }
-                  : undefined,
-              natGateway: s.disableNatGateway ? undefined : natGateway ? { id: natGateway.id } : undefined,
-            },
-            { dependsOn: vnet, deleteBeforeReplace: true, parent: this },
-          )),
+          //Not allows outbound by default and it will be controlling by NatGateway or Firewall
+          defaultOutboundAccess: s.defaultOutboundAccess ?? false,
+          routeTable: getSubnetLink(s.disableRouteTable, routeTable),
+          networkSecurityGroup: getSubnetLink(s.disableSecurityGroup, securityGroup),
+          natGateway: getSubnetLink(s.disableNatGateway, natGateway),
+        },
+        { dependsOn: vnet, deleteBeforeReplace: true, parent: this },
       );
+    });
 
     return rs;
   }

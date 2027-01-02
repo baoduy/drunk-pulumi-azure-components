@@ -114,18 +114,7 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
         allowSharedKeyAccess,
         defaultToOAuthAuthentication: allowSharedKeyAccess.apply((allowed) => !allowed),
 
-        identity:
-          // A CMK key without the shared default identity is unwrapped by the resource's own identity.
-          enableResourceIdentity || encryptionKey || defaultUAssignedId
-            ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? storage.IdentityType.SystemAssigned_UserAssigned
-                    : storage.IdentityType.UserAssigned
-                  : storage.IdentityType.SystemAssigned,
-                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-              }
-            : undefined,
+        identity: this.getIdentity(encryptionKey),
 
         keyPolicy: {
           keyExpirationPeriodInDays: policies?.keyExpirationPeriodInDays ?? 365,
@@ -179,7 +168,7 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
 
         //isLocalUserEnabled: false,
         allowedCopyScope: network?.privateLink ? 'PrivateLink' : 'AAD',
-        publicNetworkAccess: network?.publicNetworkAccess ? 'Enabled' : network?.privateLink ? 'Disabled' : 'Enabled',
+        publicNetworkAccess: network?.privateLink && !network.publicNetworkAccess ? 'Disabled' : 'Enabled',
 
         networkRuleSet: {
           bypass: args.network?.bypass ?? 'None',
@@ -242,6 +231,20 @@ export class StorageAccount extends BaseResourceComponent<StorageAccountArgs> {
       resourceGroupName: pulumi.output(this.args.rsGroup.resourceGroupName),
       id: this.id,
     };
+  }
+
+  private getIdentity(encryptionKey: vault.EncryptionKey | undefined) {
+    const { enableResourceIdentity, defaultUAssignedId } = this.args;
+    // A CMK key without the shared default identity is unwrapped by the resource's own identity.
+    if (!enableResourceIdentity && !encryptionKey && !defaultUAssignedId) return undefined;
+
+    let type: storage.IdentityType = storage.IdentityType.SystemAssigned;
+    if (defaultUAssignedId)
+      type = enableResourceIdentity
+        ? storage.IdentityType.SystemAssigned_UserAssigned
+        : storage.IdentityType.UserAssigned;
+
+    return { type, userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined };
   }
 
   /** Write and delete logs of each storage service; read logs and the account itself are not logged. */

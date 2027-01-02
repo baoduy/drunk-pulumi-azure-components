@@ -5,6 +5,7 @@ import * as nw from '@pulumi/azure-native/network';
 import * as inputs from '@pulumi/azure-native/types/input';
 import * as pulumi from '@pulumi/pulumi';
 import { AzRole, RoleAssignment } from '../azAd';
+import { EncryptionKey } from '../vault/EncryptionKey';
 import { VaultSecrets } from '../vault/VaultSecrets';
 import { BaseResourceComponent, CommonBaseArgs } from '../base';
 import * as types from '../types';
@@ -80,6 +81,14 @@ export interface VirtualMachineArgs
   };
 }
 
+/** The identity type for a resource with a user-assigned identity and/or its own system-assigned one. */
+function getIdentityType(userAssigned: boolean, systemAssigned: boolean) {
+  if (!userAssigned) return compute.ResourceIdentityType.SystemAssigned;
+  return systemAssigned
+    ? compute.ResourceIdentityType.SystemAssigned_UserAssigned
+    : compute.ResourceIdentityType.UserAssigned;
+}
+
 export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
   public readonly id: pulumi.Output<string>;
   public readonly resourceName: pulumi.Output<string>;
@@ -131,7 +140,6 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
     const nic = this.createNetworkInterface();
     const credential = this.createCredentials();
 
-    const storageAccountType = storageProfile?.storageAccountType ?? compute.StorageAccountTypes.StandardSSD_LRS;
     const isWindows = Boolean(osProfile?.windowsConfiguration);
     const defaultVmSize = isWindows ? computeHelper.DEFAULT_X64_VM_SIZE : computeHelper.DEFAULT_ARM_VM_SIZE;
 
@@ -181,17 +189,7 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
 
         hardwareProfile,
 
-        identity:
-          enableResourceIdentity || defaultUAssignedId
-            ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? compute.ResourceIdentityType.SystemAssigned_UserAssigned
-                    : compute.ResourceIdentityType.UserAssigned
-                  : compute.ResourceIdentityType.SystemAssigned,
-                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-              }
-            : undefined,
+        identity: this.getIdentity(),
 
         networkProfile: {
           networkInterfaces: [{ id: nic.id, primary: true }],
@@ -235,67 +233,12 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
           osDisk: {
             ...(storageProfile?.osDisk ?? { createOption: compute.DiskCreateOptionTypes.FromImage }),
 
-            encryptionSettings:
-              diskEncryption && keyEncryption
-                ? {
-                    diskEncryptionKey: diskEncryption
-                      ? {
-                          secretUrl: pulumi.interpolate`${diskEncryption.vaultUrl}/secrets/${diskEncryption.keyName}/${diskEncryption.version}`,
-                          sourceVault: {
-                            id: vaultInfo!.id,
-                          },
-                        }
-                      : undefined,
-                    keyEncryptionKey: keyEncryption
-                      ? {
-                          keyUrl: pulumi.interpolate`${keyEncryption.vaultUrl}/keys/${keyEncryption.keyName}/${keyEncryption.version}`,
-                          sourceVault: {
-                            id: vaultInfo!.id,
-                          },
-                        }
-                      : undefined,
-                    enabled: enableEncryption,
-                  }
-                : undefined,
-
-            managedDisk: {
-              diskEncryptionSet:
-                enableEncryption && diskEncryptionSet
-                  ? {
-                      id: diskEncryptionSet.id,
-                    }
-                  : undefined,
-
-              securityProfile: storageProfile?.securityEncryptionType
-                ? {
-                    diskEncryptionSet: enableEncryption && diskEncryptionSet ? { id: diskEncryptionSet.id } : undefined,
-                    securityEncryptionType: storageProfile.securityEncryptionType,
-                  }
-                : undefined,
-              storageAccountType,
-            },
+            encryptionSettings: this.getEncryptionSettings(diskEncryption, keyEncryption),
+            managedDisk: this.getManagedDisk(),
           },
 
           dataDisks: storageProfile?.dataDisks
-            ? storageProfile.dataDisks.map((d) => ({
-                ...d,
-                managedDisk: {
-                  diskEncryptionSet:
-                    enableEncryption && diskEncryptionSet
-                      ? {
-                          id: diskEncryptionSet.id,
-                        }
-                      : undefined,
-                  securityProfile: storageProfile?.securityEncryptionType
-                    ? {
-                        diskEncryptionSet:
-                          enableEncryption && diskEncryptionSet ? { id: diskEncryptionSet.id } : undefined,
-                        securityEncryptionType: storageProfile.securityEncryptionType,
-                      }
-                    : undefined,
-                  storageAccountType,
-                },
-              }))
+            ? storageProfile.dataDisks.map((d) => ({ ...d, managedDisk: this.getManagedDisk() }))
             : [],
         },
       },
@@ -306,6 +249,51 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
     );
 
     return { vm, nic, login: credential.login };
+  }
+
+  private getIdentity() {
+    const { defaultUAssignedId, enableResourceIdentity } = this.args;
+    if (!enableResourceIdentity && !defaultUAssignedId) return undefined;
+    return {
+      type: getIdentityType(Boolean(defaultUAssignedId), Boolean(enableResourceIdentity)),
+      userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
+    };
+  }
+
+  /** Azure Disk Encryption settings: only when both the disk and the key-encryption key exist. */
+  private getEncryptionSettings(diskEncryption?: EncryptionKey, keyEncryption?: EncryptionKey) {
+    const { enableEncryption, vaultInfo } = this.args;
+    if (!diskEncryption || !keyEncryption) return undefined;
+    return {
+      diskEncryptionKey: {
+        secretUrl: pulumi.interpolate`${diskEncryption.vaultUrl}/secrets/${diskEncryption.keyName}/${diskEncryption.version}`,
+        sourceVault: {
+          id: vaultInfo!.id,
+        },
+      },
+      keyEncryptionKey: {
+        keyUrl: pulumi.interpolate`${keyEncryption.vaultUrl}/keys/${keyEncryption.keyName}/${keyEncryption.version}`,
+        sourceVault: {
+          id: vaultInfo!.id,
+        },
+      },
+      enabled: enableEncryption,
+    };
+  }
+
+  /** The managed-disk settings the OS disk and every data disk share. */
+  private getManagedDisk() {
+    const { enableEncryption, diskEncryptionSet, storageProfile } = this.args;
+    return {
+      diskEncryptionSet: enableEncryption && diskEncryptionSet ? { id: diskEncryptionSet.id } : undefined,
+      securityProfile: storageProfile?.securityEncryptionType
+        ? {
+            diskEncryptionSet: enableEncryption && diskEncryptionSet ? { id: diskEncryptionSet.id } : undefined,
+            securityEncryptionType: storageProfile.securityEncryptionType,
+          }
+        : undefined,
+      storageAccountType: storageProfile?.storageAccountType ?? compute.StorageAccountTypes.StandardSSD_LRS,
+    };
   }
 
   private createCredentials() {
@@ -422,9 +410,14 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
     );
 
     // Linux: -L locks the password, -e 1 expires the account so its SSH keys stop working too.
-    const script = isWindows
-      ? pulumi.interpolate`${disable ? 'Disable-LocalUser' : 'Enable-LocalUser'} -Name '${login}' -ErrorAction Stop`
-      : pulumi.interpolate`usermod ${disable ? '-L -e 1' : "-U -e ''"} '${login}'`;
+    let script: pulumi.Output<string>;
+    if (isWindows) {
+      const cmdlet = disable ? 'Disable-LocalUser' : 'Enable-LocalUser';
+      script = pulumi.interpolate`${cmdlet} -Name '${login}' -ErrorAction Stop`;
+    } else {
+      const flags = disable ? '-L -e 1' : "-U -e ''";
+      script = pulumi.interpolate`usermod ${flags} '${login}'`;
+    }
     new compute.VirtualMachineRunCommandByVirtualMachine(
       `${this.name}-local-account`,
       {
@@ -498,7 +491,7 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
   private createExtensions(vm: compute.VirtualMachine) {
     const { rsGroup, extensions } = this.args;
     if (!extensions) return extensions;
-    extensions.map(
+    extensions.forEach(
       (ex) =>
         new compute.VirtualMachineExtension(
           `${this.name}-${ex.name}`,
@@ -523,10 +516,8 @@ export class VirtualMachine extends BaseResourceComponent<VirtualMachineArgs> {
 
     const scope = maintenance?.maintenanceScope ?? mnc.MaintenanceScope.OSImage;
 
-    let duration = '04:00';
-    if (scope === mnc.MaintenanceScope.InGuestPatch) {
-      duration = '04:00';
-    } else if (scope === mnc.MaintenanceScope.OSImage) {
+    let duration = '04:00'; // InGuestPatch and any other scope
+    if (scope === mnc.MaintenanceScope.OSImage) {
       duration = '08:00';
     } else if (scope === mnc.MaintenanceScope.Resource) {
       duration = '05:00';

@@ -37,7 +37,7 @@ export interface DnsZoneArgs extends WithResourceGroupInputs, DnsZoneProps {
 export class DnsZone extends BaseComponent<DnsZoneArgs> {
   public readonly id: pulumi.Output<string>;
   public readonly resourceName: pulumi.Output<string>;
-  private _rsName: string;
+  private readonly _rsName: string;
 
   constructor(name: string, args: DnsZoneArgs, opts?: pulumi.ComponentResourceOptions) {
     super(getComponentResourceType('DnsZone'), name, args, opts);
@@ -46,7 +46,7 @@ export class DnsZone extends BaseComponent<DnsZoneArgs> {
     const { rsGroup, children, ...props } = args;
     const zone = this.createZone(props);
     if (children) {
-      children.map((child) => {
+      children.forEach((child) => {
         this.createZone(child, zone);
       });
     }
@@ -91,8 +91,9 @@ export class DnsZone extends BaseComponent<DnsZoneArgs> {
     zoneLabel?: string,
   ) {
     const group = this.getRsGroupInfo();
+    const zonePart = zoneLabel ? `-${zoneLabel}` : '';
     return new dns.RecordSet(
-      `${this._rsName}${zoneLabel ? `-${zoneLabel}` : ''}-${getDnsRecordName(name)}-${props.recordType}`,
+      `${this._rsName}${zonePart}-${getDnsRecordName(name)}-${props.recordType}`,
       {
         ...props,
         ...group,
@@ -126,7 +127,7 @@ export class DnsZone extends BaseComponent<DnsZoneArgs> {
     );
 
     if (records) {
-      records.map((record) => {
+      records.forEach((record) => {
         this.addRecordSet(zone, record.name, record, parent ? name : undefined);
       });
     }

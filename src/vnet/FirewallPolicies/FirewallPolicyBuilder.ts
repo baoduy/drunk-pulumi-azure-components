@@ -3,9 +3,9 @@ import * as network from '@pulumi/azure-native/network';
 import { RulePolicyArgs } from '../Firewall';
 
 export class FirewallPolicyBuilder {
-  private _natRules: Array<inputs.network.NatRuleArgs> = [];
-  private _netRules: Array<inputs.network.NetworkRuleArgs> = [];
-  private _appRules: Array<inputs.network.ApplicationRuleArgs> = [];
+  private readonly _natRules: Array<inputs.network.NatRuleArgs> = [];
+  private readonly _netRules: Array<inputs.network.NetworkRuleArgs> = [];
+  private readonly _appRules: Array<inputs.network.ApplicationRuleArgs> = [];
 
   public constructor(
     public readonly name: string,

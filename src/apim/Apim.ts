@@ -156,11 +156,7 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
         identity:
           enableResourceIdentity || defaultUAssignedId
             ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? apim.ApimIdentityType.SystemAssigned_UserAssigned
-                    : apim.ApimIdentityType.UserAssigned
-                  : apim.ApimIdentityType.SystemAssigned,
+                type: identityType(enableResourceIdentity, Boolean(defaultUAssignedId)),
 
                 userAssignedIdentities: defaultUAssignedId
                   ? pulumi.output(defaultUAssignedId).apply((d) => ({ [d.id]: {} }))
@@ -204,14 +200,13 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
         //Only support when linking to a virtual network
         //publicIpAddressId: this._apimVnet ? this._ipAddressInstances[this.commonProps.name]?.id : undefined,
         //natGatewayState: this._apimVnet?.enableGateway ? 'Enabled' : 'Disabled',
-        publicNetworkAccess: network?.publicNetworkAccess
-          ? apim.PublicNetworkAccess.Enabled
-          : network?.privateLink
+        publicNetworkAccess:
+          !network?.publicNetworkAccess && network?.privateLink
             ? apim.PublicNetworkAccess.Disabled
             : apim.PublicNetworkAccess.Enabled,
 
         //NATGateway
-        virtualNetworkType: network?.vnetRules?.length ? (network.internal ? 'Internal' : 'External') : 'None',
+        virtualNetworkType: virtualNetworkType(network),
         virtualNetworkConfiguration: network?.vnetRules?.length
           ? {
               subnetResourceId: network.vnetRules[0].subnetId,
@@ -219,12 +214,7 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
           : undefined,
 
         //PRD default zones only on the tiers Azure supports zones on; other tiers keep the caller's zones
-        zones:
-          sku.name == apim.SkuType.Basic || sku.name == apim.SkuType.Consumption
-            ? undefined
-            : ['Premium', 'StandardV2', 'PremiumV2'].includes(sku.name)
-              ? zoneHelper.getDefaultZones(zones)
-              : zones,
+        zones: apimZones(sku.name, zones),
 
         //Only available for Premium
         additionalLocations:
@@ -287,7 +277,7 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
   }
 
   private buildDisableSigIn(service: apim.ApiManagementService) {
-    const { disableSignIn, rsGroup } = this.args;
+    const { disableSignIn } = this.args;
     if (!disableSignIn) return;
 
     //Turn off Sign upsetting
@@ -383,4 +373,24 @@ export class Apim extends BaseResourceComponent<ApimArgs> {
       }),
     );
   }
+}
+
+/** The identity type: both identities, the user-assigned one only, or the system-assigned one only. */
+function identityType(enableResourceIdentity: boolean | undefined, userAssigned: boolean) {
+  if (!userAssigned) return apim.ApimIdentityType.SystemAssigned;
+  return enableResourceIdentity
+    ? apim.ApimIdentityType.SystemAssigned_UserAssigned
+    : apim.ApimIdentityType.UserAssigned;
+}
+
+/** `None` without VNet rules, else injection in `Internal` or `External` mode. */
+function virtualNetworkType(network: ApimArgs['network']) {
+  if (!network?.vnetRules?.length) return 'None';
+  return network.internal ? 'Internal' : 'External';
+}
+
+/** No zones on Basic and Consumption, the PRD default zones on the tiers Azure supports zones on, else the caller's zones. */
+function apimZones(skuName: NonNullable<ApimArgs['sku']>['name'], zones: ApimArgs['zones']) {
+  if (skuName === apim.SkuType.Basic || skuName === apim.SkuType.Consumption) return undefined;
+  return ['Premium', 'StandardV2', 'PremiumV2'].includes(skuName) ? zoneHelper.getDefaultZones(zones) : zones;
 }

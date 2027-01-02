@@ -7,6 +7,14 @@ export interface DiskEncryptionSetArgs extends CommonBaseArgs {
   encryptionType: compute.DiskEncryptionSetType;
 }
 
+/** The identity type for a resource with a user-assigned identity and/or its own system-assigned one. */
+function getIdentityType(userAssigned: boolean, systemAssigned: boolean) {
+  if (!userAssigned) return compute.ResourceIdentityType.SystemAssigned;
+  return systemAssigned
+    ? compute.ResourceIdentityType.SystemAssigned_UserAssigned
+    : compute.ResourceIdentityType.UserAssigned;
+}
+
 export class DiskEncryptionSet extends BaseResourceComponent<DiskEncryptionSetArgs> {
   public readonly id: pulumi.Output<string>;
   public readonly resourceName: pulumi.Output<string>;
@@ -27,11 +35,7 @@ export class DiskEncryptionSet extends BaseResourceComponent<DiskEncryptionSetAr
 
         // It always encrypts with a key, so it always has an identity to unwrap it with.
         identity: {
-          type: defaultUAssignedId
-            ? enableResourceIdentity
-              ? compute.ResourceIdentityType.SystemAssigned_UserAssigned
-              : compute.ResourceIdentityType.UserAssigned
-            : compute.ResourceIdentityType.SystemAssigned,
+          type: getIdentityType(Boolean(defaultUAssignedId), Boolean(enableResourceIdentity)),
           userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
         },
 

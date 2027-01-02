@@ -174,6 +174,17 @@ describe('Firewall — untouched branches (DRK-1852 coverage)', () => {
     });
   });
 
+  // DRK-3118 §6a D2: the sort moved out of the `.sort().map()` chain but stays in place, as before.
+  test("rules: the caller's rule array is left sorted by priority", async () => {
+    const rules = [
+      { name: 'second', priority: 200 },
+      { name: 'first', priority: 100 },
+    ];
+    await deploy({ sku: STANDARD, policy: { rules } });
+
+    expect(rules.map((r) => r.name)).toEqual(['first', 'second']);
+  });
+
   test('no rules: no rule collection group is created', async () => {
     const { ruleGroups } = await deploy({ sku: STANDARD, policy: {} });
 

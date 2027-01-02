@@ -43,20 +43,9 @@ export class AzSearch extends BaseResourceComponent<AzSearchArgs> {
             }
           : undefined,
 
-        // The Free SKU carries no managed identity, so neither flag can turn one on.
-        identity:
-          (enableResourceIdentity || defaultUAssignedId) && props.sku !== search.SkuName.Free
-            ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? search.IdentityType.SystemAssigned_UserAssigned
-                    : search.IdentityType.UserAssigned
-                  : search.IdentityType.SystemAssigned,
-                userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
-              }
-            : undefined,
+        identity: this.getIdentity(),
 
-        publicNetworkAccess: network?.publicNetworkAccess ? 'Enabled' : network?.privateLink ? 'Disabled' : 'Enabled',
+        publicNetworkAccess: network?.privateLink && !network.publicNetworkAccess ? 'Disabled' : 'Enabled',
 
         networkRuleSet: network?.ipRules
           ? {
@@ -82,6 +71,20 @@ export class AzSearch extends BaseResourceComponent<AzSearchArgs> {
       resourceName: this.resourceName,
       resourceGroupName: pulumi.output(this.args.rsGroup.resourceGroupName),
     };
+  }
+
+  private getIdentity() {
+    const { enableResourceIdentity, defaultUAssignedId, sku } = this.args;
+    // The Free SKU carries no managed identity, so neither flag can turn one on.
+    if ((!enableResourceIdentity && !defaultUAssignedId) || sku === search.SkuName.Free) return undefined;
+
+    let type: search.IdentityType = search.IdentityType.SystemAssigned;
+    if (defaultUAssignedId)
+      type = enableResourceIdentity
+        ? search.IdentityType.SystemAssigned_UserAssigned
+        : search.IdentityType.UserAssigned;
+
+    return { type, userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined };
   }
 
   private createPrivateLink(service: search.Service) {

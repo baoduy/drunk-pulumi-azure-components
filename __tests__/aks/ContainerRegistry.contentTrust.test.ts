@@ -1,4 +1,4 @@
-import { withStack, restoreStack } from '../testUtils/pulumiMocks';
+import { withStack, restoreStack, settle, registrationOf } from '../testUtils/pulumiMocks';
 import type { ContainerRegistryArgs } from '../../src/aks/ContainerRegistry';
 
 /**
@@ -73,4 +73,58 @@ describe('DRK-1824 ContainerRegistry — Docker Content Trust is an explicit, de
       expect(inputs.policies).toBeUndefined();
     },
   );
+});
+
+/** DRK-3118: the identity and public-access arms kept their results when the nested ternaries were split out. */
+describe('DRK-3118 ContainerRegistry — identity type and public network access', () => {
+  const ORIGINAL_STACK = process.env.PULUMI_NODEJS_STACK;
+  afterEach(() => restoreStack(ORIGINAL_STACK));
+
+  const uid = { id: 'uid_id', clientId: 'uid_client', principalId: 'uid_principal', resourceName: 'uid' };
+  const privateLink = { subnetInfo: { subnetId: 'pe-subnet' } };
+
+  test('a registry with no identity asked for has no identity', async () => {
+    const inputs = await registryInputs({ sku: 'Basic' });
+    expect(inputs.identity).toBeUndefined();
+  });
+
+  test('a registry with only its own identity is SystemAssigned with no user identities', async () => {
+    const inputs = await registryInputs({ sku: 'Basic', enableResourceIdentity: true });
+    expect(inputs.identity).toEqual({ type: 'SystemAssigned' });
+  });
+
+  test('a registry with only the shared identity is UserAssigned and lists that identity', async () => {
+    const inputs = await registryInputs({ sku: 'Basic', defaultUAssignedId: uid } as any);
+    expect(inputs.identity).toEqual({ type: 'UserAssigned', userAssignedIdentities: { uid_id: {} } });
+  });
+
+  test('a registry with both identities is "SystemAssigned, UserAssigned" and lists the shared identity', async () => {
+    const inputs = await registryInputs({ sku: 'Basic', enableResourceIdentity: true, defaultUAssignedId: uid } as any);
+    expect(inputs.identity).toEqual({
+      type: 'SystemAssigned, UserAssigned',
+      userAssignedIdentities: { uid_id: {} },
+    });
+  });
+
+  test.each([
+    ['no network settings', undefined, 'Enabled'],
+    ['a private link', { privateLink }, 'Disabled'],
+    ['a private link and public access asked for', { privateLink, publicNetworkAccess: true }, 'Enabled'],
+    ['public access asked for', { publicNetworkAccess: true }, 'Enabled'],
+  ])('a registry with %s has public network access %s', async (_, network, expected) => {
+    const { pulumi, ContainerRegistry, captured } = withStack(
+      'dev',
+      (p) => ({ pulumi: p, ContainerRegistry: require('../../src/aks/ContainerRegistry').ContainerRegistry }),
+      // PrivateEndpoint reads customDnsConfigs[].ipAddresses back off its own resource state.
+      (args) =>
+        args.type === 'azure-native:network:PrivateEndpoint'
+          ? { customDnsConfigs: [{ ipAddresses: ['10.0.0.4'] }] }
+          : {},
+    );
+    const acr = new ContainerRegistry('acr1', { ...baseArgs, sku: 'Basic', network });
+    await settle(pulumi, acr.id);
+    expect(registrationOf(captured, 'azure-native:containerregistry:Registry', 'acr1').publicNetworkAccess).toBe(
+      expected,
+    );
+  });
 });

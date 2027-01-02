@@ -12,7 +12,9 @@ export function getSubnetNameFromId(subnetId: string) {
 }
 
 export function getDnsRecordName(recordName: string) {
-  return recordName === '*' ? `all-aRecord` : recordName === '@' ? `root-aRecord` : `${recordName}-aRecord`;
+  if (recordName === '*') return 'all-aRecord';
+  if (recordName === '@') return 'root-aRecord';
+  return `${recordName}-aRecord`;
 }
 
 export enum AzureSubnetNames {

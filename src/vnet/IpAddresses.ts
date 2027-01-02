@@ -53,7 +53,7 @@ export class IpAddresses extends BaseResourceComponent<IpAddressesArgs> {
 
     const prefix = this.createIpPrefix();
 
-    ipAddresses.map((ip) => {
+    ipAddresses.forEach((ip) => {
       const ipAddress = new network.PublicIPAddress(
         `${name}-${ip.name}`,
         {

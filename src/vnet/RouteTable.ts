@@ -41,7 +41,7 @@ export class RouteTable extends BaseComponent<RouteTableArgs> {
     this.id = tb.id;
     this.resourceName = tb.name;
 
-    routes.map((r) => {
+    routes.forEach((r) => {
       this.addRoute(r.name, { ...r, ...rsGroup });
     });
 

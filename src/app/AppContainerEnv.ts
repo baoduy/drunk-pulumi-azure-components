@@ -194,11 +194,7 @@ export class AppContainerEnv extends BaseResourceComponent<AppContainerEnvArgs> 
         identity:
           enableResourceIdentity || defaultUAssignedId
             ? {
-                type: defaultUAssignedId
-                  ? enableResourceIdentity
-                    ? app.ManagedServiceIdentityType.SystemAssigned_UserAssigned
-                    : app.ManagedServiceIdentityType.UserAssigned
-                  : app.ManagedServiceIdentityType.SystemAssigned,
+                type: identityType(enableResourceIdentity, Boolean(defaultUAssignedId)),
                 userAssignedIdentities: defaultUAssignedId ? [defaultUAssignedId.id] : undefined,
               }
             : undefined,
@@ -465,4 +461,12 @@ export class AppContainerEnv extends BaseResourceComponent<AppContainerEnvArgs> 
         ),
     );
   }
+}
+
+/** The identity type: both identities, the user-assigned one only, or the system-assigned one only. */
+function identityType(enableResourceIdentity: boolean | undefined, userAssigned: boolean) {
+  if (!userAssigned) return app.ManagedServiceIdentityType.SystemAssigned;
+  return enableResourceIdentity
+    ? app.ManagedServiceIdentityType.SystemAssigned_UserAssigned
+    : app.ManagedServiceIdentityType.UserAssigned;
 }

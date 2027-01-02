@@ -66,6 +66,8 @@ export class ReadOnlyAgentApp extends BaseComponent<ReadOnlyAgentAppArgs> {
   public readonly clientId: pulumi.Output<string>;
   public readonly applicationId: pulumi.Output<string>;
   public readonly servicePrincipalId: pulumi.Output<string>;
+  /** Where the tenant id and application id are saved; not part of `getOutputs()`. */
+  private readonly vaultSecrets?: ReturnType<VaultSecrets['getOutputs']>;
 
   constructor(name: string, args: ReadOnlyAgentAppArgs = {}, opts?: pulumi.ComponentResourceOptions) {
     super('ReadOnlyAgentApp', name, args, opts);
@@ -115,8 +117,8 @@ export class ReadOnlyAgentApp extends BaseComponent<ReadOnlyAgentAppArgs> {
     this.servicePrincipalId = outputs.servicePrincipalId!;
 
     // AppRegistration saves the client id and principal id; the other two ids go beside them.
-    if (args.vaultInfo)
-      new VaultSecrets(
+    if (args.vaultInfo) {
+      const secrets = new VaultSecrets(
         name,
         {
           vaultInfo: args.vaultInfo,
@@ -127,6 +129,8 @@ export class ReadOnlyAgentApp extends BaseComponent<ReadOnlyAgentAppArgs> {
         },
         { parent: this },
       );
+      this.vaultSecrets = secrets.getOutputs();
+    }
 
     this.registerOutputs();
   }

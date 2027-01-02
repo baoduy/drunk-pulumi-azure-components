@@ -44,7 +44,7 @@ export interface ApplicationAppRole {
    * Members of the role's `AzRole` group: an enabled role that allows `User` gets a group assigned to it.
    * Use users (or service principals), not groups: Entra ID ignores nested groups in app role assignments.
    */
-  members?: AzRoleArgs['members'];
+  members?: NonNullable<AzRoleArgs['members']>;
 }
 
 /** A claim name (emitted as a non-essential claim) or the full Entra ID optional-claim definition. */

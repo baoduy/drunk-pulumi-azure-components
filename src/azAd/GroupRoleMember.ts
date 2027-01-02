@@ -2,7 +2,6 @@ import * as pulumi from '@pulumi/pulumi';
 import { BaseComponent } from '../base';
 import * as azAd from '@pulumi/azuread';
 import { getComponentResourceType } from '../base/helpers';
-import { stackInfo } from '../helpers';
 import { GroupRoleOutput } from '../types';
 
 /**
@@ -26,7 +25,7 @@ export class GroupRoleMember extends BaseComponent<GroupRoleMemberArgs> {
   /** The created GroupMember resource, if any. */
   public readonly groupMember: pulumi.Output<azAd.GroupMember | undefined>;
 
-  constructor(name: string = stackInfo.stack, args: GroupRoleMemberArgs, opts?: pulumi.ComponentResourceOptions) {
+  constructor(name: string, args: GroupRoleMemberArgs, opts?: pulumi.ComponentResourceOptions) {
     super(getComponentResourceType('GroupRoleMember'), name, args, opts);
     const { role, identity } = args;
 

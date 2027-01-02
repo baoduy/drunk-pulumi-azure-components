@@ -1,3 +1,4 @@
+import * as auth from '@pulumi/azure-native/authorization';
 import * as pulumi from '@pulumi/pulumi';
 import { BaseComponent } from '../base';
 import { getComponentResourceType } from '../base/helpers';
@@ -19,6 +20,22 @@ export type { InfraPimGroupArgs, InfraPimSettings } from './helpers/infraRoleGro
 
 const READ_SET = ['Reader', 'Azure Kubernetes Service Cluster User Role', 'Azure Kubernetes Service RBAC Reader'];
 const OPERATE_SET = ['Contributor', 'Azure Kubernetes Service RBAC Cluster Admin', 'Key Vault Secrets Officer'];
+const DEVELOPER_SET = [
+  'Reader',
+  'Key Vault Secrets User',
+  'Azure Kubernetes Service Cluster User Role',
+  'Azure Kubernetes Service RBAC Reader',
+];
+/** Reads the keys `pulumi preview` needs, one action per service the package reads keys of; no write, no delete. */
+const KEY_READ_ACTIONS = [
+  'Microsoft.Cache/redis/listKeys/action',
+  'Microsoft.Cache/redisEnterprise/databases/listKeys/action',
+  'Microsoft.AppConfiguration/configurationStores/ListKeys/action',
+  'Microsoft.SignalRService/SignalR/listkeys/action',
+  'Microsoft.Storage/storageAccounts/listkeys/action',
+  'Microsoft.ServiceBus/namespaces/authorizationRules/listkeys/action',
+  'Microsoft.Search/searchServices/listQueryKeys/action',
+];
 const PROD_OPERATOR_GROUP = 'ROL INFRA AZ-SRE-PROD-OPERATOR';
 
 /** An Azure subscription the SRE groups get their Azure roles on. */
@@ -55,6 +72,12 @@ export interface AzSRERolesArgs {
    * overriding the component-wide ones.
    */
   platformAdmin?: InfraPimGroupArgs;
+  /**
+   * `ROL INFRA AS CODE AZ-DEVELOPER`: its standing members. Optional; left out, the group is not created. It gets
+   * read-only roles plus a custom key-read role on the non-production subscriptions only, enough to run
+   * `pulumi preview`; no PIM, no Entra role.
+   */
+  infraAsCodeDeveloper?: { members?: pulumi.Input<string>[] };
 }
 
 /**
@@ -81,7 +104,7 @@ export function resolveSREPim(args: AzSRERolesArgs): { prodOperator?: PimArgs; p
   };
 }
 
-/** The SRE groups 1, 2, 3, 4 and 8 with their Entra roles, Azure roles per subscription and optional PIM. */
+/** The SRE groups 1, 2, 3, 4 and 8, plus the opt-in infrastructure-as-code developer group, with their Entra roles, Azure roles per subscription and optional PIM. */
 export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
   /** `ROL INFRA AZ-SRE-READER`. */
   public readonly reader: types.AsOutput<types.GroupRoleOutput>;
@@ -93,6 +116,8 @@ export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
   public readonly platformAdmin: types.AsOutput<types.GroupRoleOutput>;
   /** `ROL INFRA SEC-AUDIT-READER`. */
   public readonly auditReader: types.AsOutput<types.GroupRoleOutput>;
+  /** `ROL INFRA AS CODE AZ-DEVELOPER`; `undefined` when `infraAsCodeDeveloper` is not given. */
+  public readonly infraAsCodeDeveloper?: types.AsOutput<types.GroupRoleOutput>;
 
   constructor(name: string, args: AzSRERolesArgs, opts?: pulumi.ComponentResourceOptions) {
     super(getComponentResourceType('AzSRERoles'), name, args, opts);
@@ -170,6 +195,7 @@ export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
       subscriptions,
       ['Reader'],
     );
+    if (args.infraAsCodeDeveloper) this.infraAsCodeDeveloper = this.createDeveloperGroup(args, nonProd);
 
     this.registerOutputs();
   }
@@ -181,7 +207,53 @@ export class AzSRERoles extends BaseComponent<AzSRERolesArgs> {
       prodOperator: this.prodOperator,
       platformAdmin: this.platformAdmin,
       auditReader: this.auditReader,
+      // only when given, so the outputs keep their 5 keys otherwise
+      ...(this.infraAsCodeDeveloper && { infraAsCodeDeveloper: this.infraAsCodeDeveloper }),
     };
+  }
+
+  /** The developer group with {@link DEVELOPER_SET} and the custom key-read role on each of `nonProd`. */
+  private createDeveloperGroup(args: AzSRERolesArgs, nonProd: SRESubscription[]) {
+    const key = 'iac-developer';
+    const output = this.createGroup(
+      key,
+      {
+        displayName: 'ROL INFRA AS CODE AZ-DEVELOPER',
+        description:
+          'Preview infrastructure-as-code changes on the Non-Prod subscription: read Azure resources, AKS and Key Vault secrets, and list the keys a preview reads. No change rights, nothing on Production. Standing membership for developers.',
+        entraRoles: [],
+        owners: args.owners,
+        members: args.infraAsCodeDeveloper?.members,
+      },
+      nonProd,
+      DEVELOPER_SET,
+    );
+    if (nonProd.length === 0) return output;
+
+    const name = `${this.name}-${key}`;
+    const scopes = nonProd.map((sub) => `/subscriptions/${sub.id}`);
+    // custom role names are tenant-unique, so one definition is shared by every non-prod subscription; the name carries
+    // its scope subscription, so the replacement a scope change forces (created before the old one is deleted) gets a new one
+    const role = new auth.RoleDefinition(
+      `${name}-key-read`,
+      {
+        roleName: `Infra As Code Key Reader (${nonProd[0].id})`,
+        description: 'Lists the access keys pulumi preview reads; cannot create, change or delete any resource.',
+        scope: scopes[0],
+        assignableScopes: scopes,
+        permissions: [{ actions: KEY_READ_ACTIONS, notActions: [], dataActions: [], notDataActions: [] }],
+      },
+      { parent: this },
+    );
+    nonProd.forEach(
+      (sub, i) =>
+        new auth.RoleAssignment(
+          `${name}-${sub.id}-key-read`,
+          { principalId: output.objectId, principalType: 'Group', roleDefinitionId: role.id, scope: scopes[i] },
+          { dependsOn: role, parent: this },
+        ),
+    );
+    return output;
   }
 
   /** Creates the group and grants it each of `azureRoles` on each of `subscriptions`. */

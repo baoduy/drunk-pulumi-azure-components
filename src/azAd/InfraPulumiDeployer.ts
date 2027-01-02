@@ -30,6 +30,11 @@ export const INTUNE_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>>
   'DeviceManagementRBAC.ReadWrite.All': 'e330c4f0-4170-414e-a55a-2f022ec2b57b',
 };
 
+/** Microsoft Graph application permission (name → app role id) the access review option declares. */
+export const ACCESS_REVIEW_DEPLOYER_GRAPH_PERMISSIONS: Readonly<Record<string, string>> = {
+  'AccessReview.ReadWrite.All': 'ef5f7d5c-338f-44b0-86c3-351f46c8bb5f',
+};
+
 /**
  * Arguments of {@link InfraPulumiDeployer}. At least one deployment option must be on.
  *
@@ -55,6 +60,11 @@ export interface InfraPulumiDeployerArgs extends Pick<
    * The MDM roles and Infra roles components need this option as well as the Entra one.
    */
   enableIntuneDeployment?: boolean;
+  /**
+   * Declares the Graph permission `AccessReview.ReadWrite.All` ({@link ACCESS_REVIEW_DEPLOYER_GRAPH_PERMISSIONS}) the
+   * access review component needs. Defaults to `false`.
+   */
+  enableAccessReviewDeployment?: boolean;
   /** Extra subscriptions granted `Owner`, after the stack's own. Ignored when the Azure option is off. */
   subscriptionIds?: pulumi.Input<string>[];
   /**
@@ -65,23 +75,29 @@ export interface InfraPulumiDeployerArgs extends Pick<
   roleAssignments?: Array<Pick<RoleAssignmentArgs, 'roleName' | 'scope'>>;
 }
 
-/** The one place the deployment options get their defaults: Entra follows Azure, Intune is off. */
+/** The one place the deployment options get their defaults: Entra follows Azure, Intune and access review are off. */
 function resolveOptions({
   enableAzureDeployment,
   enableEntraDeployment,
   enableIntuneDeployment,
+  enableAccessReviewDeployment,
 }: InfraPulumiDeployerArgs) {
   const azure = enableAzureDeployment ?? true;
-  return { azure, entra: enableEntraDeployment ?? azure, intune: enableIntuneDeployment ?? false };
+  return {
+    azure,
+    entra: enableEntraDeployment ?? azure,
+    intune: enableIntuneDeployment ?? false,
+    accessReview: enableAccessReviewDeployment ?? false,
+  };
 }
 
 /**
- * Throws the error {@link InfraPulumiDeployer} `name` would throw for `args`: all three deployment options off.
+ * Throws the error {@link InfraPulumiDeployer} `name` would throw for `args`: all four deployment options off.
  * Creates nothing.
  */
 export function assertInfraPulumiDeployerArgs(name: string, args: InfraPulumiDeployerArgs): void {
-  const { azure, entra, intune } = resolveOptions(args);
-  if (!azure && !entra && !intune)
+  const { azure, entra, intune, accessReview } = resolveOptions(args);
+  if (!azure && !entra && !intune && !accessReview)
     throw new Error(
       `InfraPulumiDeployer '${name}': enableAzureDeployment, enableEntraDeployment and enableIntuneDeployment are all off; turn on at least one.`,
     );
@@ -90,7 +106,8 @@ export function assertInfraPulumiDeployerArgs(name: string, args: InfraPulumiDep
 /**
  * The Entra ID identity a pipeline signs in as to run Pulumi deployments.
  *
- * The Azure option grants `Owner`; the Entra and Intune options declare Graph permissions, in any combination.
+ * The Azure option grants `Owner`; the Entra, Intune and access review options declare Graph permissions, in any
+ * combination.
  * With no Graph permission the application declares no API permission at all.
  * The Graph permissions are only declared: a Global Administrator must grant admin consent after the first deploy
  * and again whenever the permissions change. The deployer never grants consent itself.
@@ -111,17 +128,19 @@ export class InfraPulumiDeployer extends BaseComponent<InfraPulumiDeployerArgs> 
       enableAzureDeployment: _azure,
       enableEntraDeployment: _entra,
       enableIntuneDeployment: _intune,
+      enableAccessReviewDeployment: _accessReview,
       subscriptionIds = [],
       roleAssignments = [],
       ...appArgs
     } = args;
     // refused before the first child resource registers
     assertInfraPulumiDeployerArgs(name, args);
-    const { azure, entra, intune } = resolveOptions(args);
+    const { azure, entra, intune, accessReview } = resolveOptions(args);
 
     const permissionIds = Object.values({
       ...(entra ? ENTRA_DEPLOYER_GRAPH_PERMISSIONS : {}),
       ...(intune ? INTUNE_DEPLOYER_GRAPH_PERMISSIONS : {}),
+      ...(accessReview ? ACCESS_REVIEW_DEPLOYER_GRAPH_PERMISSIONS : {}),
     });
 
     // The stack's subscription comes first so it keeps the unsuffixed assignment name; listed roles follow the defaults.

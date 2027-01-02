@@ -3,6 +3,7 @@ import { ofType } from '../testUtils/roleHarness';
 import {
   azureRolesOf,
   deploy,
+  deployRefused,
   deployWith,
   entraIds,
   entraRolesOf,
@@ -20,6 +21,7 @@ import {
   PROD,
   QUAN,
   scopeOf,
+  sreArgs,
 } from './infraRolesHarness';
 
 /**
@@ -29,6 +31,9 @@ import {
  */
 
 const ALL_GROUPS = Object.values(G);
+const SRE_GROUPS = [G.reader, G.nonProdOperator, G.prodOperator, G.platformAdmin, G.auditReader];
+const MDM_GROUPS = [G.helpdesk, G.engineer, G.admin];
+const INFRA_ROLES = 'drunk:azure:InfraRoles';
 
 describe('InfraRoles', () => {
   quietStackHooks();
@@ -180,5 +185,55 @@ describe('InfraRoles', () => {
       expect(membersOf(captured, oid).filter((m) => infra.includes(m))).toEqual([]);
       ALL_GROUPS.forEach((name) => expect(groupOf(captured, name).inputs.members ?? []).not.toContain(oid));
     });
+  });
+
+  // @new
+  describe('Scenario Outline: Only the team given gets its groups', () => {
+    test.each([
+      { team: 'sre', args: { sre: sreArgs() }, groups: SRE_GROUPS, child: 'drunk:azure:AzSRERoles', absent: 'mdm' },
+      { team: 'mdm', args: { mdm: mdmArgs() }, groups: MDM_GROUPS, child: 'drunk:azure:MDMRoles', absent: 'sre' },
+    ] as const)('$team only', async ({ args, groups, child, absent }) => {
+      const { pulumi, result, captured } = await deploy('InfraRoles', args);
+
+      expect(
+        ofType(captured, GROUP)
+          .map((c) => c.inputs.displayName)
+          .sort(),
+      ).toEqual([...groups].sort());
+      // only the given team's component is created
+      const ROLE_COMPONENTS = ['drunk:azure:AzSRERoles', 'drunk:azure:MDMRoles'];
+      expect(captured.filter((c) => ROLE_COMPONENTS.includes(c.type)).map((c) => c.type)).toEqual([child]);
+      expect(result[absent]).toBeUndefined();
+      const outputs = await pulumi.output(result.getOutputs()).promise();
+      expect(outputs[absent]).toBeUndefined();
+      expect(Object.keys(outputs[absent === 'sre' ? 'mdm' : 'sre'])).not.toEqual([]);
+    });
+  });
+
+  // @new
+  test('Scenario: PIM checks run only for the team given', async () => {
+    // SRE only: group 7 (MDM admin) is not created, so only group 4's approver is checked
+    const sreOnly = await deployRefused('InfraRoles', { enablePIM: true, sre: sreArgs() });
+    expect(sreOnly.error.message).toContain(G.platformAdmin);
+    expect(sreOnly.captured.map((c) => c.type)).toEqual([INFRA_ROLES]);
+
+    // MDM only, with its own admin approver: nothing else needs one
+    const { captured } = await deploy('InfraRoles', {
+      enablePIM: true,
+      mdm: mdmArgs({ admin: { approvers: [QUAN] } }),
+    });
+    expect(
+      ofType(captured, GROUP)
+        .map((c) => c.inputs.displayName)
+        .sort(),
+    ).toEqual([...MDM_GROUPS].sort());
+  });
+
+  // @new
+  test('Scenario: Leaving out both teams is refused before anything is created', async () => {
+    const { error, captured } = await deployRefused('InfraRoles', { enablePIM: true, approvers: [LINH] });
+
+    expect(error.message).toBe('InfraRoles: sre and mdm are both left out; give at least one.');
+    expect(captured.map((c) => c.type)).toEqual([INFRA_ROLES]);
   });
 });

@@ -9,7 +9,7 @@
     "repository": {
       "url": "https://github.com/baoduy/drunk-pulumi-azure-components",
       "provider": "github",
-      "revision": "c2dfc69ef6e5aceeac139de726b250e98288354b"
+      "revision": "720f4ce9dbcb4cd035bee7c78d2c5895705a9cc1"
     }
   },
   "layout": {
@@ -52,11 +52,11 @@
       "sources": [
         {
           "path": "src/azAd/InfraRoles.ts",
-          "line": 32
+          "line": 26
         },
         {
           "path": "src/azAd/helpers/infraRoleGroup.ts",
-          "line": 38
+          "line": 52
         }
       ]
     },
@@ -65,11 +65,15 @@
       "lane": "sre",
       "type": "backend",
       "label": "AzSRERoles",
-      "sublabel": "groups 1-4, 8",
+      "sublabel": "groups 1-4, 8, opt. dev",
       "sources": [
         {
           "path": "src/azAd/AzSRERoles.ts",
-          "line": 70
+          "line": 108
+        },
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 198
         }
       ]
     },
@@ -83,7 +87,7 @@
       "sources": [
         {
           "path": "src/azAd/AzSRERoles.ts",
-          "line": 159
+          "line": 267
         },
         {
           "path": "src/azAd/RoleAssignment.ts",
@@ -100,7 +104,7 @@
       "sources": [
         {
           "path": "src/azAd/helpers/infraRoleGroup.ts",
-          "line": 54
+          "line": 102
         }
       ]
     },
@@ -113,7 +117,7 @@
       "sources": [
         {
           "path": "src/azAd/helpers/infraRoleGroup.ts",
-          "line": 70
+          "line": 120
         }
       ]
     },
@@ -126,12 +130,12 @@
       "detail": "GroupRoleManagementPolicy (MFA, justification, max duration, ticket, approval when approvers are set) and a permanent eligibility schedule per eligible member.",
       "sources": [
         {
-          "path": "src/azAd/helpers/infraRoleGroup.ts",
-          "line": 114
+          "path": "src/azAd/helpers/pim.ts",
+          "line": 118
         },
         {
-          "path": "src/azAd/helpers/infraRoleGroup.ts",
-          "line": 151
+          "path": "src/azAd/AzRole.ts",
+          "line": 123
         }
       ]
     },
@@ -144,7 +148,7 @@
       "sources": [
         {
           "path": "src/azAd/MDMRoles.ts",
-          "line": 54
+          "line": 83
         }
       ]
     },
@@ -158,11 +162,11 @@
       "sources": [
         {
           "path": "src/azAd/MDMRoles.ts",
-          "line": 108
+          "line": 146
         },
         {
           "path": "src/azAd/MDMRoles.ts",
-          "line": 130
+          "line": 162
         }
       ]
     },
@@ -175,11 +179,11 @@
       "sources": [
         {
           "path": "src/azAd/helpers/infraRoleGroup.ts",
-          "line": 45
+          "line": 52
         },
         {
-          "path": "src/azAd/helpers/infraRoleGroup.ts",
-          "line": 102
+          "path": "src/azAd/InfraRoles.ts",
+          "line": 26
         }
       ]
     }

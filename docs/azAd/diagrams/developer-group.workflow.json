@@ -1,0 +1,221 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "What the developer group gets",
+    "locale": "en",
+    "output": "developer-group.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/baoduy/drunk-pulumi-azure-components",
+      "provider": "github",
+      "revision": "720f4ce9dbcb4cd035bee7c78d2c5895705a9cc1"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "entry",
+      "label": "AzSRERoles"
+    },
+    {
+      "id": "group",
+      "label": "Developer group"
+    },
+    {
+      "id": "sub",
+      "label": "Each non-prod subscription"
+    },
+    {
+      "id": "ex",
+      "label": "Not created",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "given",
+    "group",
+    "nonprod",
+    "roles",
+    "keyrole"
+  ],
+  "nodes": [
+    {
+      "id": "given",
+      "lane": "entry",
+      "type": "frontend",
+      "label": "infraAsCodeDeveloper?",
+      "sublabel": "optional input",
+      "sources": [
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 198
+        }
+      ]
+    },
+    {
+      "id": "group",
+      "lane": "group",
+      "type": "security",
+      "label": "ROL INFRA AS CODE AZ-DEVELOPER",
+      "sublabel": "standing members, no PIM",
+      "detail": "Role-assignable group with no Entra role; members come from infraAsCodeDeveloper.members.",
+      "sources": [
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 221
+        },
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 226
+        }
+      ]
+    },
+    {
+      "id": "nonprod",
+      "lane": "group",
+      "type": "cloud",
+      "label": "Any isPrd: false?",
+      "sublabel": "production never",
+      "sources": [
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 128
+        },
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 231
+        }
+      ]
+    },
+    {
+      "id": "roles",
+      "lane": "sub",
+      "type": "backend",
+      "label": "4 built-in roles",
+      "sublabel": "Reader, KV Secrets User, AKS x2",
+      "sources": [
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 23
+        },
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 267
+        }
+      ]
+    },
+    {
+      "id": "keyrole",
+      "lane": "sub",
+      "type": "security",
+      "label": "Custom key-read role",
+      "sublabel": "list keys only, 7 services",
+      "detail": "One role definition, assignable on every non-prod subscription, plus one assignment per subscription.",
+      "sources": [
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 30
+        },
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 237
+        },
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 250
+        }
+      ]
+    },
+    {
+      "id": "none",
+      "lane": "ex",
+      "type": "external",
+      "label": "No group, no custom role",
+      "sublabel": "input left out",
+      "sources": [
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 198
+        }
+      ]
+    },
+    {
+      "id": "noroles",
+      "lane": "ex",
+      "type": "external",
+      "label": "Group with no Azure role",
+      "sublabel": "no custom role either",
+      "sources": [
+        {
+          "path": "src/azAd/AzSRERoles.ts",
+          "line": 231
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "given",
+      "to": "group",
+      "label": "given",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e2",
+      "from": "group",
+      "to": "nonprod",
+      "role": "main"
+    },
+    {
+      "id": "e3",
+      "from": "nonprod",
+      "to": "roles",
+      "label": "yes",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e4",
+      "from": "roles",
+      "to": "keyrole",
+      "role": "main"
+    },
+    {
+      "id": "e5",
+      "from": "given",
+      "to": "none",
+      "label": "left out",
+      "role": "branch"
+    },
+    {
+      "id": "e6",
+      "from": "nonprod",
+      "to": "noroles",
+      "label": "no",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Cannot",
+      "items": [
+        "Create, change or delete any resource.",
+        "Get a cluster's admin credentials, so no preview on clusters with local accounts on.",
+        "Touch any production subscription."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Output",
+      "items": [
+        "infraAsCodeDeveloper with objectId and displayName, only when the input is given."
+      ]
+    }
+  ]
+}

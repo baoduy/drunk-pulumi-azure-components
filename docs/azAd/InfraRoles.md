@@ -1,6 +1,6 @@
 # InfraRoles
 
-`InfraRoles` creates the SRE groups of [AzSRERoles](AzSRERoles.md) and the MDM groups of [MDMRoles](MDMRoles.md) from one set of inputs: eight fixed, role-assignable `ROL INFRA` groups in all. It checks both components' PIM inputs before either creates anything.
+`InfraRoles` creates the SRE groups of [AzSRERoles](AzSRERoles.md) and the MDM groups of [MDMRoles](MDMRoles.md) from one set of inputs: eight fixed, role-assignable `ROL INFRA` groups in all, plus the optional developer group `ROL INFRA AS CODE AZ-DEVELOPER` when `sre.infraAsCodeDeveloper` is given. `sre` and `mdm` are each optional: give one to create only that team's groups, or both. It checks the PIM inputs of each component it creates before any of them creates anything.
 
 ```typescript
 import { InfraRoles } from '@drunk-pulumi/azure-components/azAd';
@@ -24,8 +24,8 @@ const roles = new InfraRoles('infra-roles', {
   },
 });
 
-export const sreReaderGroupId = roles.sre.reader.objectId;
-export const mdmAdminGroupId = roles.mdm.admin.objectId;
+export const sreReaderGroupId = roles.sre?.reader.objectId;
+export const mdmAdminGroupId = roles.mdm?.admin.objectId;
 ```
 
 ## 🏭 Production example
@@ -72,19 +72,21 @@ new EntraIDResources('entra', {
 
 | Input | Type | Default | What it does |
 |---|---|---|---|
-| `enablePIM` | `boolean` | `false` | Passed to both components. |
-| `approvers` | `Input<string>[]` | — | Passed to both components. |
-| `owners` | `Input<string>[]` | — | Passed to both components. |
-| `pim` | PIM settings | — | Passed to both components. |
-| `sre` | `AzSRERoles` inputs without the four above | required | See [AzSRERoles](AzSRERoles.md). |
-| `mdm` | `MDMRoles` inputs without the four above | required | See [MDMRoles](MDMRoles.md). |
+| `enablePIM` | `boolean` | `false` | Passed to each component created. |
+| `approvers` | `Input<string>[]` | — | Passed to each component created. |
+| `owners` | `Input<string>[]` | — | Passed to each component created. |
+| `pim` | PIM settings | — | Passed to each component created. |
+| `sre` | `AzSRERoles` inputs without the four above | — | See [AzSRERoles](AzSRERoles.md). Leave out to create no SRE groups. |
+| `mdm` | `MDMRoles` inputs without the four above | — | See [MDMRoles](MDMRoles.md). Leave out to create no MDM groups. |
+
+Give `sre`, `mdm` or both; leaving out both is refused.
 
 ## 📤 Outputs
 
 | Property | Type | Notes |
 |---|---|---|
-| `sre` | the [AzSRERoles](AzSRERoles.md) outputs | The five SRE groups, each `{ objectId, displayName }`. |
-| `mdm` | the [MDMRoles](MDMRoles.md) outputs | The three MDM groups, each `{ objectId, displayName }`. |
+| `sre` | the [AzSRERoles](AzSRERoles.md) outputs \| `undefined` | The five SRE groups, plus `infraAsCodeDeveloper` when `sre.infraAsCodeDeveloper` is given, each `{ objectId, displayName }`; `undefined` when `sre` is not given. |
+| `mdm` | the [MDMRoles](MDMRoles.md) outputs \| `undefined` | The three MDM groups, each `{ objectId, displayName }`; `undefined` when `mdm` is not given. |
 
 `getOutputs()` returns `{ sre, mdm }`.
 
@@ -92,8 +94,8 @@ new EntraIDResources('entra', {
 
 | Resource | Azure type | Created when |
 |---|---|---|
-| `<name>-sre` | [AzSRERoles](AzSRERoles.md) | always |
-| `<name>-mdm` | [MDMRoles](MDMRoles.md) | always |
+| `<name>-sre` | [AzSRERoles](AzSRERoles.md) | `sre` is given |
+| `<name>-mdm` | [MDMRoles](MDMRoles.md) | `mdm` is given |
 
 ## 🌍 dev vs prd
 
@@ -105,15 +107,16 @@ No difference: the groups have the same names on every stack, so deploy them onc
 - **Encryption:** not applicable.
 - **Secrets written to the vault:** none.
 
-**Role map.** `InfraRoles` adds no group or role of its own. The eight groups and their roles are in the role maps of [AzSRERoles](AzSRERoles.md) (groups 1, 2, 3, 4, 8) and [MDMRoles](MDMRoles.md) (groups 5, 6, 7).
+**Role map.** `InfraRoles` adds no group or role of its own. The eight groups and their roles are in the role maps of [AzSRERoles](AzSRERoles.md) (groups 1, 2, 3, 4, 8, and the optional developer group) and [MDMRoles](MDMRoles.md) (groups 5, 6, 7).
 
 **PIM and approval.** As in the two components: with `enablePIM: true`, groups 3, 4, 6 and 7 get PIM, and groups 4 and 7 require approval by default.
 
 ## ⚠️ Gotchas and limits
 
-- Both components' PIM checks run before either creates anything. A missing approver for group 4 or 7, or a PIM setting outside its limits, stops the whole deploy with an error naming the group.
+- The PIM checks of each component given run before any creates anything. A missing approver for group 4 or 7 (checked only when its team is given), or a PIM setting outside its limits, stops the whole deploy with an error naming the group.
+- Leaving out both `sre` and `mdm` stops the deploy with `InfraRoles: sre and mdm are both left out; give at least one.`
 - The group names are tenant-wide. Create one set per tenant: either this component, or the `infraRoles` entry of one `EntraIDResources`, not both.
-- The deploying identity needs all three deployment options: on [InfraPulumiDeployer](InfraPulumiDeployer.md), keep `enableAzureDeployment` and `enableEntraDeployment` on (both are by default) and turn on `enableIntuneDeployment`.
+- The deploying identity needs the deployment options of each component given: on [InfraPulumiDeployer](InfraPulumiDeployer.md), `sre` needs `enableAzureDeployment` and `enableEntraDeployment` (both on by default); `mdm` needs `enableEntraDeployment` and `enableIntuneDeployment`. With both, it needs all three.
 
 ## 🔗 Reference
 

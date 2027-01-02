@@ -487,3 +487,32 @@ export function expectScopeRefusal(error: Error | undefined, field: ScopeField) 
 /** No Entra group, member, role assignment, PIM setting or Intune resource reached the engine. */
 export const expectNoChildResource = (captured: Captured[]) =>
   expect(captured.filter((c) => c.type.startsWith('azuread:') || c.type.startsWith('pulumi-nodejs:'))).toEqual([]);
+
+/* ---- DRK-3005: the opt-in infrastructure-as-code developer group and its custom key-read role ---- */
+
+export const ROLE_DEFINITION = 'azure-native:authorization:RoleDefinition';
+/** How {@link azureRolesWithKeyReadOf} names an assignment of the custom key-read role. */
+export const KEY_READ_ROLE = 'custom key-read role';
+
+/** The one custom role definition registered, and its id; fails the test on zero or several. */
+export function keyReadRoleOf(captured: Captured[]) {
+  const found = ofType(captured, ROLE_DEFINITION);
+  expect(found).toHaveLength(1);
+  return { inputs: found[0].inputs, id: `${found[0].name}_id` };
+}
+
+/**
+ * Sorted Azure role names granted to `oid` (on `scope` when given): the package's named roles, plus
+ * {@link KEY_READ_ROLE} for each raw assignment of a registered custom role definition. Fails the test on a raw
+ * assignment that is neither, so no role bypasses the check.
+ */
+export function azureRolesWithKeyReadOf(captured: Captured[], oid: string, scope?: string) {
+  const customIds = ofType(captured, ROLE_DEFINITION).map((c) => `${c.name}_id`);
+  const raw = ofType(captured, AZURE_ASSIGNMENT).filter(
+    (c) => c.inputs.principalId === oid && (scope === undefined || c.inputs.scope === scope),
+  );
+  const custom = raw.filter((c) => customIds.includes(c.inputs.roleDefinitionId)).map(() => KEY_READ_ROLE);
+  const named = rolesGranted(captured, oid, scope);
+  expect(raw).toHaveLength(named.length + custom.length);
+  return [...named, ...custom].sort();
+}

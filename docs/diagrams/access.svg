@@ -1211,7 +1211,7 @@ kvGroups · Key Vault groups — The vault's own pair; components reach the vaul
 dedicated · Other dedicated groups — AzKubernetes, ServiceBus, Logs, the database admins and VirtualMachine JIT; never linked to the env pair.
 identities · Component identities — The shared default identity and the own identities of encrypting components join the vault readOnly group.
 infra · ROL INFRA groups — AzSRERoles and MDMRoles; PIM settings come from each group's pim, the component-wide pim, then the built-in ones.
-deployer · InfraPulumiDeployer — Azure option: Owner on the stack's subscription and subscriptionIds. Entra option: the 8 Entra Graph permissions. Intune option: the 4 Intune ones. Graph permissions are declared only.</desc>
+deployer · InfraPulumiDeployer — Azure option: Owner on the stack's subscription and subscriptionIds. Entra option: the 8 Entra Graph permissions. Intune option: the 4 Intune ones. Access review option: AccessReview.ReadWrite.All. Graph permissions are declared only.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -1314,8 +1314,8 @@ deployer · InfraPulumiDeployer — Azure option: Owner on the stack's subscript
           <path data-edge-from="infra" data-edge-to="entra" data-edge-label="directory roles, PIM" data-edge-key="9" data-edge-id="c10" data-composition-points="650,478;1240,478" data-composition-crossover="halo" data-composition-independent="true" d="M 650 478 L 1240 478" class="a-security" data-animate="edge" style="--step: 9;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:10">
-          <path data-graph-role="automatic-crossover-underlay" d="M 650 464 L 875 464 Q 887 464 887 452 L 887 258 Q 887 246 899 246 L 1240 246" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="infra" data-edge-to="arm" data-edge-label="subscription roles" data-edge-key="10" data-edge-id="c11" data-composition-points="650,464;887,464;887,246;1240,246" data-composition-crossover="halo" data-composition-independent="true" d="M 650 464 L 875 464 Q 887 464 887 452 L 887 258 Q 887 246 899 246 L 1240 246" class="a-default" data-animate="edge" style="--step: 10;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 650 464 L 867.5 464 Q 879.5 464 879.5 452 L 879.5 258 Q 879.5 246 891.5 246 L 1240 246" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="infra" data-edge-to="arm" data-edge-label="subscription roles" data-edge-key="10" data-edge-id="c11" data-composition-points="650,464;879.5,464;879.5,246;1240,246" data-composition-crossover="halo" data-composition-independent="true" d="M 650 464 L 867.5 464 Q 879.5 464 879.5 452 L 879.5 258 Q 879.5 246 891.5 246 L 1240 246" class="a-default" data-animate="edge" style="--step: 10;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:11">
           <path data-graph-role="automatic-crossover-underlay" d="M 650 492 L 933 492 Q 945 492 945 504 L 945 586 Q 945 598 957 598 L 1240 598" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -1331,7 +1331,7 @@ deployer · InfraPulumiDeployer — Azure option: Owner on the stack's subscript
         </g>
         <g data-graph-role="automatic-crossover" style="--step:14">
           <path data-graph-role="automatic-crossover-underlay" d="M 634 636 L 634 684 Q 634 696 646 696 L 1240 696" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="deployer" data-edge-to="graph" data-edge-label="Entra / Intune options" data-edge-key="14" data-edge-id="c15" data-composition-points="634,636;634,696;1240,696" data-composition-crossover="halo" data-composition-independent="true" d="M 634 636 L 634 684 Q 634 696 646 696 L 1240 696" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
+          <path data-edge-from="deployer" data-edge-to="graph" data-edge-label="Entra / Intune / access review" data-edge-key="14" data-edge-id="c15" data-composition-points="634,636;634,696;1240,696" data-composition-crossover="halo" data-composition-independent="true" d="M 634 636 L 634 684 Q 634 696 646 696 L 1240 696" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
         </g>
 
         <!-- Components -->
@@ -1407,8 +1407,8 @@ deployer · InfraPulumiDeployer — Azure option: Owner on the stack's subscript
           <text x="69" y="250" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="175">default and CMK identities</text>
         </g>
 
-        <g id="node-infra" data-node-id="infra" data-node-detail="AzSRERoles and MDMRoles; PIM settings come from each group's pim, the component-wide pim, then the built-in ones." data-node-label="ROL INFRA groups" tabindex="0" role="button" aria-label="Focus ROL INFRA groups, 8 role-assignable; PIM on 3, 4, 6, 7, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="8 role-assignable; PIM on 3, 4, 6, 7" data-node-context="Architecture component" data-node-card="" aria-description="AzSRERoles and MDMRoles; PIM settings come from each group's pim, the component-wide pim, then the built-in ones.">
-          <title>ROL INFRA groups · 8 role-assignable; PIM on 3, 4, 6, 7 · Architecture component</title>
+        <g id="node-infra" data-node-id="infra" data-node-detail="AzSRERoles and MDMRoles; PIM settings come from each group's pim, the component-wide pim, then the built-in ones." data-node-label="ROL INFRA groups" tabindex="0" role="button" aria-label="Focus ROL INFRA groups, 8 + 1 optional; PIM on 3, 4, 6, 7, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="8 + 1 optional; PIM on 3, 4, 6, 7" data-node-context="Architecture component" data-node-card="" aria-description="AzSRERoles and MDMRoles; PIM settings come from each group's pim, the component-wide pim, then the built-in ones.">
+          <title>ROL INFRA groups · 8 + 1 optional; PIM on 3, 4, 6, 7 · Architecture component</title>
           <rect x="440" y="440" width="210" height="76" rx="8" class="c-mask"/>
           <rect x="440" y="440" width="210" height="76" rx="8" class="c-security" data-animate="node" style="--step: 9; --flow-node-name: archify-relay-node-5;" stroke-width="1.5"/>
           <g data-sigil-anchor=""><g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(449 457) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
@@ -1416,19 +1416,19 @@ deployer · InfraPulumiDeployer — Azure option: Owner on the stack's subscript
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g></g>
           <text data-node-label="" x="469" y="467" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="175">ROL INFRA groups</text>
-          <text x="446" y="490" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="198"><tspan x="446" dy="-6.5">8 role-assignable; </tspan><tspan x="446" dy="13">PIM on 3, 4, 6, 7</tspan></text>
+          <text x="446" y="490" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="198"><tspan x="446" dy="-6.5">8 + 1 optional; </tspan><tspan x="446" dy="13">PIM on 3, 4, 6, 7</tspan></text>
         </g>
 
-        <g id="node-deployer" data-node-id="deployer" data-node-detail="Azure option: Owner on the stack's subscription and subscriptionIds. Entra option: the 8 Entra Graph permissions. Intune option: the 4 Intune ones. Graph permissions are declared only." data-node-label="InfraPulumiDeployer" tabindex="0" role="button" aria-label="Focus InfraPulumiDeployer, Azure, Entra, Intune options, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="Azure, Entra, Intune options" data-node-context="Architecture component" data-node-card="" aria-description="Azure option: Owner on the stack's subscription and subscriptionIds. Entra option: the 8 Entra Graph permissions. Intune option: the 4 Intune ones. Graph permissions are declared only.">
-          <title>InfraPulumiDeployer · Azure, Entra, Intune options · Architecture component</title>
+        <g id="node-deployer" data-node-id="deployer" data-node-detail="Azure option: Owner on the stack's subscription and subscriptionIds. Entra option: the 8 Entra Graph permissions. Intune option: the 4 Intune ones. Access review option: AccessReview.ReadWrite.All. Graph permissions are declared only." data-node-label="InfraPulumiDeployer" tabindex="0" role="button" aria-label="Focus InfraPulumiDeployer, Azure, Entra, Intune, access review, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="Azure, Entra, Intune, access review" data-node-context="Architecture component" data-node-card="" aria-description="Azure option: Owner on the stack's subscription and subscriptionIds. Entra option: the 8 Entra Graph permissions. Intune option: the 4 Intune ones. Access review option: AccessReview.ReadWrite.All. Graph permissions are declared only.">
+          <title>InfraPulumiDeployer · Azure, Entra, Intune, access review · Architecture component</title>
           <rect x="440" y="560" width="210" height="76" rx="8" class="c-mask"/>
           <rect x="440" y="560" width="210" height="76" rx="8" class="c-security" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-6;" stroke-width="1.5"/>
-          <g data-sigil-anchor=""><g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(449 583.5) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
+          <g data-sigil-anchor=""><g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(449 577) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g></g>
-          <text data-node-label="" x="469" y="593.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="175">InfraPulumiDeployer</text>
-          <text x="446" y="610" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="198">Azure, Entra, Intune options</text>
+          <text data-node-label="" x="469" y="587" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="175">InfraPulumiDeployer</text>
+          <text x="446" y="610" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="198"><tspan x="446" dy="-6.5">Azure, Entra, </tspan><tspan x="446" dy="13">Intune, access review</tspan></text>
         </g>
 
         <g id="node-arm" data-node-id="arm" data-node-label="Azure RBAC" tabindex="0" role="button" aria-label="Focus Azure RBAC, resource, group, subscription scope, Azure Resource Manager" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="resource, group, subscription scope" data-node-context="Azure Resource Manager" data-node-card="">
@@ -1520,8 +1520,8 @@ deployer · InfraPulumiDeployer — Azure option: Owner on the stack's subscript
           <text x="945" y="468" class="t-edge-security" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">directory roles, PIM</text>
         </g>
         <g data-edge-from="infra" data-edge-to="arm" data-edge-label="subscription roles" data-edge-key="10" data-edge-id="c11">
-          <rect x="838.8" y="335" width="96.39999999999999" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
-          <text x="887" y="345" class="t-edge-default" font-size="10" font-weight="500" textLength="92.39999999999999" lengthAdjust="spacingAndGlyphs" text-anchor="middle">subscription roles</text>
+          <rect x="831.3" y="335" width="96.39999999999999" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
+          <text x="879.5" y="345" class="t-edge-default" font-size="10" font-weight="500" textLength="92.39999999999999" lengthAdjust="spacingAndGlyphs" text-anchor="middle">subscription roles</text>
         </g>
         <g data-edge-from="infra" data-edge-to="intune" data-edge-label="Intune roles" data-edge-key="11" data-edge-id="c12">
           <rect x="763.7" y="502" width="67.6" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
@@ -1535,9 +1535,9 @@ deployer · InfraPulumiDeployer — Azure option: Owner on the stack's subscript
           <rect x="1099.5" y="521.0540540540544" width="106" height="14" rx="7" class="c-mask c-pill c-pill-security"/>
           <text x="1152.5" y="531.0540540540544" class="t-edge-security" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Owner (Azure option)</text>
         </g>
-        <g data-edge-from="deployer" data-edge-to="graph" data-edge-label="Entra / Intune options" data-edge-key="14" data-edge-id="c15">
-          <rect x="879.2" y="676" width="115.6" height="14" rx="7" class="c-mask c-pill c-pill-security"/>
-          <text x="937" y="686" class="t-edge-security" font-size="10" font-weight="500" textLength="111.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Entra / Intune options</text>
+        <g data-edge-from="deployer" data-edge-to="graph" data-edge-label="Entra / Intune / access review" data-edge-key="14" data-edge-id="c15">
+          <rect x="860" y="676" width="154" height="14" rx="7" class="c-mask c-pill c-pill-security"/>
+          <text x="937" y="686" class="t-edge-security" font-size="10" font-weight="500" textLength="150" lengthAdjust="spacingAndGlyphs" text-anchor="middle">Entra / Intune / access review</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
@@ -1575,4 +1575,4 @@ deployer · InfraPulumiDeployer — Azure option: Owner on the stack's subscript
             <text x="497" y="828" class="t-muted" font-size="10" font-weight="500">External</text>
           </g>
         </g>
-      <text x="16" y="871" style="white-space: pre; font-size: 13px; fill: var(--text);">1. program — Your Pulumi program — The entry points build every group and grant below inside your own Pulumi process.</text><text x="16" y="898" style="white-space: pre; font-size: 13px; fill: var(--text);">2. envPair — Env group pair — A GroupRole pair per stack, for components with no groups of their own.</text><text x="16" y="925" style="white-space: pre; font-size: 13px; fill: var(--text);">3. rsGroup — RsGroup — Grants the env pair only the lists in roleAssignments, at resource-group scope; refuses aks, keyVault, logs and serviceBus.</text><text x="16" y="952" style="white-space: pre; font-size: 13px; fill: var(--text);">4. kvGroups — Key Vault groups — The vault's own pair; components reach the vault only through its readOnly group.</text><text x="16" y="979" style="white-space: pre; font-size: 13px; fill: var(--text);">5. dedicated — Other dedicated groups — AzKubernetes, ServiceBus, Logs, the database admins and VirtualMachine JIT; never linked to the env pair.</text><text x="16" y="1006" style="white-space: pre; font-size: 13px; fill: var(--text);">6. identities — Component identities — The shared default identity and the own identities of encrypting components join the vault readOnly group.</text><text x="16" y="1033" style="white-space: pre; font-size: 13px; fill: var(--text);">7. infra — ROL INFRA groups — AzSRERoles and MDMRoles; PIM settings come from each group's pim, the component-wide pim, then the built-in ones.</text><text x="16" y="1060" style="white-space: pre; font-size: 13px; fill: var(--text);">8. deployer — InfraPulumiDeployer — Azure option: Owner on the stack's subscription and subscriptionIds. Entra option: the 8 Entra Graph permissions. Intune option: the 4 Intune ones. Graph</text><text x="16" y="1079" style="white-space: pre; font-size: 13px; fill: var(--text);"> permissions are declared only.</text></svg>
+      <text x="16" y="871" style="white-space: pre; font-size: 13px; fill: var(--text);">1. program — Your Pulumi program — The entry points build every group and grant below inside your own Pulumi process.</text><text x="16" y="898" style="white-space: pre; font-size: 13px; fill: var(--text);">2. envPair — Env group pair — A GroupRole pair per stack, for components with no groups of their own.</text><text x="16" y="925" style="white-space: pre; font-size: 13px; fill: var(--text);">3. rsGroup — RsGroup — Grants the env pair only the lists in roleAssignments, at resource-group scope; refuses aks, keyVault, logs and serviceBus.</text><text x="16" y="952" style="white-space: pre; font-size: 13px; fill: var(--text);">4. kvGroups — Key Vault groups — The vault's own pair; components reach the vault only through its readOnly group.</text><text x="16" y="979" style="white-space: pre; font-size: 13px; fill: var(--text);">5. dedicated — Other dedicated groups — AzKubernetes, ServiceBus, Logs, the database admins and VirtualMachine JIT; never linked to the env pair.</text><text x="16" y="1006" style="white-space: pre; font-size: 13px; fill: var(--text);">6. identities — Component identities — The shared default identity and the own identities of encrypting components join the vault readOnly group.</text><text x="16" y="1033" style="white-space: pre; font-size: 13px; fill: var(--text);">7. infra — ROL INFRA groups — AzSRERoles and MDMRoles; PIM settings come from each group's pim, the component-wide pim, then the built-in ones.</text><text x="16" y="1060" style="white-space: pre; font-size: 13px; fill: var(--text);">8. deployer — InfraPulumiDeployer — Azure option: Owner on the stack's subscription and subscriptionIds. Entra option: the 8 Entra Graph permissions. Intune option: the 4 Intune ones. Acces</text><text x="16" y="1079" style="white-space: pre; font-size: 13px; fill: var(--text);">s review option: AccessReview.ReadWrite.All. Graph permissions are declared only.</text></svg>

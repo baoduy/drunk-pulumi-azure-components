@@ -155,7 +155,7 @@ Entry points (package root): **EntraIDResources**, **ResourceBuilder**, **AppRes
 
 Building blocks (import from the module, e.g. `@drunk-pulumi/azure-components/vault`):
 
-- **azAd/**: Entra ID groups (`AzRole`, `GroupRole`), the SRE and MDM roles, user-assigned identities, the Pulumi deployer identity (`InfraPulumiDeployer`)
+- **azAd/**: Entra ID groups (`AzRole`, `GroupRole`), the SRE and MDM roles, user-assigned identities, the Pulumi deployer identity (`InfraPulumiDeployer`), recurring access reviews of groups (`AccessReview`)
 - **vault/**: Key Vaults, encryption keys, secrets
 - **vm/**: Virtual machines, disk encryption sets
 - **vnet/**: Virtual networks, firewalls, peering, endpoints
@@ -167,9 +167,9 @@ Building blocks (import from the module, e.g. `@drunk-pulumi/azure-components/va
 
 ## Runtime architecture
 
-![Your Pulumi program creates the entry points and the access-group components inside its own process; they reach Azure Resource Manager through the azure-native provider, and Microsoft Graph (Entra ID directory, PIM for Groups, Intune RBAC) through the azuread provider and the @drunk-pulumi/azure-providers dynamic providers.](docs/diagrams/runtime.svg)
+![Your Pulumi program creates the entry points and the access-group components inside its own process; they reach Azure Resource Manager through the azure-native provider, and Microsoft Graph (Entra ID directory, PIM for Groups, access reviews, Intune RBAC) through the azuread provider and the @drunk-pulumi/azure-providers dynamic providers.](docs/diagrams/runtime.svg)
 
-The package runs inside your Pulumi program. It crosses two trust boundaries: Azure Resource Manager (resources, Azure RBAC, Key Vault data) and Microsoft Graph (Entra ID groups and directory roles, PIM for Groups, Intune roles). The dynamic providers of `@drunk-pulumi/azure-providers` sign in with `DefaultAzureCredential`; the `azuread` and `azure-native` providers use their own provider configuration.
+The package runs inside your Pulumi program. It crosses two trust boundaries: Azure Resource Manager (resources, Azure RBAC, Key Vault data) and Microsoft Graph (Entra ID groups and directory roles, PIM for Groups, access reviews, Intune roles). The dynamic providers of `@drunk-pulumi/azure-providers` sign in with `DefaultAzureCredential`; the `azuread` and `azure-native` providers use their own provider configuration.
 
 ## Access Groups and Roles
 
@@ -180,8 +180,8 @@ In short:
 - **Groups are `AzRole`s.** Every group the package creates is an [`AzRole`](docs/azAd/AzRole.md): `ROL <STACK> <NAME>`, upper case (`disableStackPrefix: true` drops the stack). An `AzRole` can be role-assignable (`assignableToRole`) and can turn on PIM (`enablePIM`, with `eligibleMembers`, `eligibleOwners` and the `pim` settings). [`GroupRole`](docs/azAd/GroupRole.md) makes a contributor/readOnly pair, contributor nested in readOnly.
 - **Env roles (shared).** One `GroupRole` pair per stack, from an `EntraIDResources` `groupRoles` entry, for components with no groups of their own. A resource group grants it only the `rsRoleDefinitions` lists passed in `roleAssignments`. The entries `aks`, `keyVault`, `logs` and `serviceBus` are refused at resource-group scope: those components grant through their own groups.
 - **Dedicated groups.** KeyVault, Logs, AzKubernetes, ServiceBus, AzSql, Postgres, MySql, AppRegistration and VirtualMachine create their own groups and grant roles on themselves only. They are never linked to the env roles; set members with each component's `groupMembers`.
-- **Infra groups (`ROL INFRA`).** `AzSRERoles`, `MDMRoles` and `InfraRoles` create 8 fixed, role-assignable groups for the SRE, MDM and audit teams. PIM is on with `enablePIM: true`; the activation hours, ticket and approval of each PIM group are configurable through the component-wide `pim` and each group's own `pim`. Deploy them standalone or as the `infraRoles` entry of `EntraIDResources` (below). Setup and manual steps: [Entra ID Groups for SRE and MDM Teams](docs/azAd/SRE-MDM-Access-Guide.md).
-- **The deploying identity.** [`InfraPulumiDeployer`](docs/azAd/InfraPulumiDeployer.md), standalone or as a `pulumiDeployers` entry, gets `Owner` on its subscriptions and declares the Graph permissions the components need. A `pulumiDeployers` key must differ from every `appRegistrations` key on the same `EntraIDResources`: both store their ids in the same vault under that key, and the code does not check this.
+- **Infra groups (`ROL INFRA`).** `AzSRERoles`, `MDMRoles` and `InfraRoles` create 8 fixed, role-assignable groups for the SRE, MDM and audit teams; a 9th, `ROL INFRA AS CODE AZ-DEVELOPER`, is optional and lets Pulumi developers preview on non-prod subscriptions without deploy rights. PIM is on with `enablePIM: true`; the activation hours, ticket and approval of each PIM group are configurable through the component-wide `pim` and each group's own `pim`. Deploy them standalone or as the `infraRoles` entry of `EntraIDResources` (below). Setup and manual steps: [Entra ID Groups for SRE and MDM Teams](docs/azAd/SRE-MDM-Access-Guide.md).
+- **The deploying identity.** [`InfraPulumiDeployer`](docs/azAd/InfraPulumiDeployer.md), standalone or as a `pulumiDeployers` entry, gets `Owner` on its subscriptions and declares the Graph permissions the components need; `enableAccessReviewDeployment` adds `AccessReview.ReadWrite.All` for `AccessReview`. A `pulumiDeployers` key must differ from every `appRegistrations` key on the same `EntraIDResources`: both store their ids in the same vault under that key, and the code does not check this.
 
 ### Infra roles on `EntraIDResources`
 
@@ -205,10 +205,10 @@ const entra = new EntraIDResources('my-stack', {
   },
 });
 
-export const sreReaderGroupId = entra.infraRoles?.sre.reader.objectId;
+export const sreReaderGroupId = entra.infraRoles?.sre?.reader.objectId;
 ```
 
-`infraRoles` takes the same inputs as [`InfraRoles`](docs/azAd/InfraRoles.md). The `ROL INFRA` names are tenant-wide: create one set, either here or with the standalone components.
+`infraRoles` takes the same inputs as [`InfraRoles`](docs/azAd/InfraRoles.md): `sre` and `mdm` are each optional, so one team's groups can be created alone. The `ROL INFRA` names are tenant-wide: create one set, either here or with the standalone components.
 
 ## GitHub Copilot Skills
 

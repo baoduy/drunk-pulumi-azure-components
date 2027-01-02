@@ -312,6 +312,27 @@ describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () 
   });
 
   // @new
+  test('Scenario: Infra roles with only the SRE team create only the SRE groups', async () => {
+    const { pulumi, result, captured } = await deployed('infra-entra', { infraRoles: infraArgs({ mdm: undefined }) });
+
+    expect(captured.map((c) => c.type)).not.toContain('drunk:azure:MDMRoles');
+    [G.helpdesk, G.engineer, G.admin].forEach((name) =>
+      expect(ofType(captured, 'azuread:index/group:Group').map((c) => c.inputs.displayName)).not.toContain(name),
+    );
+    const outputs = await pulumi.output(result.getOutputs()).promise();
+    expect(outputs.infraRoles.mdm).toBeUndefined();
+    expect(outputs.infraRoles.sre.reader).toEqual({ objectId: 'rol-infra-az-sre-reader_oid', displayName: G.reader });
+  });
+
+  // @new
+  test('Scenario: Infra roles with neither team are refused before anything is created', async () => {
+    const { error, captured } = await deployEntra('infra-entra', { groups: { ops: {} }, infraRoles: {} });
+
+    expect(error?.message).toBe('InfraRoles: sre and mdm are both left out; give at least one.');
+    expectNothingCreated(captured);
+  });
+
+  // @new
   test("Scenario: The component returns each deployer's ids", async () => {
     const { pulumi, result } = await deployed('infra-entra', {
       vaultInfo: KV_DEV_INFRA,
@@ -491,6 +512,22 @@ describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () 
       // It matches a standalone deployer with the same list.
       const alone = await deployAlone((azAd) => new azAd.InfraPulumiDeployer('deployer', DEPLOYER));
       expect(childrenOf(captured)).toEqual(childrenOf(alone.captured));
+    });
+  });
+
+  /** DRK-2985 §5 (spec revision 13) — the deployer's access review option on the component. */
+  describe('Access review option on the deployers (DRK-2985)', () => {
+    // Spec §3: the Graph application permission `AccessReview.ReadWrite.All` (Application id).
+    const ACCESS_REVIEW_ID = 'ef5f7d5c-338f-44b0-86c3-351f46c8bb5f';
+
+    // @new
+    test('Scenario: The Entra ID resources component passes the option on', async () => {
+      const { captured } = await deployed('identity', {
+        pulumiDeployers: { 'dev-deployer': { enableAccessReviewDeployment: true } },
+      });
+
+      // "dev-deployer" declares "AccessReview.ReadWrite.All", next to the 8 permissions of its default Entra option.
+      expect(graphPermissionsOf(captured, 'dev-deployer')).toEqual(roles(...ENTRA_IDS, ACCESS_REVIEW_ID));
     });
   });
 });

@@ -198,7 +198,12 @@ export class KeyVault extends BaseResourceComponent<KeyVaultArgs> {
     // Pulumi creates and reads the keys as the deployer, so it manages the keys of the vault its own stack creates.
     const deployerKeys = new RoleAssignment(
       `${this.name}-deployer-key-vault-crypto-officer`,
-      { principalId: azureEnv.currentPrincipal, roleName: 'Key Vault Crypto Officer', scope: vault.id },
+      {
+        principalId: azureEnv.currentPrincipal,
+        principalType: azureEnv.getCurrentPrincipalType(),
+        roleName: 'Key Vault Crypto Officer',
+        scope: vault.id,
+      },
       { dependsOn: vault, deletedWith: vault, parent: this },
     );
     return [readByUrlAssignment, ...builtIns, deployerKeys];

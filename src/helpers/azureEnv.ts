@@ -4,6 +4,7 @@
  */
 
 import { authorization } from '@pulumi/azure-native';
+import * as azAd from '@pulumi/azuread';
 import * as pulumi from '@pulumi/pulumi';
 import { getCountryCode, getRegionCode } from './Location';
 import { stack, isTesting } from './stackEnv';
@@ -59,6 +60,33 @@ export const subscriptionId = azEnv['azure-native:config:subscriptionId'] ?? con
  * @description Current Azure principal object ID
  */
 export const currentPrincipal: pulumi.Output<string> = config.objectId;
+
+function resolveCurrentPrincipalType(): pulumi.Output<string> {
+  const configured: string | undefined = azEnv['azure-native:config:principalType'];
+  if (configured) return pulumi.output(configured);
+  if (isTesting) return pulumi.output('User');
+  return azAd
+    .getServicePrincipalsOutput({ objectIds: [currentPrincipal], ignoreMissing: true })
+    .servicePrincipals.apply((found) => (found.length > 0 ? 'ServicePrincipal' : 'User'));
+}
+
+let currentPrincipalType: pulumi.Output<string> | undefined;
+
+/**
+ * @function getCurrentPrincipalType
+ * @description Principal type of the identity running `pulumi up`: `ServicePrincipal`, `User`, or the configured
+ * `azure-native:principalType` value. Resolved on the first call (never at module load, so a stack that never asks
+ * makes no Entra ID call) and the same Output is returned on every later call.
+ * Taken from the stack config `azure-native:principalType` when set (no lookup); `User` under unit tests;
+ * otherwise found by looking up `currentPrincipal` as a service principal in Entra ID. The lookup needs the
+ * deployer to be allowed to read service principals in Entra ID (Microsoft Graph `Application.Read.All` or
+ * `Directory.Read.All`); without it the deploy fails, and setting `azure-native:principalType` skips the lookup.
+ * @returns {Output<string>} The deployer's principal type
+ */
+export function getCurrentPrincipalType(): pulumi.Output<string> {
+  currentPrincipalType ??= resolveCurrentPrincipalType();
+  return currentPrincipalType;
+}
 
 /**
  * @constant {string} currentRegionName

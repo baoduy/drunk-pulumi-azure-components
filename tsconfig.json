@@ -65,6 +65,7 @@
     "src/azAd/InfraPulumiDeployer.ts",
     "src/azAd/InfraRoles.ts",
     "src/azAd/MDMRoles.ts",
+    "src/azAd/ReadOnlyAgentApp.ts",
     "src/azAd/RoleAssignment.ts",
     "src/azAd/UserAssignedIdentity.ts",
     "src/azAd/helpers/entraRoles.ts",

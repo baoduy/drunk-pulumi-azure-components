@@ -383,7 +383,7 @@ describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () 
       'drunk:azure:VaultSecrets orders-api',
     ]);
 
-    // Today's outputs at 1990565, plus an empty deployers map and no infra roles.
+    // Today's outputs at 1990565, plus empty deployers and read-only agents maps and no infra roles.
     const outputs = await pulumi.output(result.getOutputs()).promise();
     expect(outputs).toEqual({
       groups: { ops: { objectId: 'rol-ops_oid', displayName: 'ROL DEV OPS' } },
@@ -407,6 +407,8 @@ describe('EntraIDResources — infra roles and Pulumi deployers (DRK-2863)', () 
         },
       },
       pulumiDeployers: {},
+      // DRK-3045: the new read-only agents map, empty when not given.
+      readOnlyAgents: {},
     });
     expect(Object.keys(outputs)).toContain('pulumiDeployers');
     expect(outputs.infraRoles).toBeUndefined();
